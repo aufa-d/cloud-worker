@@ -508,11 +508,6 @@
         <input type="file" id="cloud-inp-local" webkitdirectory multiple class="field" />
       </div>
 
-      <label class="import-force-replace" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#3b4d68;cursor:pointer;user-select:none;padding:4px 2px;">
-        <input type="checkbox" id="cloud-force-replace" style="width:15px;height:15px;accent-color:#1678d6;cursor:pointer;" />
-        <span>Force replace / re-import selected files (even if unchanged)</span>
-      </label>
-
       <div id="cloud-turnstile-wrap" style="display:flex;justify-content:center;align-items:center;width:100%;margin:6px 0;"></div>
 
       <div class="import-progress-box hidden" id="cloud-progress-box">
@@ -740,9 +735,8 @@
               `${(i + 1).toLocaleString()} / ${candidates.length.toLocaleString()} files checked`
             );
           }
-          const forceReplace = Boolean(document.getElementById("cloud-force-replace")?.checked);
           const md5 = await pool.hash(c.file);
-          if (forceReplace || knownHashes[c.relPath] !== md5) {
+          if (knownHashes[c.relPath] !== md5) {
             deltaFiles.push({
               relPath: c.relPath,
               file: c.file,

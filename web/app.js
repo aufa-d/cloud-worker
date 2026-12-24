@@ -3949,6 +3949,7 @@
     const slider = $("#home-squad-slider");
     const track = $("#home-squad-slider-track");
     const dotsWrap = $("#home-squad-slider-dots");
+    const counterEl = $("#squad-slider-counter");
     const prevBtn = $("#btn-squad-slide-prev");
     const nextBtn = $("#btn-squad-slide-next");
     if (!slider || !track || !dotsWrap) return;
@@ -3959,13 +3960,17 @@
     }
 
     const EXCLUDE_RE = /^(strangers?|general|unknown|none|other)$/i;
+    const FALLBACK_COLORS = ["#0092f8", "#fa3c8c", "#7c5cff", "#00b894", "#ff7a45", "#e056fd", "#2980b9"];
     const slidesData = [];
+    let colorIdx = 0;
     for (const [teamName, members] of byTeam.entries()) {
       if (!teamName || EXCLUDE_RE.test(teamName.trim()) || !members.length) continue;
       const tm = teamMetaMap.get(teamName) || {};
       const emblemKey = tm.emblemKey || members[0]?.emblemKey || "";
       const logoKey = tm.logoKey || members[0]?.logoKey || "";
-      const squadColor = tm.themeColor || members[0]?.themeColor || "#0092f8";
+      const rawColor = tm.themeColor || members[0]?.charColor || members[0]?.themeColor || "";
+      const squadColor = (rawColor && /^#[0-9a-f]{6}$/i.test(rawColor)) ? rawColor : FALLBACK_COLORS[colorIdx % FALLBACK_COLORS.length];
+      colorIdx += 1;
       const schoolName = members.find((m) => m.schoolName)?.schoolName || "";
       const desc = (tm.description || "").trim();
       slidesData.push({ teamName, members, emblemKey, logoKey, squadColor, schoolName, desc });
@@ -3979,11 +3984,12 @@
     }
     slider.classList.remove("hidden");
 
-    const SLIDE_MS = 6200;
+    const SLIDE_MS = 6500;
     slider.style.setProperty("--slide-dur", `${SLIDE_MS}ms`);
 
     const slideEls = [];
     const dotEls = [];
+    const totalPad = String(slidesData.length).padStart(2, "0");
 
     slidesData.forEach((sd, sIdx) => {
       const slide = document.createElement("div");
@@ -3996,27 +4002,44 @@
       if (sd.schoolName) kickerParts.push(sd.schoolName);
       kickerParts.push(`${sd.members.length} Members`);
 
+      // Build cinematic V-formation depth order (center member slightly taller & in front)
       const lineupMembers = sd.members.slice(0, 7);
+      const count = lineupMembers.length;
+      const mid = (count - 1) / 2;
       const lineupHtml = lineupMembers
         .map((m, mIdx) => {
           const imgKey = m.coverImage || "";
           const isPort = imgKey.startsWith("ICV/");
+          const dist = Math.abs(mIdx - mid);
+          const normDist = mid > 0 ? dist / mid : 0;
+          const depthScale = (1.06 - normDist * 0.13).toFixed(3);
+          const depthY = Math.round(normDist * 14);
+          const depthZ = Math.max(1, 10 - Math.round(dist * 2));
+          const mCol = m.charColor || sd.squadColor;
           return `
-            <button type="button" class="squad-lineup-item${isPort ? " is-portrait" : ""}" data-member-idx="${mIdx}" title="${escapeHtml(m.name)}">
+            <button type="button" class="squad-lineup-item${isPort ? " is-portrait" : ""}" data-member-idx="${mIdx}" title="${escapeHtml(m.name)}" style="--depth-scale:${depthScale};--depth-y:${depthY}px;--depth-z:${depthZ};--member-color:${escapeHtml(mCol)};">
               ${imgKey ? `<img crossorigin="anonymous" src="${window.GGXCloud.imgUrl(imgKey)}" alt="${escapeHtml(m.name)}" />` : ""}
+              <span class="squad-lineup-tag">${escapeHtml(m.name)}</span>
             </button>
           `;
         })
         .join("");
 
       const chipsHtml = sd.members
-        .map((m, mIdx) => `<button type="button" class="squad-member-chip" data-member-idx="${mIdx}">${escapeHtml(m.name)}</button>`)
+        .map((m, mIdx) => {
+          const mCol = m.charColor || sd.squadColor;
+          return `<button type="button" class="squad-member-chip" data-member-idx="${mIdx}" style="--member-color:${escapeHtml(mCol)}"><span class="squad-chip-dot"></span><span>${escapeHtml(m.name)}</span></button>`;
+        })
         .join("");
 
       slide.innerHTML = `
-        ${iconKey ? `<img class="squad-slide-watermark" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" aria-hidden="true" />` : ""}
+        <div class="squad-slide-backdrop" aria-hidden="true">
+          <div class="squad-slide-slash"></div>
+          <div class="squad-slide-spotlight"></div>
+          ${iconKey ? `<img class="squad-slide-watermark" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
+        </div>
         <div class="squad-slide-info">
-          <div class="squad-slide-kicker">${escapeHtml(kickerParts.join(" · "))}</div>
+          <div class="squad-slide-kicker"><span class="squad-kicker-dot"></span><span>${escapeHtml(kickerParts.join(" · "))}</span></div>
           <div class="squad-slide-title-row">
             ${iconKey ? `<img class="squad-slide-emblem" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
             <h1 class="squad-slide-title">${escapeHtml(sd.teamName)}</h1>
@@ -4024,10 +4047,12 @@
           ${sd.desc ? `<p class="squad-slide-desc">${escapeHtml(sd.desc)}</p>` : ""}
           <div class="squad-slide-members">${chipsHtml}</div>
           <div class="squad-slide-actions">
-            <button type="button" class="btn squad-slide-cta">Explore Squad <span aria-hidden="true">&rarr;</span></button>
+            <button type="button" class="btn squad-slide-cta"><span>Explore Squad</span><span class="cta-arrow" aria-hidden="true">&rarr;</span></button>
           </div>
         </div>
-        <div class="squad-slide-lineup" style="--member-count: ${lineupMembers.length}">${lineupHtml}</div>
+        <div class="squad-slide-stage">
+          <div class="squad-slide-lineup" style="--member-count: ${lineupMembers.length}">${lineupHtml}</div>
+        </div>
       `;
 
       slide.querySelector(".squad-slide-cta")?.addEventListener("click", () => {
@@ -4035,9 +4060,12 @@
         renderSquadDetailView(sd.teamName, sd.members);
       });
 
+      const lineupWrap = slide.querySelector(".squad-slide-lineup");
       const chipBtns = Array.from(slide.querySelectorAll(".squad-member-chip"));
       const portBtns = Array.from(slide.querySelectorAll(".squad-lineup-item"));
       const setHighlight = (idx) => {
+        const hasFocus = idx >= 0;
+        lineupWrap?.classList.toggle("has-focus", hasFocus);
         chipBtns.forEach((b, i) => b.classList.toggle("is-highlighted", i === idx));
         portBtns.forEach((b, i) => b.classList.toggle("is-highlighted", i === idx));
       };
@@ -4078,6 +4106,12 @@
     let timer = null;
     let paused = false;
 
+    const updateCounter = () => {
+      if (counterEl) {
+        counterEl.textContent = `${String(cur + 1).padStart(2, "0")} / ${totalPad}`;
+      }
+    };
+
     const restartAuto = () => {
       if (timer) {
         clearTimeout(timer);
@@ -4105,10 +4139,12 @@
         }
       });
       slider.style.setProperty("--squad-color", slidesData[cur].squadColor);
+      updateCounter();
       restartAuto();
     };
 
     slider.style.setProperty("--squad-color", slidesData[0].squadColor);
+    updateCounter();
 
     const onPrev = () => goTo(cur - 1);
     const onNext = () => goTo(cur + 1);

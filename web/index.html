@@ -11,8 +11,8 @@
 <body>
   <div class="zartum-app-loader" id="app-zartum-loader" aria-hidden="true">
     <div class="zartum-loader-emblem lg">
-      <img class="zartum-zg-ring" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_txt_blue.png" alt="" />
-      <img class="zartum-zg-core" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_blue.png" alt="" />
+      <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+      <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
     </div>
   </div>
   <div class="app-shell">
@@ -94,9 +94,14 @@
           <div class="wiki-container">
             <div class="wiki-portal-hero squad-hero-slider" id="home-squad-slider" aria-label="Featured Squads">
               <div class="squad-slider-track" id="home-squad-slider-track"></div>
-              <button type="button" class="squad-slider-arrow prev" id="btn-squad-slide-prev" aria-label="Previous Squad">&#8249;</button>
-              <button type="button" class="squad-slider-arrow next" id="btn-squad-slide-next" aria-label="Next Squad">&#8250;</button>
-              <div class="squad-slider-dots" id="home-squad-slider-dots" role="tablist" aria-label="Squad Slides"></div>
+              <div class="squad-slider-hud">
+                <div class="squad-slider-dots" id="home-squad-slider-dots" role="tablist" aria-label="Squad Slides"></div>
+                <div class="squad-slider-nav">
+                  <span class="squad-slider-counter" id="squad-slider-counter">01 / 01</span>
+                  <button type="button" class="squad-slider-arrow prev" id="btn-squad-slide-prev" aria-label="Previous Squad">&#8249;</button>
+                  <button type="button" class="squad-slider-arrow next" id="btn-squad-slide-next" aria-label="Next Squad">&#8250;</button>
+                </div>
+              </div>
             </div>
 
             <section class="wiki-box quick-browse-box">
@@ -247,8 +252,8 @@
               <div class="vn-cockpit-layer vn-cockpit-fg-layer" id="studio-cockpit-fg-layer"></div>
               <div class="zartum-stage-loader hidden" aria-hidden="true">
                 <div class="zartum-loader-emblem">
-                  <img class="zartum-zg-ring" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_txt_blue.png" alt="" />
-                  <img class="zartum-zg-core" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_blue.png" alt="" />
+                  <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+                  <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
                 </div>
               </div>
               <div class="stage-error hidden" id="studio-error"></div>
@@ -471,16 +476,16 @@
               <div class="vn-fx-layer" id="vn-fx-layer"></div>
               <div class="vn-curtain-layer" id="vn-curtain-layer" aria-hidden="true">
                 <div class="vn-curtain-sheet">
-                  <img class="vn-curtain-logo" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/curtain_title_logo.png" alt="Muv-Luv Girls Garden" />
+                  <img class="vn-curtain-logo" src="https://assets.ggxview.cc/engine/UI/curtain_title_logo.png" alt="Muv-Luv Girls Garden" />
                   <div class="vn-curtain-bar"></div>
-                  <img class="vn-curtain-pico" id="vn-curtain-pico" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pico_screen2.png" alt="" />
+                  <img class="vn-curtain-pico" id="vn-curtain-pico" src="https://assets.ggxview.cc/engine/UI/pico_screen2.png" alt="" />
                 </div>
               </div>
               <div class="vn-emotion-layer" id="vn-emotion-layer"></div>
               <div class="zartum-stage-loader hidden" aria-hidden="true">
                 <div class="zartum-loader-emblem">
-                  <img class="zartum-zg-ring" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_txt_blue.png" alt="" />
-                  <img class="zartum-zg-core" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_blue.png" alt="" />
+                  <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+                  <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
                 </div>
               </div>
 
@@ -497,7 +502,7 @@
               <div class="vn-choice-overlay hidden" id="vn-choice-overlay">
                 <div class="vn-choice-container">
                   <div class="vn-choice-caution hidden" id="vn-choice-caution">
-                    <img class="vn-caution-txt-img" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_caution_txt.png" alt="CAUTION" />
+                    <img class="vn-caution-txt-img" src="https://assets.ggxview.cc/engine/UI/img_caution_txt.png" alt="CAUTION" />
                     <span class="vn-caution-msg">This choice will affect the story</span>
                   </div>
                   <div class="vn-choice-list" id="vn-choice-list"></div>
@@ -514,19 +519,19 @@
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5L15.5 12L8.5 17.5V6.5Z" fill="currentColor"/></svg>
                     </button>
                     <button class="adv-icon-btn" id="btn-vn-ff" title="Fast Forward">
-                      <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_skip.png')"></span>
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_skip.png')"></span>
                     </button>
                     <button class="adv-icon-btn" id="btn-vn-log" title="Dialogue Log">
-                      <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_log.png')"></span>
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_log.png')"></span>
                     </button>
                     <button class="adv-icon-btn" id="btn-vn-auto" title="Auto-Play">
-                      <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_auto.png')"></span>
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_auto.png')"></span>
                     </button>
                     <button class="adv-icon-btn" id="btn-vn-replay" title="Replay Voice">
-                      <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_sound.png')"></span>
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_sound.png')"></span>
                     </button>
                     <button class="adv-icon-btn" id="btn-vn-hide-ui" title="Hide Interface">
-                      <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_uioff.png')"></span>
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_uioff.png')"></span>
                     </button>
                     <button class="adv-icon-btn adv-fs-inner" id="btn-vn-fs-inner" title="Fullscreen">
                       <svg class="ico-fs-enter" viewBox="0 0 24 24" aria-hidden="true">
@@ -538,8 +543,8 @@
                     </button>
                   </div>
                   <button class="adv-icon-btn adv-hud-toggle" id="btn-vn-hud-toggle" title="Expand menu" aria-expanded="false">
-                    <img class="ico-expand" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_adv_menu.png" alt="Menu" />
-                    <img class="ico-close" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_adv_close.png" alt="Close" />
+                    <img class="ico-expand" src="https://assets.ggxview.cc/engine/UI/bt_adv_menu.png" alt="Menu" />
+                    <img class="ico-close" src="https://assets.ggxview.cc/engine/UI/bt_adv_close.png" alt="Close" />
                   </button>
                 </div>
               </div>
@@ -566,7 +571,7 @@
 
               <div class="adv-log-overlay hidden" id="adv-log-overlay">
                 <button class="adv-log-close" id="btn-adv-log-close" title="Close Backlog">
-                  <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_adv_close.png" alt="Close" />
+                  <img src="https://assets.ggxview.cc/engine/UI/bt_adv_close.png" alt="Close" />
                 </button>
                 <div class="adv-log-list" id="adv-log-list"></div>
               </div>
@@ -672,7 +677,7 @@
           </div>
           <div class="sd-tablet-stage" id="scene-phone-workspace">
             <div class="sd-tablet-unit" id="talk-device-shell">
-              <img class="sd-bezel-rail left" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_smartdevice_left.png" alt="" aria-hidden="true" />
+              <img class="sd-bezel-rail left" src="https://assets.ggxview.cc/engine/UI/frm_smartdevice_left.png" alt="" aria-hidden="true" />
 
               <!-- Left Translucent Holographic Side-Tab Column (In-Game Smart Device Style) -->
               <div class="sd-inner-nav">
@@ -691,7 +696,7 @@
                 <div class="sd-app-panel" id="sd-panel-talk">
                   <div class="talk-green-header">
                     <button class="talk-back-btn hidden" id="btn-talk-back" title="Back to Talk List">
-                      <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_sns_arrow_back.png" alt="Back" />
+                      <img src="https://assets.ggxview.cc/engine/UI/icon_sns_arrow_back.png" alt="Back" />
                     </button>
                     <div class="talk-header-title">TALK</div>
                   </div>
@@ -722,11 +727,11 @@
                       <!-- State A: Incoming Call Ringing (Later / Respond) -->
                       <div class="talk-incoming-controls hidden" id="talk-incoming-controls">
                         <button class="talk-call-action-btn decline" id="btn-talk-decline" title="Later">
-                          <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_sns_takl_later.png" alt="Later" />
+                          <img src="https://assets.ggxview.cc/engine/UI/bt_sns_takl_later.png" alt="Later" />
                           <span>Later</span>
                         </button>
                         <button class="talk-call-action-btn answer" id="btn-talk-answer" title="Respond">
-                          <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_sns_takl_answer.png" alt="Respond" />
+                          <img src="https://assets.ggxview.cc/engine/UI/bt_sns_takl_answer.png" alt="Respond" />
                           <span>Respond</span>
                         </button>
                       </div>
@@ -762,13 +767,13 @@
                         <div class="talk-toggle-card">
                           <span class="talk-toggle-label">Subtitles</span>
                           <button class="talk-switch-btn" id="btn-talk-toggle-sub" data-on="true" aria-pressed="true" title="Toggle Subtitles">
-                            <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_toggle_on.png" alt="ON" />
+                            <img src="https://assets.ggxview.cc/engine/UI/bt_toggle_on.png" alt="ON" />
                           </button>
                         </div>
                         <div class="talk-toggle-card">
                           <span class="talk-toggle-label">Voices</span>
                           <button class="talk-switch-btn" id="btn-talk-toggle-voice" data-on="true" aria-pressed="true" title="Toggle Voices">
-                            <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_toggle_on.png" alt="ON" />
+                            <img src="https://assets.ggxview.cc/engine/UI/bt_toggle_on.png" alt="ON" />
                           </button>
                         </div>
                       </div>
@@ -780,7 +785,7 @@
                 <div class="sd-app-panel hidden" id="sd-panel-tweety">
                   <div class="sd-tweety-header">
                     <button class="talk-back-btn" id="btn-sd-tweety-back" title="Back to Tweety Feed">
-                      <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_sns_arrow_back.png" alt="Back" />
+                      <img src="https://assets.ggxview.cc/engine/UI/icon_sns_arrow_back.png" alt="Back" />
                     </button>
                     <div class="sd-tweety-brand">Tweety</div>
                   </div>
@@ -790,7 +795,7 @@
                 </div>
               </div>
 
-              <img class="sd-bezel-rail right" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_smartdevice_right.png" alt="" aria-hidden="true" />
+              <img class="sd-bezel-rail right" src="https://assets.ggxview.cc/engine/UI/frm_smartdevice_right.png" alt="" aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -846,8 +851,8 @@
               <div class="lobby-ripple-layer" id="lobby-ripple-layer"></div>
               <div class="zartum-stage-loader hidden" aria-hidden="true">
                 <div class="zartum-loader-emblem">
-                  <img class="zartum-zg-ring" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_txt_blue.png" alt="" />
-                  <img class="zartum-zg-core" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_blue.png" alt="" />
+                  <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+                  <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
                 </div>
               </div>
               <div class="stage-error hidden" id="lobby-error"></div>
@@ -1093,7 +1098,7 @@
                 <h2>Credits</h2>
               </div>
               <footer class="wiki-copyright-footer about-cr-inline" id="about-copyright-footer">
-                <img class="wiki-cr-logo" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/curtain_logo.png" alt="Muv-Luv Girls Garden X" />
+                <img class="wiki-cr-logo" src="https://assets.ggxview.cc/engine/UI/curtain_logo.png" alt="Muv-Luv Girls Garden X" />
                 <div class="wiki-cr-legal">
                   <p class="wiki-cr-notice">© Muv-Luv: The Answer / EXNOA LLC / KMS, Inc. All rights reserved.</p>
                   <p class="wiki-cr-disclaimer">
