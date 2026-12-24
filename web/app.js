@@ -3968,10 +3968,25 @@
       const ics = (m.illustrations || []).find((i) => i.prefix === "ICS");
       return (ics && ics.key) || m.coverImage || "";
     };
-    const pickHeroSpriteKey = (m) => {
-      if (m.coverImage && m.coverImage.startsWith("ICV/")) return m.coverImage;
-      const icv = (m.illustrations || []).find((i) => i.prefix === "ICV");
-      return (icv && icv.key) || m.coverImage || (m.illustrations?.[0]?.key || "");
+    const pickHeroVisual = (m) => {
+      if (!m) return { key: "", mode: "framed" };
+      // 1. Prefer full-bleed landscape Key Art (TCBX / TSTX / variant keyArtKey) -> zero exposed crop edges
+      const variants = m.variants || [];
+      for (const v of variants) {
+        if (v && v.keyArtKey && /^(TCBX|TSTX|TMCB|TMB)\//i.test(v.keyArtKey)) {
+          return { key: v.keyArtKey, mode: "keyart" };
+        }
+      }
+      const wideIll = (m.illustrations || []).find((i) => i && (i.prefix === "TCBX" || i.prefix === "TSTX"));
+      if (wideIll && wideIll.key) {
+        return { key: wideIll.key, mode: "keyart" };
+      }
+      for (const v of variants) {
+        if (v && v.keyArtKey) return { key: v.keyArtKey, mode: "keyart" };
+      }
+      // 2. Fallback: ICV/portrait inside an intentional framed Dossier Portrait Card
+      const fallbackKey = m.coverImage || (m.illustrations || []).find((i) => i && i.prefix === "ICV")?.key || (m.illustrations?.[0]?.key || "");
+      return { key: fallbackKey, mode: "framed" };
     };
 
     for (const [teamName, members] of byTeam.entries()) {
@@ -4020,7 +4035,7 @@
       if (sd.schoolName) metaParts.push(sd.schoolName.toUpperCase());
       metaParts.push(`${String(sd.members.length).padStart(2, "0")} UNITS`);
 
-      const initHeroKey = pickHeroSpriteKey(firstMember);
+      const initHero = pickHeroVisual(firstMember);
       const initNpKey = firstMember?.nameplateKey || "";
 
       const avatarStripHtml = sd.members
@@ -4063,14 +4078,16 @@
           </div>
         </div>
 
-        <div class="squad-spotlight-stage" role="button" tabindex="0" title="Open ${escapeHtml(firstMember?.name || sd.teamName)} profile">
+        <div class="squad-spotlight-stage is-mode-${initHero.mode}" role="button" tabindex="0" title="Open ${escapeHtml(firstMember?.name || sd.teamName)} profile">
           <div class="squad-stage-bg" aria-hidden="true">
             <div class="squad-stage-np"${initNpKey ? ` style="background-image:url('${window.GGXCloud.imgUrl(initNpKey)}')"` : ""}></div>
             ${iconKey ? `<img class="squad-stage-watermark" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
             <span class="squad-stage-index">${slideNum}</span>
           </div>
           <div class="squad-hero-figure">
-            ${initHeroKey ? `<img class="squad-hero-sprite" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(initHeroKey)}" alt="${escapeHtml(firstMember?.name || "")}" />` : ""}
+            <div class="squad-hero-frame">
+              ${initHero.key ? `<img class="squad-hero-sprite" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(initHero.key)}" alt="${escapeHtml(firstMember?.name || "")}" />` : ""}
+            </div>
           </div>
           <div class="squad-stage-caption">
             <span class="squad-cap-bar" aria-hidden="true"></span>
@@ -4110,9 +4127,13 @@
           npEl.style.backgroundImage = m.nameplateKey ? `url('${window.GGXCloud.imgUrl(m.nameplateKey)}')` : "";
         }
 
-        const nextKey = pickHeroSpriteKey(m);
-        if (spriteEl && nextKey) {
-          const nextSrc = window.GGXCloud.imgUrl(nextKey);
+        const nextHero = pickHeroVisual(m);
+        if (stageEl) {
+          stageEl.classList.toggle("is-mode-keyart", nextHero.mode === "keyart");
+          stageEl.classList.toggle("is-mode-framed", nextHero.mode !== "keyart");
+        }
+        if (spriteEl && nextHero.key) {
+          const nextSrc = window.GGXCloud.imgUrl(nextHero.key);
           if (figWrap) {
             figWrap.classList.remove("is-swapping");
             void figWrap.offsetWidth;

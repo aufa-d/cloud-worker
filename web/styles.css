@@ -1,27 +1,27 @@
 @font-face {
   font-family: "GGXDisplay";
-  src: url("https://assets.ggxview.cc/engine/Fonts/FOT-RODINNTLGPRO-B.otf") format("opentype");
+  src: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/Fonts/FOT-RODINNTLGPRO-B.otf") format("opentype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "GGXBody";
-  src: url("https://assets.ggxview.cc/engine/Fonts/NotoSansJP-Regular.ttf") format("truetype");
+  src: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/Fonts/NotoSansJP-Regular.ttf") format("truetype");
   font-weight: 100 499;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "GGXBody";
-  src: url("https://assets.ggxview.cc/engine/Fonts/NotoSansJP-Bold.ttf") format("truetype");
+  src: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/Fonts/NotoSansJP-Bold.ttf") format("truetype");
   font-weight: 500 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "GGXMono";
-  src: url("https://assets.ggxview.cc/engine/Fonts/PerfectDOSVGA437.ttf") format("truetype");
+  src: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/Fonts/PerfectDOSVGA437.ttf") format("truetype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -124,7 +124,7 @@ html, body {
   background-color: #007ee6;
   background-image:
     linear-gradient(95deg, rgba(0, 108, 214, 0.72) 0%, rgba(0, 168, 224, 0.56) 60%, rgba(0, 184, 196, 0.65) 100%),
-    url("https://assets.ggxview.cc/engine/UI/dialog_header.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png");
   background-size: cover, auto 100%;
   border-bottom: 1.5px solid rgba(255, 255, 255, 0.55);
   box-shadow: 0 2px 12px rgba(0, 82, 168, 0.28);
@@ -731,7 +731,7 @@ input[type="checkbox"], input[type="range"] { accent-color: var(--cyan); }
   background-color: #edf7fe;
   background-image:
     linear-gradient(180deg, rgba(244, 250, 255, 0.84) 0%, rgba(232, 245, 255, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 240px 240px;
 }
 .line-wing-ico {
@@ -868,7 +868,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #1684f2;
   background-image:
     linear-gradient(118deg, rgba(10, 96, 218, 0.93) 0%, rgba(22, 134, 244, 0.85) 54%, rgba(62, 180, 252, 0.80) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png"),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png"),
     var(--ggx-hero-bg, none);
   background-size: cover, 240px 240px, cover;
   background-position: center, center, center 25%;
@@ -890,7 +890,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   bottom: -44px;
   width: 220px;
   height: 220px;
-  background: url("https://assets.ggxview.cc/engine/UI/img_loading_blue.png") center/contain no-repeat;
+  background: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_blue.png") center/contain no-repeat;
   opacity: 0.11;
   filter: brightness(4);
   pointer-events: none;
@@ -1258,7 +1258,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #ecf8ff;
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.84) 0%, rgba(214, 240, 255, 0.72) 56%, rgba(190, 228, 252, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 220px 220px;
   background-position: center, center;
   overflow: hidden;
@@ -1268,7 +1268,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #ecf8ff;
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.84) 0%, rgba(214, 240, 255, 0.72) 56%, rgba(190, 228, 252, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 220px 220px;
   background-position: center, center;
 }
@@ -1671,7 +1671,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: var(--navy);
   background-image:
     linear-gradient(95deg, color-mix(in srgb, var(--squad-color) 65%, #0c1b36) 0%, rgba(18, 36, 68, 0.90) 100%),
-    url("https://assets.ggxview.cc/engine/UI/hologram.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/hologram.png");
   color: #fff;
   padding: 12px 14px;
   text-align: left;
@@ -1729,7 +1729,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #ecf8ff;
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.84) 0%, rgba(214, 240, 255, 0.72) 56%, rgba(190, 228, 252, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 220px 220px;
   background-position: center, center;
   display: flex;
@@ -1881,7 +1881,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: var(--char-color-soft, #ecf8ff);
   background-image:
     radial-gradient(circle at 34% 42%, rgba(255, 255, 255, 0.90) 0%, color-mix(in srgb, var(--char-color-soft, #d6f0ff) 82%, transparent) 56%, color-mix(in srgb, var(--char-color, #0092f8) 18%, #e8f4ff) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 260px 260px;
   background-position: center, center;
   box-shadow: 0 8px 24px color-mix(in srgb, var(--char-color, #123872) 15%, transparent);
@@ -2151,7 +2151,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #ecf8ff;
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.84) 0%, rgba(214, 240, 255, 0.72) 56%, rgba(190, 228, 252, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 220px 220px;
   background-position: center, center;
   cursor: pointer;
@@ -2228,7 +2228,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #eaf5ff;
   background-image:
     radial-gradient(circle at 50% 40%, rgba(255,255,255,0.78) 0%, rgba(202,232,255,0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 160px 160px;
   overflow: hidden;
   display: flex;
@@ -2370,7 +2370,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #ecf8ff;
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.84) 0%, rgba(214, 240, 255, 0.72) 56%, rgba(190, 228, 252, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 220px 220px;
   background-position: center, center;
 }
@@ -2454,7 +2454,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   background-color: #ecf8ff;
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.86) 0%, rgba(214, 240, 255, 0.72) 52%, rgba(190, 228, 252, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 260px 260px;
   background-position: center, center;
 }
@@ -3018,7 +3018,7 @@ html.fs-cursor-hidden *,
 .vn-cockpit-bg-layer .vn-cockpit-box {
   border-radius: 5.2%;
   overflow: hidden;
-  background: url("https://assets.ggxview.cc/engine/UI/frm_adv_wipe_bg.png") center / cover no-repeat;
+  background: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_adv_wipe_bg.png") center / cover no-repeat;
   box-shadow: 0 4px 16px rgba(6, 16, 36, 0.45);
 }
 .vn-cockpit-fg-layer .vn-cockpit-box {
@@ -3032,7 +3032,7 @@ html.fs-cursor-hidden *,
   /* Exact Unity Scenario.prefab Cockpit Overlay (520x520, frm_adv_wipe_top 101x100, slice 46, ppuMult=1.0):
      46 / 1920 = 2.39583cqw scaled strictly by cockpit monScale (--cp-scale) */
   border-width: calc(2.3958cqw * var(--cp-scale, 1));
-  border-image-source: url("https://assets.ggxview.cc/engine/UI/frm_adv_wipe_top.png");
+  border-image-source: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_adv_wipe_top.png");
   /* 101x100 sprite: slice 46 leaves 9x8 stretchable edge pixels so CSS draws all 4 sides cleanly */
   border-image-slice: 46 46 46 46;
   border-image-repeat: stretch;
@@ -3047,7 +3047,7 @@ html.fs-cursor-hidden *,
   inset: 0;
   border-style: solid;
   border-width: calc(0.9375cqw * var(--cp-scale, 1));
-  border-image-source: url("https://assets.ggxview.cc/engine/UI/frm_adv_r6_0.png");
+  border-image-source: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_adv_r6_0.png");
   /* 44x44 sprite: slice 18 leaves 8x8 stretchable straight pink border on all 4 sides */
   border-image-slice: 18 18 18 18;
   border-image-repeat: stretch;
@@ -3101,7 +3101,7 @@ html.fs-cursor-hidden *,
   pointer-events: none;
   border-style: solid;
   border-width: 0 min(8.95cqw, 172px);
-  border-image-source: url("https://assets.ggxview.cc/engine/UI/adv_title.png");
+  border-image-source: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/adv_title.png");
   border-image-slice: 0 189 0 189 fill;
   border-image-repeat: stretch;
 }
@@ -3436,7 +3436,7 @@ html.fs-cursor-hidden *,
   right: 0;
   bottom: 0;
   height: 1.76cqh;
-  background: url("https://assets.ggxview.cc/engine/UI/pico_screen_bar.png") repeat-x center / auto 100%;
+  background: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pico_screen_bar.png") repeat-x center / auto 100%;
   box-shadow: 0 2px 8px rgba(18, 42, 86, 0.16);
   pointer-events: none;
 }
@@ -3530,7 +3530,7 @@ html.fs-cursor-hidden *,
   transform: translate(-50%, -50%);
   width: min(6.2cqw, 108px);
   height: min(6.2cqw, 108px);
-  background-image: url("https://assets.ggxview.cc/engine/UI/symbol_emotion_atlas.png");
+  background-image: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/symbol_emotion_atlas.png");
   background-size: 400% 400%;
   background-repeat: no-repeat;
   pointer-events: none;
@@ -5014,7 +5014,7 @@ body.is-resizing-row * {
   background-color: #ecf8ff;
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.84) 0%, rgba(214, 240, 255, 0.72) 56%, rgba(190, 228, 252, 0.88) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 220px 220px;
   background-position: center, center;
 }
@@ -5220,7 +5220,7 @@ body.is-resizing-row * {
   border-style: solid;
   border-color: transparent;
   border-width: clamp(15px, 1.75cqw, 27px) clamp(17px, 1.9cqw, 29px) clamp(12px, 1.35cqw, 21px) clamp(17px, 1.9cqw, 29px);
-  border-image-source: url("https://assets.ggxview.cc/engine/UI/adv_bubble.png");
+  border-image-source: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/adv_bubble.png");
   border-image-slice: 42 45 32 45 fill;
   border-image-width: 1;
   border-image-repeat: stretch;
@@ -5275,7 +5275,7 @@ body.is-resizing-row * {
   border-style: solid;
   border-color: transparent;
   border-width: clamp(26px, 3.25cqw, 52px) 0 clamp(22px, 2.75cqw, 44px) 0;
-  border-image-source: url("https://assets.ggxview.cc/engine/UI/home_chara_serif.png");
+  border-image-source: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/home_chara_serif.png");
   border-image-slice: 59 0 59 0 fill;
   border-image-width: 1;
   border-image-repeat: stretch;
@@ -6024,7 +6024,7 @@ body.is-resizing-row * {
 }
 .modal-head {
   padding: 10px 16px;
-  background: url("https://assets.ggxview.cc/engine/UI/dialog_header.png") center/cover no-repeat, linear-gradient(135deg, #1b4d91, #2d7be0);
+  background: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png") center/cover no-repeat, linear-gradient(135deg, #1b4d91, #2d7be0);
   border-bottom: 1px solid rgba(111, 187, 255, 0.35);
   color: #fff;
   display: flex;
@@ -6558,7 +6558,7 @@ body.is-resizing-row * {
   background-color: #142542;
   background-image:
     radial-gradient(circle at 34% 46%, rgba(44, 124, 214, 0.34) 0%, rgba(18, 36, 68, 0.88) 68%, #0e1c34 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 240px 240px;
 }
 @media (max-width: 980px) {
@@ -7259,7 +7259,7 @@ body.is-resizing-row * {
   min-height: 46px;
   flex-shrink: 0;
   background:
-    url('/engine/UI/dialog_header.png') center/cover no-repeat,
+    url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png') center/cover no-repeat,
     linear-gradient(90deg, #0b8cf7 0%, #24b4ff 52%, #0b8cf7 100%);
   display: flex;
   align-items: center;
@@ -7534,7 +7534,7 @@ body.is-resizing-row * {
   height: calc(56 * var(--tu));
   flex-shrink: 0;
   background:
-    url('/engine/UI/frm_sns_talk.png') center/cover no-repeat,
+    url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_sns_talk.png') center/cover no-repeat,
     linear-gradient(90deg, #0dc434 0%, #1ae249 52%, #0dc434 100%);
   display: flex;
   align-items: center;
@@ -7629,7 +7629,7 @@ body.is-resizing-row * {
   min-height: 0;
   position: relative;
   background-color: #f9cfe0;
-  background-image: url('/engine/UI/bg_talk_bg.png');
+  background-image: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bg_talk_bg.png');
   background-size: cover;
   background-position: center;
   display: flex;
@@ -7853,12 +7853,12 @@ body.is-resizing-row * {
 }
 .talk-game-btn:hover { transform: scale(1.03); filter: brightness(1.03); }
 .talk-game-btn.pink {
-  background-image: url('/engine/UI/bt1_pink.png');
+  background-image: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt1_pink.png');
   color: #ffffff;
   text-shadow: 0 1px 3px rgba(130, 12, 58, 0.48);
 }
 .talk-game-btn.blue {
-  background-image: url('/engine/UI/bt1_blue.png');
+  background-image: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt1_blue.png');
   color: #1c3c68;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
@@ -7957,7 +7957,7 @@ body.is-resizing-row * {
   background-color: var(--char-color-soft);
   background-image:
     radial-gradient(circle at 42% 45%, rgba(255, 255, 255, 0.88) 0%, color-mix(in srgb, var(--char-color-soft) 80%, transparent) 56%, color-mix(in srgb, var(--char-color) 18%, #e8f4ff) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 260px 260px;
   background-position: center, center;
   overflow: hidden;
@@ -7981,7 +7981,7 @@ body.is-resizing-row * {
   background-color: var(--char-color-soft);
   background-image:
     radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.84) 0%, color-mix(in srgb, var(--char-color-soft) 75%, transparent) 56%, color-mix(in srgb, var(--char-color) 16%, #e6f4ff) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 220px 220px;
   background-position: center, center;
   border: 2.5px solid #ffffff;
@@ -8752,7 +8752,7 @@ body.mobile-nav-open .mobile-nav-drawer {
   background-color: #0074dc;
   background-image:
     linear-gradient(105deg, rgba(0, 96, 200, 0.88) 0%, rgba(0, 152, 224, 0.80) 62%, rgba(0, 182, 196, 0.84) 100%),
-    url("https://assets.ggxview.cc/engine/UI/pattern.png");
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   background-size: cover, 160px 160px;
   border-bottom: 1.5px solid rgba(255, 255, 255, 0.55);
   box-shadow: 0 3px 12px rgba(8, 52, 124, 0.20);
@@ -9351,7 +9351,7 @@ select.ggx-select-native {
     position: relative;
     background-image:
       linear-gradient(95deg, rgba(0, 108, 214, 0.84) 0%, rgba(0, 162, 224, 0.76) 58%, rgba(0, 180, 198, 0.84) 100%),
-      url("https://assets.ggxview.cc/engine/UI/dialog_header.png");
+      url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png");
     background-size: cover, cover;
     background-position: center, center;
     background-repeat: no-repeat, no-repeat;
@@ -10182,7 +10182,7 @@ select.ggx-select-native {
     background-color: #0e1e36;
     background-image:
       linear-gradient(180deg, rgba(16, 40, 74, 0.88) 0%, rgba(10, 24, 48, 0.94) 100%),
-      url("https://assets.ggxview.cc/engine/UI/pattern.png");
+      url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
     background-size: cover, 180px 180px;
     border: 1.5px solid rgba(114, 200, 255, 0.45);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 20px rgba(8, 22, 48, 0.28);
@@ -11033,7 +11033,7 @@ select.ggx-select-native {
     padding: env(safe-area-inset-top) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));
     background-image:
       linear-gradient(95deg, rgba(0, 108, 214, 0.86) 0%, rgba(0, 162, 224, 0.78) 58%, rgba(0, 180, 198, 0.86) 100%),
-      url("https://assets.ggxview.cc/engine/UI/dialog_header.png");
+      url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png");
     background-size: cover, cover;
     background-position: center, center;
     background-repeat: no-repeat, no-repeat;
@@ -11666,32 +11666,72 @@ html[data-device="mobile"] #btn-import-data {
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding-left: 8%;
   pointer-events: none;
   z-index: 2;
 }
-.squad-hero-figure.is-swapping .squad-hero-sprite {
+.squad-hero-figure.is-swapping .squad-hero-frame {
   animation: squadHeroSwap 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes squadHeroSwap {
-  from { opacity: 0.25; transform: translateX(14px) scale(0.985); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
+  from { opacity: 0.22; transform: scale(1.02); }
+  to { opacity: 1; transform: scale(1); }
 }
-.squad-hero-sprite {
-  height: 112%;
-  width: auto;
-  max-width: 96%;
-  object-fit: contain;
-  object-position: center bottom;
-  margin-bottom: -14px;
+/* Mode 1: Full-Bleed Key Art (fills entire slanted right stage cleanly, zero exposed crop edges) */
+.squad-spotlight-stage.is-mode-keyart .squad-hero-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.squad-spotlight-stage.is-mode-keyart .squad-hero-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
   display: block;
-  filter: drop-shadow(0 10px 18px rgba(18, 33, 59, 0.20));
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.squad-spotlight-stage:hover .squad-hero-sprite {
-  transform: scale(1.03);
+.squad-spotlight-stage.is-mode-keyart:hover .squad-hero-sprite {
+  transform: scale(1.035);
+}
+.squad-spotlight-stage.is-mode-keyart .squad-hero-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0%, transparent 18%, transparent 82%, rgba(18, 33, 59, 0.14) 100%);
+  pointer-events: none;
+}
+/* Mode 2: Framed Dossier Portrait Card (for characters without wide Key Art, hides raw ICV side crops intentionally) */
+.squad-spotlight-stage.is-mode-framed .squad-hero-figure {
+  padding-left: 8%;
+}
+.squad-spotlight-stage.is-mode-framed .squad-hero-frame {
+  position: relative;
+  width: 214px;
+  height: 274px;
+  border-radius: 10px;
+  border: 3px solid #ffffff;
+  background: var(--char-soft, #eef6ff);
+  overflow: hidden;
+  box-shadow:
+    0 12px 28px rgba(18, 33, 59, 0.18),
+    0 0 0 1px color-mix(in srgb, var(--char-color, var(--cyan)) 35%, var(--border));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+.squad-spotlight-stage.is-mode-framed .squad-hero-sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+}
+.squad-spotlight-stage.is-mode-framed:hover .squad-hero-frame {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow:
+    0 16px 34px rgba(18, 33, 59, 0.24),
+    0 0 0 2px var(--char-color, var(--cyan));
 }
 .squad-stage-caption {
   position: absolute;
@@ -11847,9 +11887,13 @@ html[data-device="mobile"] #btn-import-data {
   .squad-hero-figure {
     padding-left: 0;
   }
-  .squad-hero-sprite {
-    height: 114%;
-    margin-bottom: -12px;
+  .squad-spotlight-stage.is-mode-framed .squad-hero-figure {
+    padding-left: 0;
+  }
+  .squad-spotlight-stage.is-mode-framed .squad-hero-frame {
+    width: 146px;
+    height: 174px;
+    border-width: 2.5px;
   }
   .squad-stage-index {
     left: 14px;
