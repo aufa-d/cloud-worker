@@ -255,7 +255,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
     state = load_cloud_state(s3)
 
     with tempfile.TemporaryDirectory(prefix=f"ggx_job_{job_id}_") as tmp_s:
-        tmp_dir = Path(tmp_s)
+        tmp_dir = Path(tmp_s).resolve()
         unity_dir = tmp_dir / "unity_data"
         local_dir = tmp_dir / "local_data"
         work_data_dir = tmp_dir / "data"
