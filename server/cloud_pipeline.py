@@ -168,7 +168,9 @@ def _validate_staged_files(
                     if not any(k.startswith(pref) for k in locs):
                         raise ValueError(f"Catalog missing mandatory core asset prefix: {pref}")
 
-            # Verify uploaded unity bundles against catalog when a full main catalog is available
+            # Filter uploaded unity bundles against catalog when a full main catalog is available.
+            # Unity local cache frequently contains leftover bundles from older patches or non-indexed
+            # game categories (shaders/battle prefabs); skip unreferenced bundles instead of failing the job.
             if unity_bundles and has_main_catalog and not is_admin:
                 referenced_bundle_names: Set[str] = set()
                 for loc in locs.values():
@@ -176,14 +178,21 @@ def _validate_staged_files(
                         referenced_bundle_names.add(loc.bundle_name)
                     if loc.bundle_hash:
                         referenced_bundle_names.add(loc.bundle_hash)
+                kept_bundles: List[Path] = []
+                skipped_count = 0
                 for ub in unity_bundles:
                     rel_parts = ub.relative_to(unity_dir).parts
                     if len(rel_parts) >= 3:
                         bname, h128 = rel_parts[0], rel_parts[1]
                         if bname not in referenced_bundle_names and h128 not in referenced_bundle_names:
-                            raise ValueError(
-                                f"Uploaded Unity bundle is not referenced by catalog.bin: {bname}/{h128}"
-                            )
+                            skipped_count += 1
+                            if skipped_count <= 10:
+                                print(f"[validate] Skipping unreferenced Unity bundle: {bname}/{h128}")
+                            continue
+                    kept_bundles.append(ub)
+                if skipped_count > 10:
+                    print(f"[validate] ... and {skipped_count - 10} more unreferenced Unity bundles skipped.")
+                unity_bundles = kept_bundles
 
     # 3. Validate Best.HTTP.v3 MasterData if uploaded
     http_dir = local_dir / "com.Tivadar.Best.HTTP.v3" / "LocalCache" / "Content"
