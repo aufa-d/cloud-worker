@@ -508,7 +508,7 @@
         <input type="file" id="cloud-inp-local" webkitdirectory multiple class="field" />
       </div>
 
-      <div id="cloud-turnstile-wrap" style="margin:2px 0;"></div>
+      <div id="cloud-turnstile-wrap" style="display:flex;justify-content:center;align-items:center;width:100%;margin:6px 0;"></div>
 
       <div class="import-progress-box hidden" id="cloud-progress-box">
         <div class="import-prog-head">
@@ -809,7 +809,7 @@
         };
         await Promise.all(Array.from({ length: Math.min(4, uploadQueue.length) }, runWorker));
 
-        setProgress(82, "Starting extraction...", "Submitting job to processor");
+        setProgress(82, "Starting import...", "Submitting update");
         let commitRes;
         try {
           commitRes = await origFetch(`${API_BASE}/api/import/commit`, {
@@ -853,7 +853,16 @@
           if (st.status === "error") {
             throw new ImportCodeError("ERR_JOB_FAILED");
           }
-          setProgress(88, "Processing update...", st.phase || "Extracting & building archive");
+          const rawPhase = String(st.phase || st.status || "").toLowerCase();
+          let safeDetail = "Processing update...";
+          if (rawPhase.includes("queue")) safeDetail = "Queued for processing...";
+          else if (rawPhase.includes("download") || rawPhase.includes("receiv") || rawPhase.includes("load") || rawPhase.includes("prepar")) safeDetail = "Preparing update files...";
+          else if (rawPhase.includes("validat") || rawPhase.includes("verif")) safeDetail = "Verifying file integrity...";
+          else if (rawPhase.includes("index")) safeDetail = "Updating archive index...";
+          else if (rawPhase.includes("extract") || rawPhase.includes("direct") || rawPhase.includes("media")) safeDetail = "Extracting archive assets...";
+          else if (rawPhase.includes("build") || rawPhase.includes("final")) safeDetail = "Finalizing archive data...";
+          else if (rawPhase.includes("upload") || rawPhase.includes("publish")) safeDetail = "Publishing update...";
+          setProgress(88, "Processing update...", safeDetail);
         }
         throw new ImportCodeError("ERR_TIMEOUT");
       } catch (err) {

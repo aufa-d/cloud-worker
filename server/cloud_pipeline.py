@@ -234,7 +234,7 @@ def _classify_key(key: str) -> Optional[str]:
 
 def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
     s3 = S3Storage()
-    _write_job_status(s3, job_id, {"status": "running", "phase": "Loading cloud state & staging manifest"})
+    _write_job_status(s3, job_id, {"status": "running", "phase": "Preparing update"})
 
     manifest = s3.get_json(s3.private_bucket, f"staging/{job_id}/manifest.json")
     if not manifest or not isinstance(manifest, dict):
@@ -275,7 +275,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
 
         # Download staged delta files and restore browser file.lastModified timestamps
         _write_job_status(
-            s3, job_id, {"status": "running", "phase": f"Downloading {len(files_meta)} staged delta files"}
+            s3, job_id, {"status": "running", "phase": "Preparing update files"}
         )
         mtime_overrides: Dict[str, float] = {}
         for item in files_meta:
@@ -298,7 +298,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 mtime_overrides[dest.as_posix()] = ts
 
         # Strict binary & monotonic validation
-        _write_job_status(s3, job_id, {"status": "running", "phase": "Validating binary integrity & monotonicity"})
+        _write_job_status(s3, job_id, {"status": "running", "phase": "Verifying file integrity"})
         unity_bundles, valid_direct = _validate_staged_files(
             unity_dir=unity_dir,
             local_dir=local_dir,
@@ -308,11 +308,15 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         )
 
         # Build merged index using virtual_bundles + existing_scene_frames + tcnp_palettes + direct_files
-        _write_job_status(s3, job_id, {"status": "running", "phase": "Indexing catalogs & MasterData"})
+        _write_job_status(s3, job_id, {"status": "running", "phase": "Updating archive index"})
         idx = GGXIndex(ROOT_DIR)
         idx.data_dir = work_data_dir
         idx.meta_dir = work_data_dir / "meta"
         idx.set_source_dirs(unity_dir, local_dir)
+
+        existing_cloud_keys: Set[str] = set()
+        for bucket_name in ("images", "spine", "audio"):
+            existing_cloud_keys.update((state.cloud_registry.get(bucket_name) or {}).keys())
 
         ui_payload = idx.rebuild(
             save_persistent=False,
@@ -321,6 +325,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             existing_scene_frames=state.scene_frames,
             tcnp_palette_cache=state.tcnp_palettes,
             existing_direct_files=state.direct_files,
+            existing_cloud_keys=existing_cloud_keys,
         )
         snap = idx.snapshot
 
@@ -351,7 +356,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         cloud_reg = state.cloud_registry
 
         # Extract DirectCache deltas
-        _write_job_status(s3, job_id, {"status": "running", "phase": f"Processing {len(valid_direct)} DirectCache files"})
+        _write_job_status(s3, job_id, {"status": "running", "phase": "Extracting archive assets"})
         for fpath, rel in valid_direct:
             entry, rel_out, _, digest = import_direct_file_persistent(fpath, rel, work_data_dir)
             out_file = work_data_dir / rel_out
@@ -364,7 +369,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         # Extract Image deltas
         if image_by_bundle:
             _write_job_status(
-                s3, job_id, {"status": "running", "phase": f"Extracting {len(image_by_bundle)} image bundles"}
+                s3, job_id, {"status": "running", "phase": "Extracting archive assets"}
             )
             for bpath_str, keys in image_by_bundle.items():
                 reg_map, out_map, _, _ = extract_image_bundle_batch(Path(bpath_str), keys, work_data_dir)
@@ -381,7 +386,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         # Extract Spine deltas
         if spine_by_bundle:
             _write_job_status(
-                s3, job_id, {"status": "running", "phase": f"Extracting {len(spine_by_bundle)} Spine bundles"}
+                s3, job_id, {"status": "running", "phase": "Extracting archive assets"}
             )
             for bpath_str, keys in spine_by_bundle.items():
                 for k in keys:
@@ -415,7 +420,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         # Extract Audio deltas
         if audio_by_bundle:
             _write_job_status(
-                s3, job_id, {"status": "running", "phase": f"Extracting {len(audio_by_bundle)} audio bundles"}
+                s3, job_id, {"status": "running", "phase": "Extracting archive assets"}
             )
             for bpath_str, keys in audio_by_bundle.items():
                 reg_map, out_map, _, _ = extract_audio_bundle_batch(Path(bpath_str), [(k, [k]) for k in keys], work_data_dir)
@@ -464,7 +469,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 merged_resolved_keys.setdefault(k, f"virtual://{bucket_name}/{k}")
 
         # Build compact static release & content-addressed scene/talk JSON blobs
-        _write_job_status(s3, job_id, {"status": "running", "phase": "Building static release & pre-baked scenes/talks"})
+        _write_job_status(s3, job_id, {"status": "running", "phase": "Finalizing archive data"})
         release_files, json_blobs, referenced_blobs = build_compact_release(
             ui_payload=ui_payload,
             master_data=snap.master_data,
@@ -494,7 +499,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 job_id,
                 {
                     "status": "running",
-                    "phase": f"Uploading {len(file_uploads)} asset blobs & {len(json_blob_uploads)} scene/talk JSONs",
+                    "phase": "Publishing update",
                 },
             )
             s3.upload_many_files(s3.public_bucket, file_uploads)

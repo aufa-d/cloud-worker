@@ -309,7 +309,7 @@ export default {
           JSON.stringify({
             jobId,
             status: "uploading",
-            phase: "Awaiting browser delta upload",
+            phase: "Uploading files",
             fileCount: uploads.length,
             totalBytes,
             isAdmin,
@@ -380,7 +380,7 @@ export default {
           JSON.stringify({
             jobId,
             status: "queued",
-            phase: "Queued on GitHub Actions (windows-latest)",
+            phase: "Queued for processing",
             fileCount: files.length,
             updatedAt: new Date().toISOString(),
           })
