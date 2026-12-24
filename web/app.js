@@ -3674,6 +3674,167 @@
     }
   }
 
+  // ==================== BROWSER HISTORY STATE (URL-PRESERVING) ====================
+  let _historyReady = false;
+  let _isRestoringHistory = false;
+  let _historyPushQueued = false;
+  let _lastHistoryKey = "";
+  let _activeCharView = { kind: "hub", baseId: null, teamName: "" };
+
+  function _captureHistorySnapshot() {
+    const activeTab = $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "home";
+    const lbOpen = !$("#lightbox-modal")?.classList.contains("hidden");
+    return {
+      __ggx: 1,
+      tab: activeTab,
+      charView: {
+        kind: _activeCharView.kind || "hub",
+        baseId: _activeCharView.baseId || state.activeHubBaseId || null,
+        teamName: _activeCharView.teamName || "",
+        hubMode: state.hubMode || "chars",
+        hubTeam: state.hubTeam || "ALL",
+      },
+      ep: typeof epPageState !== "undefined"
+        ? {
+            mode: epPageState.mode || "main",
+            mainArc: epPageState.mainArc || "1",
+            chapterId: epPageState.chapterId ?? null,
+            partId: epPageState.partId ?? null,
+          }
+        : null,
+      gallery: {
+        group: state.galleryGroup || "ALL",
+        subGroup: state.gallerySubGroup || "ALL",
+      },
+      smartDevice: typeof smartDevice !== "undefined"
+        ? {
+            app: smartDevice.app || "talk",
+            talkView: smartDevice.talkView || "directory",
+            tweetyView: smartDevice.tweetyView || "feed",
+          }
+        : null,
+      lightbox: lbOpen,
+    };
+  }
+
+  function _historyKeyFor(snap) {
+    if (!snap) return "";
+    const parts = [snap.tab || "home", snap.lightbox ? "lb1" : "lb0"];
+    if (snap.tab === "characters" && snap.charView) {
+      parts.push(
+        snap.charView.kind || "",
+        snap.charView.baseId || "",
+        snap.charView.teamName || "",
+        snap.charView.hubMode || "",
+        snap.charView.hubTeam || ""
+      );
+    } else if (snap.tab === "episodes" && snap.ep) {
+      parts.push(
+        snap.ep.mode || "",
+        snap.ep.mainArc || "",
+        String(snap.ep.chapterId ?? ""),
+        String(snap.ep.partId ?? "")
+      );
+    } else if (snap.tab === "gallery" && snap.gallery) {
+      parts.push(snap.gallery.group || "", snap.gallery.subGroup || "");
+    } else if (snap.tab === "smart-device" && snap.smartDevice) {
+      parts.push(snap.smartDevice.app || "", snap.smartDevice.talkView || "", snap.smartDevice.tweetyView || "");
+    }
+    return parts.join("|");
+  }
+
+  function _scheduleHistoryPush() {
+    if (!_historyReady || _isRestoringHistory || _historyPushQueued) return;
+    _historyPushQueued = true;
+    queueMicrotask(() => {
+      _historyPushQueued = false;
+      if (!_historyReady || _isRestoringHistory) return;
+      const snap = _captureHistorySnapshot();
+      const key = _historyKeyFor(snap);
+      if (key === _lastHistoryKey) return;
+      _lastHistoryKey = key;
+      try {
+        history.pushState(snap, "", window.location.href);
+      } catch (_) {}
+    });
+  }
+
+  function _restoreHistorySnapshot(snap) {
+    if (!snap || !state.index) return;
+    _isRestoringHistory = true;
+    try {
+      const lbEl = $("#lightbox-modal");
+      if (!snap.lightbox && lbEl && !lbEl.classList.contains("hidden")) {
+        _closeLightbox();
+      }
+      if (snap.ep && typeof epPageState !== "undefined") {
+        epPageState.mode = snap.ep.mode || "main";
+        epPageState.mainArc = snap.ep.mainArc || "1";
+        epPageState.chapterId = snap.ep.chapterId ?? null;
+        epPageState.partId = snap.ep.partId ?? null;
+        $$("#ep-page-mode-chips .chip").forEach((c) =>
+          c.classList.toggle("active", (c.dataset.epmode || "main") === epPageState.mode)
+        );
+      }
+      if (snap.gallery && snap.tab === "gallery") {
+        state.galleryGroup = snap.gallery.group || "ALL";
+        state.gallerySubGroup = snap.gallery.subGroup || "ALL";
+        $$("#gallery-filters .chip").forEach((c) =>
+          c.classList.toggle("active", (c.dataset.group || "ALL") === state.galleryGroup)
+        );
+      }
+      switchTab(snap.tab || "home");
+      if (snap.tab === "characters" && snap.charView) {
+        const cv = snap.charView;
+        state.hubMode = cv.hubMode || "chars";
+        state.hubTeam = cv.hubTeam || "ALL";
+        const hfSel = $("#hub-filters");
+        if (hfSel) hfSel.value = state.hubMode;
+        const htSel = $("#hub-team-select");
+        if (htSel) htSel.value = state.hubTeam;
+        if (cv.kind === "squad" && cv.teamName) {
+          const members = (state.index.characterHubs || []).filter((h) => h.teamName === cv.teamName);
+          if (members.length) renderSquadDetailView(cv.teamName, members);
+          else renderHubSidebar();
+        } else if (cv.kind === "hub" && cv.baseId) {
+          openCharacterHub(cv.baseId, false);
+        } else {
+          renderHubSidebar();
+        }
+      } else if (snap.tab === "smart-device" && snap.smartDevice && typeof smartDevice !== "undefined") {
+        smartDevice.app = snap.smartDevice.app === "tweety" ? "tweety" : "talk";
+        smartDevice.talkView = snap.smartDevice.talkView || "directory";
+        smartDevice.tweetyView = snap.smartDevice.tweetyView || "feed";
+        if (typeof _syncSmartDevicePanels === "function") _syncSmartDevicePanels();
+        if (typeof renderSmartDeviceList === "function") renderSmartDeviceList();
+      }
+      _lastHistoryKey = _historyKeyFor(_captureHistorySnapshot());
+    } finally {
+      _isRestoringHistory = false;
+    }
+  }
+
+  function _initHistoryState() {
+    if (_historyReady) return;
+    const existing = history.state;
+    if (existing && existing.__ggx === 1 && existing.tab) {
+      _restoreHistorySnapshot(existing);
+    } else {
+      const snap = _captureHistorySnapshot();
+      _lastHistoryKey = _historyKeyFor(snap);
+      try {
+        history.replaceState(snap, "", window.location.href);
+      } catch (_) {}
+    }
+    _historyReady = true;
+  }
+
+  window.addEventListener("popstate", (ev) => {
+    if (!state.index) return;
+    const snap = ev.state && ev.state.__ggx === 1 ? ev.state : { __ggx: 1, tab: "home", lightbox: false };
+    _restoreHistorySnapshot(snap);
+  });
+
   function switchTab(tab) {
     const prevTab = $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "";
     if (tab === "collectibles") {
@@ -3751,6 +3912,7 @@
       lobbyStage.resize();
       lobbyStage.fitCamera();
     });
+    _scheduleHistoryPush();
   }
 
   // ==================== BOOTSTRAP ====================
@@ -3793,6 +3955,7 @@
       if (typeof _checkImportStartupState === "function") {
         _checkImportStartupState(Boolean(state.index?.needsImport));
       }
+      _initHistoryState();
     } catch (err) {
       const kpi = $("#home-kpi-strip");
       const hero = $("#pane-home .wiki-portal-hero-main") || $("#home-squad-slider") || $("#pane-home .wiki-portal-hero");
@@ -3940,8 +4103,10 @@
     const hfSel = $("#hub-filters");
     if (hfSel) hfSel.value = mode;
     $("#hub-team-select").value = state.hubTeam;
+    _activeCharView = { kind: "directory", baseId: state.activeHubBaseId || null, teamName: "" };
     switchTab("characters");
     renderHubSidebar();
+    _scheduleHistoryPush();
   }
 
   let _homeSquadSliderCleanup = null;
@@ -5586,6 +5751,8 @@
 
   function openCharacterHub(baseId, scrollTop = true) {
     state.activeHubBaseId = baseId;
+    _activeCharView = { kind: "hub", baseId, teamName: "" };
+    _scheduleHistoryPush();
     renderHubSidebar();
     const hub = state.index.characterHubs.find((h) => h.baseId === baseId);
     if (!hub) return;
@@ -6100,10 +6267,12 @@
   }
 
   function renderSquadDetailView(teamName, members) {
+    _activeCharView = { kind: "squad", baseId: null, teamName };
+    _scheduleHistoryPush();
     _scrollHubTop();
     setBreadcrumbs([
       { label: "Home", onClick: () => switchTab("home") },
-      { label: "Encyclopedia", onClick: () => openWikiDirectoryMode("squads") },
+      { label: "Characters", onClick: () => openWikiDirectoryMode("chars", "ALL") },
       { label: teamName },
     ]);
     const teamMeta = (state.index.namedCategories?.teams || []).find((t) => t.name === teamName);
@@ -8515,6 +8684,7 @@
     } else if (smartDevice.app === "tweety" && talkId) {
       openSmartDeviceTweety(talkId);
     }
+    _scheduleHistoryPush();
   }
 
   $("#sd-app-tabs")?.addEventListener("click", (e) => {
@@ -9630,6 +9800,7 @@
         pill.addEventListener("click", () => {
           epPageState.partId = p.id;
           renderEpisodesPage();
+          _scheduleHistoryPush();
         });
         chStrip.appendChild(pill);
       });
@@ -9720,6 +9891,7 @@
             epPageState.chapterId = ch.id;
             epPageState.partId = ch.parts?.[0]?.id || null;
             renderEpisodesPage();
+            _scheduleHistoryPush();
           });
           chStrip.appendChild(pill);
         });
@@ -9818,12 +9990,14 @@
     if (!chip) return;
     epPageState.mode = chip.dataset.epmode || "main";
     renderEpisodesPage();
+    _scheduleHistoryPush();
   });
   $("#ep-main-arc-select")?.addEventListener("change", (e) => {
     epPageState.mainArc = e.target.value || "1";
     epPageState.chapterId = null;
     epPageState.partId = null;
     renderEpisodesPage();
+    _scheduleHistoryPush();
   });
   $("#ep-subchapter-select")?.addEventListener("change", (e) => {
     const rawVal = e.target.value;
@@ -9831,6 +10005,7 @@
     const matched = (activeCh?.parts || []).find((p) => String(p.id) === String(rawVal));
     epPageState.partId = matched ? matched.id : rawVal;
     renderEpisodesPage();
+    _scheduleHistoryPush();
   });
   $("#ep-page-search")?.addEventListener("input", (e) => {
     epPageState.search = e.target.value;
@@ -13622,6 +13797,9 @@
     $("#lightbox-modal").classList.add("hidden");
     _lbList = [];
     _lbIndex = -1;
+    if (_historyReady && !_isRestoringHistory && history.state?.__ggx === 1 && history.state?.lightbox) {
+      history.back();
+    }
   }
 
   function openLightbox(item, list = null, index = -1) {
@@ -13751,6 +13929,7 @@
       if (!img.complete) body.appendChild(loader);
     }
     $("#lightbox-modal").classList.remove("hidden");
+    _scheduleHistoryPush();
   }
 
   function _stepLightbox(delta) {
