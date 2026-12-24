@@ -14,7 +14,7 @@
 const ALLOWED_UNITY_RE = /^unity_data\/[A-Za-z0-9._-]{1,128}\/[0-9a-fA-F]{32}\/__data$/;
 const ALLOWED_CATALOG_RE = /^local_data\/com\.unity\.addressables\/[A-Za-z0-9._/-]{1,200}\.bin$/;
 const ALLOWED_HTTP_CACHE_RE =
-  /^local_data\/com\.Tivadar\.Best\.HTTP\.v3\/LocalCache\/Content\/[0-9a-fA-F]{32}\/content\.cache$/;
+  /^local_data\/com\.Tivadar\.Best\.HTTP\.v3\/LocalCache\/Content\/(?!.*(?:headers\.cache|\.headers|\.meta|\.tmp)$)[A-Za-z0-9._/-]{1,200}$/i;
 const ALLOWED_DIRECT_RE =
   /^local_data\/DirectCache\/[A-Za-z0-9._/-]{1,240}\.(mp4|webm|dds|png|jpg|jpeg|webp|ogg|wav|json|txt)$/i;
 

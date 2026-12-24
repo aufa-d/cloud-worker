@@ -520,8 +520,12 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             if http_dir.is_dir():
                 cands = [
                     p
-                    for p in http_dir.rglob("content.cache")
-                    if p.parent.name != "00000000000000000000000000000000" and p.stat().st_size > 500_000
+                    for p in http_dir.rglob("*")
+                    if p.is_file()
+                    and p.parent.name != "00000000000000000000000000000000"
+                    and p.name != "headers.cache"
+                    and not p.name.endswith((".headers", ".meta", ".tmp"))
+                    and p.stat().st_size > 500_000
                 ]
                 if cands:
                     newest_md = max(cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))

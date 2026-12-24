@@ -122,18 +122,14 @@ def parse_master_and_scenes(
             "tag_counts": {},
         }
 
-    # Scan LocalCache/Content/<hash>/content.cache (and fallback any *.cache except headers.cache)
+    # Scan ALL non-header cache files under LocalCache/Content/ (supports both <hash>/content.cache and flat <hash> files)
     candidates = [
         p
-        for p in http_cache_content_dir.rglob("content.cache")
+        for p in http_cache_content_dir.rglob("*")
         if p.is_file()
+        and p.name != "headers.cache"
+        and not p.name.endswith((".headers", ".meta", ".tmp"))
     ]
-    if not candidates:
-        candidates = [
-            p
-            for p in http_cache_content_dir.rglob("*")
-            if p.is_file() and p.name != "headers.cache" and not p.name.endswith(".headers")
-        ]
     # Sort newest mtime first, then largest first
     def _eff_mtime(p: Path) -> float:
         if mtime_overrides:

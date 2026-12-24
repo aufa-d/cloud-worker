@@ -547,7 +547,20 @@ class GGXIndex:
         if existing_cloud_keys:
             for ck in existing_cloud_keys:
                 if ck and ck not in resolved_keys:
-                    resolved_keys[ck] = f"virtual://cloud/{ck}"
+                    vpath = f"virtual://cloud/{ck}"
+                    resolved_keys[ck] = vpath
+                    unique_keys[ck] = AssetLocation(
+                        key=ck,
+                        primary_key=ck,
+                        internal_id=ck,
+                        provider="cloud",
+                        bundle_name="",
+                        bundle_hash="",
+                        dependency_hash=0,
+                        catalog_name="cloud_registry",
+                        catalog_mtime=0.0,
+                        bundle_path=vpath,
+                    )
         _check_cancel()
 
         teams = md.get("teams", {})
