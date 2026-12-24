@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableDelayedExpansion
+setlocal
 cd /d "%~dp0\.."
 
 if not exist ".env.cloud" (
@@ -9,23 +9,11 @@ if not exist ".env.cloud" (
 )
 
 echo [1/3] Sinkronisasi worker\wrangler.toml dari .env.cloud...
-python scripts\sync_config.py || exit /b 1
+python scripts\sync_config.py || (pause & exit /b 1)
 
-echo [2/3] Mengunggah secrets Worker ke Cloudflare dari .env.cloud...
-for /f "usebackq tokens=1,* delims==" %%A in (".env.cloud") do (
-  set "K=%%A"
-  set "V=%%B"
-  if "!K!"=="S3_ACCESS_KEY_ID"       (<nul set /p="!V!") | npx --prefix worker wrangler secret put S3_ACCESS_KEY_ID --config worker\wrangler.toml
-  if "!K!"=="S3_SECRET_ACCESS_KEY"   (<nul set /p="!V!") | npx --prefix worker wrangler secret put S3_SECRET_ACCESS_KEY --config worker\wrangler.toml
-  if "!K!"=="TURNSTILE_SECRET_KEY"   (<nul set /p="!V!") | npx --prefix worker wrangler secret put TURNSTILE_SECRET_KEY --config worker\wrangler.toml
-  if "!K!"=="GITHUB_DISPATCH_TOKEN"  (<nul set /p="!V!") | npx --prefix worker wrangler secret put GITHUB_DISPATCH_TOKEN --config worker\wrangler.toml
-  if "!K!"=="ADMIN_BYPASS_TOKEN" (
-    if not "!V!"=="" (<nul set /p="!V!") | npx --prefix worker wrangler secret put ADMIN_BYPASS_TOKEN --config worker\wrangler.toml
-  )
-)
+cd /d "%~dp0\..\worker"
 
-echo [3/3] Deploying Cloudflare Worker (ggxview-api)...
-cd worker
+echo [2/3] Install dependensi & deploy Cloudflare Worker (ggxview-api)...
 call npm install --no-audit --no-fund
 call npx wrangler deploy
 if errorlevel 1 (
@@ -34,6 +22,14 @@ if errorlevel 1 (
   exit /b 1
 )
 
+echo [3/3] Mengunggah secrets Worker ke Cloudflare dari .env.cloud...
+python -c "import subprocess, sys; keys=['S3_ACCESS_KEY_ID','S3_SECRET_ACCESS_KEY','TURNSTILE_SECRET_KEY','GITHUB_DISPATCH_TOKEN','ADMIN_BYPASS_TOKEN']; env={}; [env.__setitem__(l.split('=',1)[0].strip(), l.split('=',1)[1].strip().strip('\"').strip(\"'\")) for l in open('..\\.env.cloud', encoding='utf-8', errors='ignore') if l.strip() and not l.strip().startswith('#') and '=' in l]; [sys.exit(1) for k in keys if env.get(k) and subprocess.run(['npx','wrangler','secret','put',k], input=env[k].encode('utf-8'), shell=True).returncode != 0]"
+if errorlevel 1 (
+  echo [ERROR] Gagal mengunggah salah satu secret Worker.
+  pause
+  exit /b 1
+)
+
 echo.
-echo [SUKSES] Cloudflare Worker GGXView berhasil di-deploy!
+echo [SUKSES] Cloudflare Worker GGXView dan seluruh secrets berhasil di-deploy!
 pause

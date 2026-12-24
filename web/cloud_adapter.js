@@ -357,9 +357,82 @@
   const ALLOWED_HTTP_RE = /^com\.Tivadar\.Best\.HTTP\.v3\/LocalCache\/Content\/[0-9a-fA-F]{32}\/content\.cache$/;
   const ALLOWED_DIRECT_RE = /^DirectCache\/[A-Za-z0-9._/-]{1,240}\.(mp4|webm|dds|png|jpg|jpeg|webp|ogg|wav|json|txt)$/i;
 
+  class ImportCodeError extends Error {
+    constructor(code) {
+      super(String(code || "ERR_UNKNOWN"));
+      this.code = String(code || "ERR_UNKNOWN");
+    }
+  }
+
   function normalizeSubPath(webkitRelativePath) {
     const parts = String(webkitRelativePath || "").replace(/\\/g, "/").split("/");
     return parts.length > 1 ? parts.slice(1).join("/") : parts.join("/");
+  }
+
+  function formatElapsed(ms) {
+    const sec = Math.max(0, Math.floor(ms / 1000));
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function injectCloudImportStyles() {
+    if (document.getElementById("ggx-cloud-import-css")) return;
+    const style = document.createElement("style");
+    style.id = "ggx-cloud-import-css";
+    style.textContent = `
+      .import-copy-path {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: #eef6ff;
+        border: 1px solid #d4e5f8;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .import-copy-path:hover {
+        border-color: #8cc2f6;
+        background: #e6f2ff;
+      }
+      .import-copy-path code {
+        font-size: 12px;
+        color: #1b4d91;
+        background: transparent;
+        padding: 0;
+        border: 0;
+        word-break: break-all;
+        user-select: all;
+        flex: 1;
+        min-width: 0;
+      }
+      .import-copy-btn {
+        flex-shrink: 0;
+        font-family: "GGXDisplay", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 6px;
+        border: 1px solid #bcd9f7;
+        background: #ffffff;
+        color: #1678d6;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .import-copy-btn:hover {
+        background: #1678d6;
+        color: #ffffff;
+        border-color: #1678d6;
+      }
+      .import-copy-btn.copied {
+        background: #0e8a38;
+        color: #ffffff;
+        border-color: #0e8a38;
+      }
+    `;
+    document.head.appendChild(style);
   }
 
   function createHashPool(size = 2) {
@@ -369,12 +442,18 @@
     for (let i = 0; i < size; i++) {
       const w = new Worker("./hash_worker.js");
       w.onmessage = (ev) => {
-        const { id, ok, md5, error } = ev.data || {};
+        const { id, ok, md5 } = ev.data || {};
         const p = pending.get(id);
         if (!p) return;
         pending.delete(id);
         if (ok) p.resolve(md5);
-        else p.reject(new Error(error || "Hash failed"));
+        else p.reject(new ImportCodeError("ERR_HASH"));
+      };
+      w.onerror = () => {
+        for (const [k, p] of pending.entries()) {
+          pending.delete(k);
+          p.reject(new ImportCodeError("ERR_HASH"));
+        }
       };
       workers.push(w);
     }
@@ -399,59 +478,112 @@
     if (!modalBody || modalBody.dataset.cloudWired === "1") return;
     modalBody.dataset.cloudWired = "1";
 
-    modalBody.innerHTML = `
-      <div class="import-example-paths">
-        <div class="import-path-title">Cloud Delta Import (No Login Required)</div>
-        <div style="font-size:12px;opacity:.85;margin-bottom:6px">
-          Select your local game folders below. Your browser computes MD5 hashes locally and uploads <strong>only new/changed delta files</strong>.
-        </div>
-        <code>%USERPROFILE%\\AppData\\LocalLow\\Unity\\KMS_マブラヴ・ガールズガーデン</code>
-        <code>%USERPROFILE%\\AppData\\LocalLow\\KMS\\マブラヴ・ガールズガーデン</code>
-      </div>
+    injectCloudImportStyles();
 
+    const UNITY_DEFAULT_PATH = "%USERPROFILE%\\AppData\\LocalLow\\Unity\\KMS_マブラヴ・ガールズガーデン";
+    const LOCAL_DEFAULT_PATH = "%USERPROFILE%\\AppData\\LocalLow\\KMS\\マブラヴ・ガールズガーデン";
+
+    modalBody.innerHTML = `
       <div class="import-field-card">
         <div class="import-field-head">
-          <label class="import-field-label">1. Unity Data Folder (optional if only updating MasterData)</label>
-          <span class="import-val-pill" id="cloud-unity-pill">Not selected</span>
+          <label class="import-field-label" for="cloud-inp-unity">1. Unity Data Folder</label>
+          <span class="import-val-pill" id="cloud-unity-pill"></span>
+        </div>
+        <div class="import-copy-path" data-copy-path="${UNITY_DEFAULT_PATH}" title="Click to copy path">
+          <code>${UNITY_DEFAULT_PATH}</code>
+          <button type="button" class="import-copy-btn">Copy</button>
         </div>
         <input type="file" id="cloud-inp-unity" webkitdirectory multiple class="field" />
       </div>
 
       <div class="import-field-card">
         <div class="import-field-head">
-          <label class="import-field-label">2. Local Data Folder (Addressables, Best.HTTP.v3, DirectCache)</label>
-          <span class="import-val-pill" id="cloud-local-pill">Not selected</span>
+          <label class="import-field-label" for="cloud-inp-local">2. Local Data Folder</label>
+          <span class="import-val-pill" id="cloud-local-pill"></span>
+        </div>
+        <div class="import-copy-path" data-copy-path="${LOCAL_DEFAULT_PATH}" title="Click to copy path">
+          <code>${LOCAL_DEFAULT_PATH}</code>
+          <button type="button" class="import-copy-btn">Copy</button>
         </div>
         <input type="file" id="cloud-inp-local" webkitdirectory multiple class="field" />
       </div>
 
-      <div id="cloud-turnstile-wrap" style="margin:10px 0;"></div>
+      <div id="cloud-turnstile-wrap" style="margin:2px 0;"></div>
 
-      <div class="import-actions-row" style="display:flex;gap:10px;align-items:center;margin-top:10px;">
-        <button type="button" id="cloud-btn-scan" class="btn primary">Scan &amp; Upload Delta</button>
-        <span id="cloud-import-msg" style="font-size:13px;"></span>
-      </div>
-
-      <div id="cloud-progress-wrap" style="margin-top:12px;display:none;">
-        <div style="height:8px;background:rgba(128,128,128,.2);border-radius:6px;overflow:hidden;">
-          <div id="cloud-progress-bar" style="height:100%;width:0%;background:#0092f8;transition:width .2s;"></div>
+      <div class="import-progress-box hidden" id="cloud-progress-box">
+        <div class="import-prog-head">
+          <span class="import-phase-lbl" id="cloud-phase-lbl">Preparing...</span>
+          <span class="import-pct-lbl" id="cloud-pct-lbl">0%</span>
         </div>
-        <div id="cloud-progress-text" style="font-size:12px;margin-top:6px;opacity:.85;"></div>
+        <div class="import-bar-track">
+          <div class="import-bar-fill" id="cloud-bar-fill" style="width:0%"></div>
+        </div>
+        <div class="import-prog-sub">
+          <span class="import-cur-item" id="cloud-cur-item"></span>
+          <span class="import-time-meta" id="cloud-time-meta">00:00</span>
+        </div>
+        <div class="import-error-msg hidden" id="cloud-error-msg"></div>
       </div>
     `;
+
+    // Wire one-click copy for path boxes
+    modalBody.querySelectorAll(".import-copy-path").forEach((box) => {
+      const copyText = box.getAttribute("data-copy-path") || "";
+      const btn = box.querySelector(".import-copy-btn");
+      const doCopy = async () => {
+        try {
+          await navigator.clipboard.writeText(copyText);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = copyText;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (__) {}
+          ta.remove();
+        }
+        if (btn) {
+          btn.textContent = "Copied!";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = "Copy";
+            btn.classList.remove("copied");
+          }, 1400);
+        }
+      };
+      box.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        doCopy();
+      });
+    });
 
     const inpUnity = document.getElementById("cloud-inp-unity");
     const inpLocal = document.getElementById("cloud-inp-local");
     const pillUnity = document.getElementById("cloud-unity-pill");
     const pillLocal = document.getElementById("cloud-local-pill");
-    const btnScan = document.getElementById("cloud-btn-scan");
-    const msgEl = document.getElementById("cloud-import-msg");
-    const progWrap = document.getElementById("cloud-progress-wrap");
-    const progBar = document.getElementById("cloud-progress-bar");
-    const progText = document.getElementById("cloud-progress-text");
+    const progBox = document.getElementById("cloud-progress-box");
+    const phaseLbl = document.getElementById("cloud-phase-lbl");
+    const pctLbl = document.getElementById("cloud-pct-lbl");
+    const barFill = document.getElementById("cloud-bar-fill");
+    const curItemEl = document.getElementById("cloud-cur-item");
+    const timeMetaEl = document.getElementById("cloud-time-meta");
+    const errMsgEl = document.getElementById("cloud-error-msg");
+    const btnImport = document.getElementById("btn-import-start");
 
+    let validUnityCount = 0;
+    let validLocalCount = 0;
+    let isRunning = false;
+    let timerId = null;
+    let startTs = 0;
     let turnstileToken = "";
     let turnstileWidgetId = null;
+
+    function syncImportButton() {
+      if (!btnImport) return;
+      btnImport.disabled = isRunning || (validUnityCount + validLocalCount === 0);
+    }
+
     if (TURNSTILE_SITE_KEY) {
       const wrap = document.getElementById("cloud-turnstile-wrap");
       const renderWidget = () => {
@@ -479,15 +611,59 @@
       }
     }
 
-    function setProgress(pct, text) {
-      progWrap.style.display = "block";
-      progBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-      progText.textContent = text;
+    function setProgress(pct, phase, detail = "") {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      progBox.classList.remove("hidden");
+      phaseLbl.textContent = phase;
+      pctLbl.textContent = `${clamped}%`;
+      barFill.style.width = `${clamped}%`;
+      curItemEl.textContent = detail;
+    }
+
+    function showSanitizedError(code) {
+      progBox.classList.remove("hidden");
+      errMsgEl.classList.remove("hidden");
+      errMsgEl.textContent = `Import error (Code: ${code})`;
+    }
+
+    function clearError() {
+      errMsgEl.classList.add("hidden");
+      errMsgEl.textContent = "";
+    }
+
+    function startTimer() {
+      startTs = Date.now();
+      timeMetaEl.textContent = "00:00";
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeMetaEl.textContent = formatElapsed(Date.now() - startTs);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      if (startTs) {
+        timeMetaEl.textContent = formatElapsed(Date.now() - startTs);
+      }
     }
 
     inpUnity.addEventListener("change", () => {
       const valid = [...inpUnity.files].filter((f) => ALLOWED_UNITY_RE.test(normalizeSubPath(f.webkitRelativePath)));
-      pillUnity.textContent = `${valid.length} bundles detected`;
+      validUnityCount = valid.length;
+      if (validUnityCount > 0) {
+        pillUnity.textContent = `${validUnityCount.toLocaleString()} bundles detected`;
+        pillUnity.className = "import-val-pill ok";
+      } else if (inpUnity.files.length > 0) {
+        pillUnity.textContent = "No valid bundles";
+        pillUnity.className = "import-val-pill err";
+      } else {
+        pillUnity.textContent = "";
+        pillUnity.className = "import-val-pill";
+      }
+      syncImportButton();
     });
 
     inpLocal.addEventListener("change", () => {
@@ -495,12 +671,27 @@
         const rel = normalizeSubPath(f.webkitRelativePath);
         return ALLOWED_CATALOG_RE.test(rel) || ALLOWED_HTTP_RE.test(rel) || ALLOWED_DIRECT_RE.test(rel);
       });
-      pillLocal.textContent = `${valid.length} valid cache/catalog files`;
+      validLocalCount = valid.length;
+      if (validLocalCount > 0) {
+        pillLocal.textContent = `${validLocalCount.toLocaleString()} valid files detected`;
+        pillLocal.className = "import-val-pill ok";
+      } else if (inpLocal.files.length > 0) {
+        pillLocal.textContent = "No valid cache files";
+        pillLocal.className = "import-val-pill err";
+      } else {
+        pillLocal.textContent = "";
+        pillLocal.className = "import-val-pill";
+      }
+      syncImportButton();
     });
 
-    btnScan.addEventListener("click", async () => {
-      btnScan.disabled = true;
-      msgEl.textContent = "";
+    async function runCloudImport() {
+      if (isRunning) return;
+      isRunning = true;
+      syncImportButton();
+      clearError();
+      startTimer();
+
       const pool = createHashPool(Math.min(4, navigator.hardwareConcurrency || 2));
       try {
         const candidates = [];
@@ -517,11 +708,20 @@
           }
         }
         if (candidates.length === 0) {
-          throw new Error("No valid Unity bundles, catalogs, MasterData, or DirectCache files selected.");
+          throw new ImportCodeError("ERR_NO_FILES");
         }
 
-        setProgress(5, "Fetching remote baseline state...");
-        const remoteState = await fetchJsonRaw(`${API_BASE}/api/import/state`, { cache: "no-store" });
+        setProgress(5, "Checking archive state...", "Comparing local files with archive");
+        let stateRes;
+        try {
+          stateRes = await origFetch(`${API_BASE}/api/import/state`, { cache: "no-store" });
+        } catch (_) {
+          throw new ImportCodeError("ERR_NETWORK");
+        }
+        if (!stateRes.ok) {
+          throw new ImportCodeError(stateRes.status);
+        }
+        const remoteState = await stateRes.json();
         const knownHashes = remoteState?.knownHashes || {};
 
         // Hash candidates locally in Web Workers and keep only novel/changed delta files
@@ -529,7 +729,11 @@
         for (let i = 0; i < candidates.length; i++) {
           const c = candidates[i];
           if (i % 10 === 0 || i === candidates.length - 1) {
-            setProgress(5 + Math.round((i / candidates.length) * 35), `Hashing locally (${i + 1}/${candidates.length})...`);
+            setProgress(
+              5 + Math.round((i / candidates.length) * 35),
+              "Scanning local files...",
+              `${(i + 1).toLocaleString()} / ${candidates.length.toLocaleString()} files checked`
+            );
           }
           const md5 = await pool.hash(c.file);
           if (knownHashes[c.relPath] !== md5) {
@@ -544,101 +748,143 @@
         }
 
         if (deltaFiles.length === 0) {
-          setProgress(100, "Archive is already up to date — zero new delta files found!");
-          msgEl.textContent = "Up to date.";
+          setProgress(100, "Up to date", "No new or changed files detected.");
           return;
         }
 
         if (TURNSTILE_SITE_KEY && !turnstileToken) {
-          throw new Error("Please complete the Turnstile verification challenge first.");
+          throw new ImportCodeError("ERR_CAPTCHA");
         }
 
-        setProgress(42, `Requesting upload URLs for ${deltaFiles.length} delta files...`);
-        const prepRes = await origFetch(`${API_BASE}/api/import/prepare`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            turnstileToken,
-            files: deltaFiles.map((d) => ({
-              relPath: d.relPath,
-              size: d.size,
-              lastModified: d.lastModified,
-            })),
-          }),
-        });
+        setProgress(42, "Preparing upload...", `${deltaFiles.length.toLocaleString()} new/changed files`);
+        let prepRes;
+        try {
+          prepRes = await origFetch(`${API_BASE}/api/import/prepare`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              turnstileToken,
+              files: deltaFiles.map((d) => ({
+                relPath: d.relPath,
+                size: d.size,
+                lastModified: d.lastModified,
+              })),
+            }),
+          });
+        } catch (_) {
+          throw new ImportCodeError("ERR_NETWORK");
+        }
+        if (!prepRes.ok) {
+          throw new ImportCodeError(prepRes.status);
+        }
         const prep = await prepRes.json();
-        if (!prepRes.ok) throw new Error(prep?.error || `Prepare failed (${prepRes.status})`);
 
         const byRel = new Map(deltaFiles.map((d) => [d.relPath, d]));
         let uploadedCount = 0;
-        const uploadQueue = [...prep.uploads];
+        const uploadQueue = [...(prep.uploads || [])];
+        const totalUploads = uploadQueue.length;
         const runWorker = async () => {
           while (uploadQueue.length > 0) {
             const u = uploadQueue.shift();
             const item = byRel.get(u.relPath);
-            const putRes = await origFetch(u.putUrl, {
-              method: "PUT",
-              body: item.file,
-            });
-            if (!putRes.ok) throw new Error(`S3 upload failed for ${u.relPath} (${putRes.status})`);
+            let putRes;
+            try {
+              putRes = await origFetch(u.putUrl, {
+                method: "PUT",
+                body: item.file,
+              });
+            } catch (_) {
+              throw new ImportCodeError("ERR_UPLOAD_NET");
+            }
+            if (!putRes.ok) {
+              throw new ImportCodeError(`UPLOAD_${putRes.status}`);
+            }
             uploadedCount += 1;
             setProgress(
-              45 + Math.round((uploadedCount / prep.uploads.length) * 35),
-              `Uploading delta (${uploadedCount}/${prep.uploads.length}): ${u.relPath}`
+              45 + Math.round((uploadedCount / Math.max(1, totalUploads)) * 35),
+              "Uploading files...",
+              `${uploadedCount.toLocaleString()} / ${totalUploads.toLocaleString()} uploaded`
             );
           }
         };
         await Promise.all(Array.from({ length: Math.min(4, uploadQueue.length) }, runWorker));
 
-        setProgress(82, "Dispatching cloud extraction job...");
-        const commitRes = await origFetch(`${API_BASE}/api/import/commit`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            jobId: prep.jobId,
-            files: deltaFiles.map((d) => ({
-              relPath: d.relPath,
-              size: d.size,
-              lastModified: d.lastModified,
-              md5: d.md5,
-            })),
-          }),
-        });
-        const committed = await commitRes.json();
-        if (!commitRes.ok) throw new Error(committed?.error || `Commit failed (${commitRes.status})`);
+        setProgress(82, "Starting extraction...", "Submitting job to processor");
+        let commitRes;
+        try {
+          commitRes = await origFetch(`${API_BASE}/api/import/commit`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              jobId: prep.jobId,
+              files: deltaFiles.map((d) => ({
+                relPath: d.relPath,
+                size: d.size,
+                lastModified: d.lastModified,
+                md5: d.md5,
+              })),
+            }),
+          });
+        } catch (_) {
+          throw new ImportCodeError("ERR_NETWORK");
+        }
+        if (!commitRes.ok) {
+          throw new ImportCodeError(commitRes.status);
+        }
 
         // Poll job status until completed or error
         for (let tick = 0; tick < 360; tick++) {
           await new Promise((r) => setTimeout(r, 5000));
-          const stRes = await origFetch(`${API_BASE}/api/import/status/${encodeURIComponent(prep.jobId)}`, {
-            cache: "no-store",
-          });
+          let stRes;
+          try {
+            stRes = await origFetch(`${API_BASE}/api/import/status/${encodeURIComponent(prep.jobId)}`, {
+              cache: "no-store",
+            });
+          } catch (_) {
+            continue;
+          }
           if (!stRes.ok) continue;
           const st = await stRes.json();
           if (st.status === "completed") {
-            setProgress(100, `Published release ${st.releaseVersion || ""}! Reloading...`);
-            msgEl.textContent = "Import complete!";
+            setProgress(100, "Import complete!", "Reloading archive...");
             setTimeout(() => window.location.reload(), 1800);
             return;
           }
           if (st.status === "error") {
-            throw new Error(st.error || "Cloud extraction failed.");
+            throw new ImportCodeError("ERR_JOB_FAILED");
           }
-          setProgress(88, `Cloud runner: ${st.phase || st.status || "processing"}...`);
+          setProgress(88, "Processing update...", st.phase || "Extracting & building archive");
         }
-        throw new Error("Timed out waiting for cloud runner. Check GitHub Actions tab for status.");
+        throw new ImportCodeError("ERR_TIMEOUT");
       } catch (err) {
-        msgEl.textContent = `Error: ${err?.message || err}`;
-        msgEl.style.color = "#d6336c";
+        const code = err instanceof ImportCodeError ? err.code : "ERR_UNKNOWN";
+        phaseLbl.textContent = "Import failed";
+        showSanitizedError(code);
       } finally {
+        stopTimer();
         pool.terminate();
-        btnScan.disabled = false;
+        isRunning = false;
+        syncImportButton();
         turnstileToken = "";
         if (window.turnstile && turnstileWidgetId !== null) {
           try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
         }
       }
-    });
+    }
+
+    // Intercept the modal footer's native "Import" button in capture phase so legacy local handler never runs
+    if (btnImport) {
+      btnImport.addEventListener(
+        "click",
+        (ev) => {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          runCloudImport();
+        },
+        true
+      );
+      syncImportButton();
+    }
   }
 
   if (isCloud) {
