@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>GGXView — Muv-Luv Girls Garden X</title>
-  <link rel="icon" href="data:," />
+  <title>GGXView</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='14' width='36' height='36' rx='7' transform='rotate(45 32 32)' fill='%23fa3c8c' stroke='%23ffffff' stroke-width='5'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css?v=75" />
   <script src="./vendor/spine-webgl.min.js"></script>
 </head>
@@ -92,18 +92,11 @@
       <section class="tab-pane active" id="pane-home">
         <div class="wiki-home-scroll">
           <div class="wiki-container">
-            <div class="wiki-portal-hero">
-              <div class="wiki-portal-hero-main">
-                <div class="wiki-portal-kicker">Zar'tum Academy</div>
-                <h1 class="wiki-portal-title">Muv-Luv Girls Garden X</h1>
-                <p class="wiki-portal-lead">Browse student profiles, story episodes, 2D live scenes, gallery art, and original soundtracks.</p>
-                <div class="wiki-hero-actions">
-                  <button class="btn primary" id="btn-hero-scenes">Play Story Scenes</button>
-                  <button class="btn hero-lobby" id="btn-hero-lobby">Interactive Lobby</button>
-                  <button class="btn hero-ghost" id="btn-hero-audio">Soundtrack Player</button>
-                </div>
-              </div>
-              <div class="wiki-portal-counters" id="home-kpi-strip"></div>
+            <div class="wiki-portal-hero squad-hero-slider" id="home-squad-slider" aria-label="Featured Squads">
+              <div class="squad-slider-track" id="home-squad-slider-track"></div>
+              <button type="button" class="squad-slider-arrow prev" id="btn-squad-slide-prev" aria-label="Previous Squad">&#8249;</button>
+              <button type="button" class="squad-slider-arrow next" id="btn-squad-slide-next" aria-label="Next Squad">&#8250;</button>
+              <div class="squad-slider-dots" id="home-squad-slider-dots" role="tablist" aria-label="Squad Slides"></div>
             </div>
 
             <section class="wiki-box quick-browse-box">

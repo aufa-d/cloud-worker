@@ -3795,7 +3795,7 @@
       }
     } catch (err) {
       const kpi = $("#home-kpi-strip");
-      const hero = $("#pane-home .wiki-portal-hero-main");
+      const hero = $("#pane-home .wiki-portal-hero-main") || $("#home-squad-slider") || $("#pane-home .wiki-portal-hero");
       if (hero && !$("#boot-error-banner")) {
         const msg = document.createElement("div");
         msg.id = "boot-error-banner";
@@ -3944,6 +3944,230 @@
     renderHubSidebar();
   }
 
+  let _homeSquadSliderCleanup = null;
+  function _renderHomeSquadSlider(byTeam, teamMetaMap) {
+    const slider = $("#home-squad-slider");
+    const track = $("#home-squad-slider-track");
+    const dotsWrap = $("#home-squad-slider-dots");
+    const prevBtn = $("#btn-squad-slide-prev");
+    const nextBtn = $("#btn-squad-slide-next");
+    if (!slider || !track || !dotsWrap) return;
+
+    if (typeof _homeSquadSliderCleanup === "function") {
+      _homeSquadSliderCleanup();
+      _homeSquadSliderCleanup = null;
+    }
+
+    const EXCLUDE_RE = /^(strangers?|general|unknown|none|other)$/i;
+    const slidesData = [];
+    for (const [teamName, members] of byTeam.entries()) {
+      if (!teamName || EXCLUDE_RE.test(teamName.trim()) || !members.length) continue;
+      const tm = teamMetaMap.get(teamName) || {};
+      const emblemKey = tm.emblemKey || members[0]?.emblemKey || "";
+      const logoKey = tm.logoKey || members[0]?.logoKey || "";
+      const squadColor = tm.themeColor || members[0]?.themeColor || "#0092f8";
+      const schoolName = members.find((m) => m.schoolName)?.schoolName || "";
+      const desc = (tm.description || "").trim();
+      slidesData.push({ teamName, members, emblemKey, logoKey, squadColor, schoolName, desc });
+    }
+
+    track.innerHTML = "";
+    dotsWrap.innerHTML = "";
+    if (!slidesData.length) {
+      slider.classList.add("hidden");
+      return;
+    }
+    slider.classList.remove("hidden");
+
+    const SLIDE_MS = 6200;
+    slider.style.setProperty("--slide-dur", `${SLIDE_MS}ms`);
+
+    const slideEls = [];
+    const dotEls = [];
+
+    slidesData.forEach((sd, sIdx) => {
+      const slide = document.createElement("div");
+      slide.className = `squad-slide${sIdx === 0 ? " is-active" : ""}`;
+      slide.style.setProperty("--squad-color", sd.squadColor);
+      slide.setAttribute("aria-hidden", sIdx === 0 ? "false" : "true");
+
+      const iconKey = sd.emblemKey || sd.logoKey;
+      const kickerParts = ["Tactical Squad"];
+      if (sd.schoolName) kickerParts.push(sd.schoolName);
+      kickerParts.push(`${sd.members.length} Members`);
+
+      const lineupMembers = sd.members.slice(0, 7);
+      const lineupHtml = lineupMembers
+        .map((m, mIdx) => {
+          const imgKey = m.coverImage || "";
+          const isPort = imgKey.startsWith("ICV/");
+          return `
+            <button type="button" class="squad-lineup-item${isPort ? " is-portrait" : ""}" data-member-idx="${mIdx}" title="${escapeHtml(m.name)}">
+              ${imgKey ? `<img crossorigin="anonymous" src="${window.GGXCloud.imgUrl(imgKey)}" alt="${escapeHtml(m.name)}" />` : ""}
+            </button>
+          `;
+        })
+        .join("");
+
+      const chipsHtml = sd.members
+        .map((m, mIdx) => `<button type="button" class="squad-member-chip" data-member-idx="${mIdx}">${escapeHtml(m.name)}</button>`)
+        .join("");
+
+      slide.innerHTML = `
+        ${iconKey ? `<img class="squad-slide-watermark" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" aria-hidden="true" />` : ""}
+        <div class="squad-slide-info">
+          <div class="squad-slide-kicker">${escapeHtml(kickerParts.join(" · "))}</div>
+          <div class="squad-slide-title-row">
+            ${iconKey ? `<img class="squad-slide-emblem" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
+            <h1 class="squad-slide-title">${escapeHtml(sd.teamName)}</h1>
+          </div>
+          ${sd.desc ? `<p class="squad-slide-desc">${escapeHtml(sd.desc)}</p>` : ""}
+          <div class="squad-slide-members">${chipsHtml}</div>
+          <div class="squad-slide-actions">
+            <button type="button" class="btn squad-slide-cta">Explore Squad <span aria-hidden="true">&rarr;</span></button>
+          </div>
+        </div>
+        <div class="squad-slide-lineup" style="--member-count: ${lineupMembers.length}">${lineupHtml}</div>
+      `;
+
+      slide.querySelector(".squad-slide-cta")?.addEventListener("click", () => {
+        switchTab("characters");
+        renderSquadDetailView(sd.teamName, sd.members);
+      });
+
+      const chipBtns = Array.from(slide.querySelectorAll(".squad-member-chip"));
+      const portBtns = Array.from(slide.querySelectorAll(".squad-lineup-item"));
+      const setHighlight = (idx) => {
+        chipBtns.forEach((b, i) => b.classList.toggle("is-highlighted", i === idx));
+        portBtns.forEach((b, i) => b.classList.toggle("is-highlighted", i === idx));
+      };
+      chipBtns.forEach((b, i) => {
+        const m = sd.members[i];
+        b.addEventListener("mouseenter", () => setHighlight(i));
+        b.addEventListener("mouseleave", () => setHighlight(-1));
+        b.addEventListener("click", () => {
+          if (m) openCharacterHub(m.baseId);
+        });
+      });
+      portBtns.forEach((b, i) => {
+        const m = lineupMembers[i];
+        b.addEventListener("mouseenter", () => setHighlight(i));
+        b.addEventListener("mouseleave", () => setHighlight(-1));
+        b.addEventListener("click", () => {
+          if (m) openCharacterHub(m.baseId);
+        });
+      });
+
+      track.appendChild(slide);
+      slideEls.push(slide);
+
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = `squad-slider-dot${sIdx === 0 ? " is-active" : ""}`;
+      dot.setAttribute("role", "tab");
+      dot.setAttribute("aria-selected", sIdx === 0 ? "true" : "false");
+      dot.setAttribute("aria-label", sd.teamName);
+      dot.title = sd.teamName;
+      dot.innerHTML = `<span class="squad-dot-fill"></span>`;
+      dot.addEventListener("click", () => goTo(sIdx));
+      dotsWrap.appendChild(dot);
+      dotEls.push(dot);
+    });
+
+    let cur = 0;
+    let timer = null;
+    let paused = false;
+
+    const restartAuto = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (paused || slidesData.length <= 1) return;
+      timer = setTimeout(() => goTo((cur + 1) % slidesData.length), SLIDE_MS);
+    };
+
+    const goTo = (nextIdx) => {
+      const target = ((nextIdx % slidesData.length) + slidesData.length) % slidesData.length;
+      cur = target;
+      slideEls.forEach((el, i) => {
+        const active = i === cur;
+        el.classList.toggle("is-active", active);
+        el.setAttribute("aria-hidden", active ? "false" : "true");
+      });
+      dotEls.forEach((d, i) => {
+        const active = i === cur;
+        d.classList.remove("is-active");
+        d.setAttribute("aria-selected", active ? "true" : "false");
+        if (active) {
+          void d.offsetWidth;
+          d.classList.add("is-active");
+        }
+      });
+      slider.style.setProperty("--squad-color", slidesData[cur].squadColor);
+      restartAuto();
+    };
+
+    slider.style.setProperty("--squad-color", slidesData[0].squadColor);
+
+    const onPrev = () => goTo(cur - 1);
+    const onNext = () => goTo(cur + 1);
+    prevBtn?.addEventListener("click", onPrev);
+    nextBtn?.addEventListener("click", onNext);
+
+    const setPaused = (flag) => {
+      paused = flag;
+      slider.classList.toggle("is-paused", paused);
+      if (paused) {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      } else {
+        restartAuto();
+      }
+    };
+    const onEnter = () => setPaused(true);
+    const onLeave = () => setPaused(false);
+    const onVis = () => setPaused(document.hidden);
+    slider.addEventListener("mouseenter", onEnter);
+    slider.addEventListener("mouseleave", onLeave);
+    document.addEventListener("visibilitychange", onVis);
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const onTouchStart = (e) => {
+      if (!e.touches || !e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      setPaused(true);
+    };
+    const onTouchEnd = (e) => {
+      setPaused(false);
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        goTo(dx < 0 ? cur + 1 : cur - 1);
+      }
+    };
+    slider.addEventListener("touchstart", onTouchStart, { passive: true });
+    slider.addEventListener("touchend", onTouchEnd, { passive: true });
+
+    restartAuto();
+
+    _homeSquadSliderCleanup = () => {
+      if (timer) clearTimeout(timer);
+      prevBtn?.removeEventListener("click", onPrev);
+      nextBtn?.removeEventListener("click", onNext);
+      slider.removeEventListener("mouseenter", onEnter);
+      slider.removeEventListener("mouseleave", onLeave);
+      document.removeEventListener("visibilitychange", onVis);
+      slider.removeEventListener("touchstart", onTouchStart);
+      slider.removeEventListener("touchend", onTouchEnd);
+    };
+  }
+
   function renderWikiHome() {
     if (!state.index) return;
     const st = state.index.stats || {};
@@ -3973,14 +4197,16 @@
       { val: totalVoiceClips, lbl: "Voice & SFX Clips", action: () => switchTab("audio") },
     ];
     const kpiWrap = $("#home-kpi-strip");
-    kpiWrap.innerHTML = "";
-    kpis.forEach((k) => {
-      const card = document.createElement("div");
-      card.className = "kpi-card";
-      card.innerHTML = `<div class="kpi-val">${Number(k.val).toLocaleString()}</div><div class="kpi-lbl">${escapeHtml(k.lbl)}</div>`;
-      card.addEventListener("click", k.action);
-      kpiWrap.appendChild(card);
-    });
+    if (kpiWrap) {
+      kpiWrap.innerHTML = "";
+      kpis.forEach((k) => {
+        const card = document.createElement("div");
+        card.className = "kpi-card";
+        card.innerHTML = `<div class="kpi-val">${Number(k.val).toLocaleString()}</div><div class="kpi-lbl">${escapeHtml(k.lbl)}</div>`;
+        card.addEventListener("click", k.action);
+        kpiWrap.appendChild(card);
+      });
+    }
 
     const portalDefs = [
       {
@@ -4154,6 +4380,7 @@
       if (!byTeam.has(t)) byTeam.set(t, []);
       byTeam.get(t).push(h);
     });
+    _renderHomeSquadSlider(byTeam, teamMetaMap);
     for (const [teamName, members] of byTeam.entries()) {
       const tm = teamMetaMap.get(teamName) || {};
       const emblemKey = tm.emblemKey || members[0]?.emblemKey || "";
