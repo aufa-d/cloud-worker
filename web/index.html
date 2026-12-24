@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>GGXView</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='14' width='36' height='36' rx='7' transform='rotate(45 32 32)' fill='%23fa3c8c' stroke='%23ffffff' stroke-width='5'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=75" />
+  <link rel="stylesheet" href="./styles.css?v=77" />
   <script src="./vendor/spine-webgl.min.js"></script>
 </head>
 <body>
@@ -94,13 +94,13 @@
           <div class="wiki-container">
             <div class="wiki-portal-hero squad-hero-slider" id="home-squad-slider" aria-label="Featured Squads">
               <div class="squad-slider-track" id="home-squad-slider-track"></div>
-              <div class="squad-slider-hud">
-                <div class="squad-slider-dots" id="home-squad-slider-dots" role="tablist" aria-label="Squad Slides"></div>
+              <div class="squad-slider-controls">
                 <div class="squad-slider-nav">
-                  <span class="squad-slider-counter" id="squad-slider-counter">01 / 01</span>
                   <button type="button" class="squad-slider-arrow prev" id="btn-squad-slide-prev" aria-label="Previous Squad">&#8249;</button>
+                  <span class="squad-slider-counter" id="squad-slider-counter">01 / 01</span>
                   <button type="button" class="squad-slider-arrow next" id="btn-squad-slide-next" aria-label="Next Squad">&#8250;</button>
                 </div>
+                <div class="squad-slider-dots" id="home-squad-slider-dots" role="tablist" aria-label="Squad Slides"></div>
               </div>
             </div>
 
@@ -1435,8 +1435,8 @@
   </button>
 
   <script src="./config.js"></script>
-  <script src="./cloud_adapter.js"></script>
+  <script src="./cloud_adapter.js?v=77"></script>
   <script src="./vfx_engine.js?v=6"></script>
-  <script src="./app.js?v=76"></script>
+  <script src="./app.js?v=77"></script>
 </body>
 </html>

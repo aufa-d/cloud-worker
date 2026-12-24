@@ -3960,9 +3960,20 @@
     }
 
     const EXCLUDE_RE = /^(strangers?|general|unknown|none|other)$/i;
-    const FALLBACK_COLORS = ["#0092f8", "#fa3c8c", "#7c5cff", "#00b894", "#ff7a45", "#e056fd", "#2980b9"];
+    const FALLBACK_COLORS = ["#0092f8", "#fa3c8c", "#00aab9", "#5b6cf9", "#e67e22", "#9b59b6"];
     const slidesData = [];
     let colorIdx = 0;
+
+    const pickAvatarKey = (m) => {
+      const ics = (m.illustrations || []).find((i) => i.prefix === "ICS");
+      return (ics && ics.key) || m.coverImage || "";
+    };
+    const pickHeroSpriteKey = (m) => {
+      if (m.coverImage && m.coverImage.startsWith("ICV/")) return m.coverImage;
+      const icv = (m.illustrations || []).find((i) => i.prefix === "ICV");
+      return (icv && icv.key) || m.coverImage || (m.illustrations?.[0]?.key || "");
+    };
+
     for (const [teamName, members] of byTeam.entries()) {
       if (!teamName || EXCLUDE_RE.test(teamName.trim()) || !members.length) continue;
       const tm = teamMetaMap.get(teamName) || {};
@@ -3984,7 +3995,7 @@
     }
     slider.classList.remove("hidden");
 
-    const SLIDE_MS = 6500;
+    const SLIDE_MS = 6800;
     slider.style.setProperty("--slide-dur", `${SLIDE_MS}ms`);
 
     const slideEls = [];
@@ -3994,96 +4005,153 @@
     slidesData.forEach((sd, sIdx) => {
       const slide = document.createElement("div");
       slide.className = `squad-slide${sIdx === 0 ? " is-active" : ""}`;
-      slide.style.setProperty("--squad-color", sd.squadColor);
       slide.setAttribute("aria-hidden", sIdx === 0 ? "false" : "true");
 
-      const iconKey = sd.emblemKey || sd.logoKey;
-      const kickerParts = ["Tactical Squad"];
-      if (sd.schoolName) kickerParts.push(sd.schoolName);
-      kickerParts.push(`${sd.members.length} Members`);
+      const firstMember = sd.members[0];
+      const initColor = firstMember?.charColor || sd.squadColor;
+      const initSoft = firstMember?.charColorSoft || "#eef6ff";
+      slide.style.setProperty("--squad-color", sd.squadColor);
+      slide.style.setProperty("--char-color", initColor);
+      slide.style.setProperty("--char-soft", initSoft);
 
-      // Build cinematic V-formation depth order (center member slightly taller & in front)
-      const lineupMembers = sd.members.slice(0, 7);
-      const count = lineupMembers.length;
-      const mid = (count - 1) / 2;
-      const lineupHtml = lineupMembers
+      const iconKey = sd.emblemKey || sd.logoKey;
+      const slideNum = String(sIdx + 1).padStart(2, "0");
+      const metaParts = [`SQUAD ${slideNum}`];
+      if (sd.schoolName) metaParts.push(sd.schoolName.toUpperCase());
+      metaParts.push(`${String(sd.members.length).padStart(2, "0")} UNITS`);
+
+      const initHeroKey = pickHeroSpriteKey(firstMember);
+      const initNpKey = firstMember?.nameplateKey || "";
+
+      const avatarStripHtml = sd.members
         .map((m, mIdx) => {
-          const imgKey = m.coverImage || "";
-          const isPort = imgKey.startsWith("ICV/");
-          const dist = Math.abs(mIdx - mid);
-          const normDist = mid > 0 ? dist / mid : 0;
-          const depthScale = (1.06 - normDist * 0.13).toFixed(3);
-          const depthY = Math.round(normDist * 14);
-          const depthZ = Math.max(1, 10 - Math.round(dist * 2));
+          const avKey = pickAvatarKey(m);
           const mCol = m.charColor || sd.squadColor;
           return `
-            <button type="button" class="squad-lineup-item${isPort ? " is-portrait" : ""}" data-member-idx="${mIdx}" title="${escapeHtml(m.name)}" style="--depth-scale:${depthScale};--depth-y:${depthY}px;--depth-z:${depthZ};--member-color:${escapeHtml(mCol)};">
-              ${imgKey ? `<img crossorigin="anonymous" src="${window.GGXCloud.imgUrl(imgKey)}" alt="${escapeHtml(m.name)}" />` : ""}
-              <span class="squad-lineup-tag">${escapeHtml(m.name)}</span>
+            <button type="button" class="squad-avatar-btn${mIdx === 0 ? " is-active" : ""}" data-member-idx="${mIdx}" title="${escapeHtml(m.name)}" style="--member-color:${escapeHtml(mCol)}">
+              ${avKey ? `<img crossorigin="anonymous" src="${window.GGXCloud.imgUrl(avKey)}" alt="${escapeHtml(m.name)}" />` : `<span>${escapeHtml((m.name || "?").slice(0, 2))}</span>`}
             </button>
           `;
         })
         .join("");
 
-      const chipsHtml = sd.members
-        .map((m, mIdx) => {
-          const mCol = m.charColor || sd.squadColor;
-          return `<button type="button" class="squad-member-chip" data-member-idx="${mIdx}" style="--member-color:${escapeHtml(mCol)}"><span class="squad-chip-dot"></span><span>${escapeHtml(m.name)}</span></button>`;
-        })
-        .join("");
-
       slide.innerHTML = `
-        <div class="squad-slide-backdrop" aria-hidden="true">
-          <div class="squad-slide-slash"></div>
-          <div class="squad-slide-spotlight"></div>
-          ${iconKey ? `<img class="squad-slide-watermark" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
-        </div>
         <div class="squad-slide-info">
-          <div class="squad-slide-kicker"><span class="squad-kicker-dot"></span><span>${escapeHtml(kickerParts.join(" · "))}</span></div>
+          <div class="squad-slide-meta">
+            <span class="squad-meta-diamond" aria-hidden="true"></span>
+            <span class="squad-meta-text">${escapeHtml(metaParts.join(" // "))}</span>
+          </div>
           <div class="squad-slide-title-row">
             ${iconKey ? `<img class="squad-slide-emblem" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
             <h1 class="squad-slide-title">${escapeHtml(sd.teamName)}</h1>
           </div>
           ${sd.desc ? `<p class="squad-slide-desc">${escapeHtml(sd.desc)}</p>` : ""}
-          <div class="squad-slide-members">${chipsHtml}</div>
+
+          <div class="squad-roster-block">
+            <div class="squad-roster-head">
+              <span class="squad-roster-lbl">FEATURED UNIT</span>
+              <button type="button" class="squad-featured-link" data-action="open-featured">
+                <span class="squad-featured-name">${escapeHtml(firstMember?.name || "")}</span>
+                <span class="squad-featured-arrow" aria-hidden="true">&rsaquo;</span>
+              </button>
+            </div>
+            <div class="squad-avatar-strip">${avatarStripHtml}</div>
+          </div>
+
           <div class="squad-slide-actions">
             <button type="button" class="btn squad-slide-cta"><span>Explore Squad</span><span class="cta-arrow" aria-hidden="true">&rarr;</span></button>
           </div>
         </div>
-        <div class="squad-slide-stage">
-          <div class="squad-slide-lineup" style="--member-count: ${lineupMembers.length}">${lineupHtml}</div>
+
+        <div class="squad-spotlight-stage" role="button" tabindex="0" title="Open ${escapeHtml(firstMember?.name || sd.teamName)} profile">
+          <div class="squad-stage-bg" aria-hidden="true">
+            <div class="squad-stage-np"${initNpKey ? ` style="background-image:url('${window.GGXCloud.imgUrl(initNpKey)}')"` : ""}></div>
+            ${iconKey ? `<img class="squad-stage-watermark" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
+            <span class="squad-stage-index">${slideNum}</span>
+          </div>
+          <div class="squad-hero-figure">
+            ${initHeroKey ? `<img class="squad-hero-sprite" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(initHeroKey)}" alt="${escapeHtml(firstMember?.name || "")}" />` : ""}
+          </div>
+          <div class="squad-stage-caption">
+            <span class="squad-cap-bar" aria-hidden="true"></span>
+            <div class="squad-cap-text">
+              <span class="squad-cap-name">${escapeHtml(firstMember?.name || "")}</span>
+              <span class="squad-cap-sub">${escapeHtml(sd.teamName)}</span>
+            </div>
+          </div>
         </div>
       `;
+
+      let activeMemberIdx = 0;
+      const avBtns = Array.from(slide.querySelectorAll(".squad-avatar-btn"));
+      const spriteEl = slide.querySelector(".squad-hero-sprite");
+      const figWrap = slide.querySelector(".squad-hero-figure");
+      const npEl = slide.querySelector(".squad-stage-np");
+      const featNameEl = slide.querySelector(".squad-featured-name");
+      const capNameEl = slide.querySelector(".squad-cap-name");
+      const stageEl = slide.querySelector(".squad-spotlight-stage");
+
+      const selectMember = (mIdx) => {
+        const m = sd.members[mIdx];
+        if (!m || mIdx === activeMemberIdx) return;
+        activeMemberIdx = mIdx;
+        avBtns.forEach((b, i) => b.classList.toggle("is-active", i === mIdx));
+
+        const mCol = m.charColor || sd.squadColor;
+        const mSoft = m.charColorSoft || "#eef6ff";
+        slide.style.setProperty("--char-color", mCol);
+        slide.style.setProperty("--char-soft", mSoft);
+
+        if (featNameEl) featNameEl.textContent = m.name || "";
+        if (capNameEl) capNameEl.textContent = m.name || "";
+        if (stageEl) stageEl.title = `Open ${m.name || sd.teamName} profile`;
+
+        if (npEl) {
+          npEl.style.backgroundImage = m.nameplateKey ? `url('${window.GGXCloud.imgUrl(m.nameplateKey)}')` : "";
+        }
+
+        const nextKey = pickHeroSpriteKey(m);
+        if (spriteEl && nextKey) {
+          const nextSrc = window.GGXCloud.imgUrl(nextKey);
+          if (figWrap) {
+            figWrap.classList.remove("is-swapping");
+            void figWrap.offsetWidth;
+            figWrap.classList.add("is-swapping");
+          }
+          spriteEl.src = nextSrc;
+          spriteEl.alt = m.name || "";
+        }
+      };
+
+      avBtns.forEach((b, i) => {
+        b.addEventListener("mouseenter", () => selectMember(i));
+        b.addEventListener("focus", () => selectMember(i));
+        b.addEventListener("click", () => {
+          if (activeMemberIdx === i) {
+            const m = sd.members[i];
+            if (m) openCharacterHub(m.baseId);
+          } else {
+            selectMember(i);
+          }
+        });
+      });
+
+      const openActiveMember = () => {
+        const m = sd.members[activeMemberIdx] || sd.members[0];
+        if (m) openCharacterHub(m.baseId);
+      };
+      slide.querySelector(".squad-featured-link")?.addEventListener("click", openActiveMember);
+      stageEl?.addEventListener("click", openActiveMember);
+      stageEl?.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          openActiveMember();
+        }
+      });
 
       slide.querySelector(".squad-slide-cta")?.addEventListener("click", () => {
         switchTab("characters");
         renderSquadDetailView(sd.teamName, sd.members);
-      });
-
-      const lineupWrap = slide.querySelector(".squad-slide-lineup");
-      const chipBtns = Array.from(slide.querySelectorAll(".squad-member-chip"));
-      const portBtns = Array.from(slide.querySelectorAll(".squad-lineup-item"));
-      const setHighlight = (idx) => {
-        const hasFocus = idx >= 0;
-        lineupWrap?.classList.toggle("has-focus", hasFocus);
-        chipBtns.forEach((b, i) => b.classList.toggle("is-highlighted", i === idx));
-        portBtns.forEach((b, i) => b.classList.toggle("is-highlighted", i === idx));
-      };
-      chipBtns.forEach((b, i) => {
-        const m = sd.members[i];
-        b.addEventListener("mouseenter", () => setHighlight(i));
-        b.addEventListener("mouseleave", () => setHighlight(-1));
-        b.addEventListener("click", () => {
-          if (m) openCharacterHub(m.baseId);
-        });
-      });
-      portBtns.forEach((b, i) => {
-        const m = lineupMembers[i];
-        b.addEventListener("mouseenter", () => setHighlight(i));
-        b.addEventListener("mouseleave", () => setHighlight(-1));
-        b.addEventListener("click", () => {
-          if (m) openCharacterHub(m.baseId);
-        });
       });
 
       track.appendChild(slide);
