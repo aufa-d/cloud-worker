@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import io
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -67,6 +68,10 @@ def _safe_str(val: Any) -> str:
     if isinstance(val, bytes):
         return val.decode("utf-8", "replace")
     return str(val)
+
+
+def _natural_sort_key(s: str) -> List[Any]:
+    return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", str(s or ""))]
 
 
 def _safe_int(val: Any, default: int = 0) -> int:
@@ -142,7 +147,8 @@ def parse_master_and_scenes(
 
     master_obj = None
     master_file = None
-    master_sort_key = ("", 0.0, 0)
+    master_path = None
+    master_sort_key: Tuple[List[Any], float, int] = ([], 0.0, 0)
     scene_frames: Dict[str, List[dict]] = {}
 
     for p in candidates:
@@ -164,10 +170,11 @@ def parse_master_and_scenes(
             and isinstance(decoded[1], str)
             and len(decoded[0]) > 100
         ):
-            cur_key = (decoded[1], _eff_mtime(p), size)
+            cur_key = (_natural_sort_key(decoded[1]), _eff_mtime(p), size)
             if cur_key > master_sort_key:
                 master_obj = decoded
                 master_file = p.parent.name if p.name == "content.cache" else p.name
+                master_path = str(p)
                 master_sort_key = cur_key
             continue
 
@@ -214,6 +221,7 @@ def parse_master_and_scenes(
     result: Dict[str, Any] = {
         "master_version": master_obj[1] if master_obj else "",
         "master_file": master_file,
+        "master_path": master_path,
         "chapters": {},
         "sub_chapters": {},
         "schools": {},

@@ -254,6 +254,10 @@ def resolve_bundle_path(
             if hashes:
                 if h128 and h128 in hashes:
                     return hashes[h128]
+                # Prefer a real on-disk bundle over a virtual:// placeholder on hash fallback
+                for cand_p in hashes.values():
+                    if cand_p and not str(cand_p).startswith("virtual://"):
+                        return cand_p
                 return next(iter(hashes.values()))
         sa_map = disk_index.streaming_bundles
         if sa_map:
@@ -361,8 +365,11 @@ def load_all_catalogs(
         total_keys = len(parsed)
         resolved_keys = 0
         for key, locs in parsed.items():
-            # Prefer a location whose bundle exists on disk
-            chosen = next((loc for loc in locs if loc.bundle_path), locs[0])
+            # Prefer a location whose real bundle exists on disk (over virtual:// placeholders)
+            chosen = next(
+                (loc for loc in locs if loc.bundle_path and not str(loc.bundle_path).startswith("virtual://")),
+                next((loc for loc in locs if loc.bundle_path), locs[0]),
+            )
             if chosen.bundle_path:
                 resolved_keys += 1
 

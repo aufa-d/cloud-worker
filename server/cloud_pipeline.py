@@ -43,6 +43,21 @@ IMAGE_PREFIXES = {
     "TII", "TMI", "TZBI", "TCI", "TTF", "TAI", "TSI", "TSDI", "TTEI", "TCIF",
     "TSL", "TSBI", "TTS", "TBRE", "TBRL",
 }
+STATIC_UI_IMAGE_KEYS = {
+    "Local/Ui Textures/bt_adv_close.png",
+    "Local/Ui Textures/bt_adv_menu.png",
+    "Local/Ui Textures/icon_adv_auto.png",
+    "Local/Ui Textures/icon_adv_log.png",
+    "Local/Ui Textures/icon_adv_skip.png",
+    "Local/Ui Textures/icon_adv_uioff.png",
+    "Local/Ui Textures/icon_sound.png",
+    "Local/Ui Textures/attribute_aggressive.png",
+    "Local/Ui Textures/attribute_smart.png",
+    "Local/Ui Textures/attribute_shy.png",
+    "Local/Ui Textures/attribute_cute.png",
+    "Local/Ui Textures/attribute_comical.png",
+    "Local/Ui Textures/attribute_clever.png",
+}
 _ADDR_CATALOG_MAGIC = 0x0DE38942
 _ADDR_CATALOG_VERSION = 2
 from indexer import GGXIndex, _natural_sort_key
@@ -57,8 +72,12 @@ DIRECT_MAGIC_CHECKS: Dict[str, Tuple[bytes, ...]] = {
     ".jpeg": (b"\xff\xd8\xff",),
     ".webp": (b"RIFF",),
     ".dds": (b"DDS ",),
+    ".bmp": (b"BM",),
+    ".tif": (b"II*\x00", b"MM\x00*"),
+    ".tiff": (b"II*\x00", b"MM\x00*"),
     ".ogg": (b"OggS",),
     ".wav": (b"RIFF",),
+    ".mp3": (b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"),
     ".webm": (b"\x1a\x45\xdf\xa3",),
 }
 CORE_CATALOG_PREFIXES = ("SCS/", "ICV/", "TAB/")
@@ -91,9 +110,11 @@ def _validate_direct_file_magic(path: Path) -> bool:
     ext = path.suffix.lower()
     if ext in (".json", ".txt"):
         return path.stat().st_size > 0
-    if ext == ".mp4":
+    if ext in (".mp4", ".m4a"):
         head = path.read_bytes()[:16]
         return len(head) >= 12 and head[4:8] == b"ftyp"
+    if ext == ".tga":
+        return path.stat().st_size >= 18
     magics = DIRECT_MAGIC_CHECKS.get(ext)
     if not magics:
         return False
@@ -208,10 +229,9 @@ def _validate_staged_files(
             if not md.get("characters_base") or not md.get("scenes") or not md.get("episodes"):
                 raise ValueError("MasterData missing core tables (characters_base, scenes, or episodes).")
 
-    # 4. Validate DirectCache files (magic bytes + additive-only for anonymous contributors)
+    # 4. Validate DirectCache files (strict magic-byte check; allow safe content-addressed replacement)
     direct_dir = local_dir / "DirectCache"
     valid_direct: List[Tuple[Path, str]] = []
-    existing_direct_rels = set((state.cloud_registry.get("direct") or {}).keys())
     if direct_dir.is_dir():
         for f in sorted(direct_dir.rglob("*")):
             if not f.is_file() or f.name.endswith(".etag.txt"):
@@ -219,26 +239,122 @@ def _validate_staged_files(
             rel = f.relative_to(direct_dir).as_posix()
             if not _validate_direct_file_magic(f):
                 raise ValueError(f"DirectCache file failed media magic-byte check: {rel}")
-            if not is_admin and rel in existing_direct_rels:
-                raise ValueError(
-                    f"Overwriting existing DirectCache file requires admin permission: {rel}"
-                )
             valid_direct.append((f, rel))
 
     return unity_bundles, valid_direct
 
 
-def _classify_key(key: str) -> Optional[str]:
-    if "/" not in key:
-        return None
-    pref = key.split("/", 1)[0]
-    if pref in SPINE_PREFIXES:
-        return "spine"
-    if pref in IMAGE_PREFIXES or key.startswith("Local/Ui Textures/"):
-        return "images"
-    if pref in AUDIO_PREFIXES or key.startswith("Local/SoundEffects/") or key.lower().endswith((".ogg", ".wav", ".m4a")):
-        return "audio"
-    return None
+def _collect_delta_keys_to_import(
+    resolved_keys: Dict[str, str],
+    ui_payload: Dict[str, Any],
+    unity_dir: Path,
+    cloud_reg: Dict[str, Dict[str, Any]],
+) -> Tuple[Dict[str, List[str]], Dict[str, List[str]], Dict[str, List[Tuple[str, List[str]]]]]:
+    """
+    Match local importer.py:_collect_keys_to_import() 1-to-1, scoped to:
+      - ALL bundles staged inside unity_dir (new or replaced bundles -> always extract/overwrite), AND
+      - StreamingAssets bundles ONLY for keys not yet present in cloud_reg.
+    Includes full _walk_ui(ui_payload), STATIC_UI_IMAGE_KEYS, numeric voice keys,
+    and ASA/<rest> vs <rest> audio alias deduplication.
+    """
+    spine_keys: Set[str] = set()
+    image_keys: Set[str] = set()
+    audio_keys: Set[str] = set()
+
+    # 1. Prefix-based collection from resolved catalog keys
+    for k in resolved_keys:
+        p = k.split("/", 1)[0] if "/" in k else ""
+        if p in SPINE_PREFIXES:
+            spine_keys.add(k)
+        elif (
+            p in AUDIO_PREFIXES
+            or k.startswith("Local/SoundEffects/")
+            or (p.isdigit() and k.lower().endswith((".ogg", ".wav", ".m4a")))
+        ):
+            audio_keys.add(k)
+        elif p in IMAGE_PREFIXES or k in STATIC_UI_IMAGE_KEYS or k.startswith("Local/Ui Textures/"):
+            image_keys.add(k)
+
+    # 2. Walk ui_payload to guarantee EVERY UI-referenced Addressables key is extracted
+    def _walk_ui(obj: Any) -> None:
+        if isinstance(obj, str):
+            if "/" in obj and obj in resolved_keys:
+                p = obj.split("/", 1)[0]
+                if p in SPINE_PREFIXES:
+                    spine_keys.add(obj)
+                elif (
+                    p in AUDIO_PREFIXES
+                    or obj.startswith("Local/SoundEffects/")
+                    or obj.lower().endswith((".ogg", ".wav", ".m4a"))
+                ):
+                    audio_keys.add(obj)
+                else:
+                    image_keys.add(obj)
+        elif isinstance(obj, dict):
+            for v in obj.values():
+                _walk_ui(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                _walk_ui(v)
+
+    _walk_ui(ui_payload)
+
+    unity_root = unity_dir.resolve()
+    existing_images = cloud_reg.get("images") or {}
+    existing_spine = cloud_reg.get("spine") or {}
+    existing_audio = cloud_reg.get("audio") or {}
+
+    def _should_extract(key: str, bpath_str: Optional[str], existing_map: Dict[str, Any]) -> Optional[str]:
+        if not bpath_str or str(bpath_str).startswith("virtual://"):
+            return None
+        bp = Path(bpath_str)
+        if not bp.is_file():
+            return None
+        bp_res = bp.resolve()
+        try:
+            bp_res.relative_to(unity_root)
+            return str(bp_res)  # Staged delta bundle -> always extract/replace
+        except ValueError:
+            # StreamingAssets / engine bundle: extract only if missing from cloud_registry
+            if key not in existing_map:
+                return str(bp_res)
+            return None
+
+    # 3. Group Spine keys by bundle
+    spine_by_bundle: Dict[str, List[str]] = {}
+    for k in sorted(spine_keys):
+        bp = _should_extract(k, resolved_keys.get(k), existing_spine)
+        if bp:
+            spine_by_bundle.setdefault(bp, []).append(k)
+
+    # 4. Group Image keys by bundle (exclude keys already handled as Spine/Audio)
+    image_by_bundle: Dict[str, List[str]] = {}
+    for k in sorted(image_keys - spine_keys - audio_keys):
+        bp = _should_extract(k, resolved_keys.get(k), existing_images)
+        if bp:
+            image_by_bundle.setdefault(bp, []).append(k)
+
+    # 5. Deduplicate Audio aliases (ASA/<rest> vs <rest> pointing to same bundle) and group by bundle
+    audio_canon_map: Dict[Tuple[str, str], List[str]] = {}
+    for k in sorted(audio_keys):
+        bp = _should_extract(k, resolved_keys.get(k), existing_audio)
+        if not bp:
+            continue
+        if not k.startswith("ASA/"):
+            pref_k = f"ASA/{k}"
+            pref_bp = _should_extract(pref_k, resolved_keys.get(pref_k), existing_audio) if pref_k in audio_keys else None
+            canon = pref_k if pref_bp == bp else k
+        else:
+            canon = k
+        aliases = audio_canon_map.setdefault((bp, canon), [])
+        if k != canon and k not in aliases:
+            aliases.append(k)
+
+    audio_by_bundle: Dict[str, List[Tuple[str, List[str]]]] = {}
+    for (bp, canon), aliases in audio_canon_map.items():
+        audio_by_bundle.setdefault(bp, []).append((canon, aliases))
+
+    return spine_by_bundle, image_by_bundle, audio_by_bundle
 
 
 def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
@@ -338,42 +454,35 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         )
         snap = idx.snapshot
 
-        # Determine which keys map to REAL newly downloaded bundles on disk (delta-only extraction!)
-        image_by_bundle: Dict[str, List[str]] = {}
-        spine_by_bundle: Dict[str, List[str]] = {}
-        audio_by_bundle: Dict[str, List[str]] = {}
-        for key, bpath_str in snap.resolved_keys.items():
-            if not bpath_str or str(bpath_str).startswith("virtual://"):
-                continue
-            bp = Path(bpath_str)
-            if not bp.is_file():
-                continue
-            # Only extract bundles inside our staged unity_dir (skip StreamingAssets already seeded)
-            try:
-                bp.resolve().relative_to(unity_dir.resolve())
-            except ValueError:
-                continue
-            kind = _classify_key(key)
-            if kind == "images":
-                image_by_bundle.setdefault(bpath_str, []).append(key)
-            elif kind == "spine":
-                spine_by_bundle.setdefault(bpath_str, []).append(key)
-            elif kind == "audio":
-                audio_by_bundle.setdefault(bpath_str, []).append(key)
-
         new_blobs_to_upload: Dict[str, Path] = {}
         cloud_reg = state.cloud_registry
+        extract_errors: List[str] = []
+        extracted_counts = {"direct": 0, "images": 0, "spine": 0, "audio": 0}
+
+        # Collect all keys to extract (1-to-1 parity with local importer.py, incl. _walk_ui & audio aliases)
+        spine_by_bundle, image_by_bundle, audio_by_bundle = _collect_delta_keys_to_import(
+            snap.resolved_keys, ui_payload, unity_dir, cloud_reg
+        )
+        print(
+            f"[extract] Planned bundles -> direct: {len(valid_direct)}, "
+            f"images: {len(image_by_bundle)}, spine: {len(spine_by_bundle)}, audio: {len(audio_by_bundle)}",
+            flush=True,
+        )
 
         # Extract DirectCache deltas
         _write_job_status(s3, job_id, {"status": "running", "phase": "Extracting archive assets"})
         for fpath, rel in valid_direct:
-            entry, rel_out, _, digest = import_direct_file_persistent(fpath, rel, work_data_dir)
-            out_file = work_data_dir / rel_out
-            ext = entry.get("ext") or out_file.suffix.lower() or ".bin"
-            bname = f"{digest}{ext}"
-            cloud_reg["direct"][rel] = bname
-            new_blobs_to_upload[bname] = out_file
-            state.source_md5_index[f"local_data/DirectCache/{rel}"] = md5_file(fpath)
+            try:
+                entry, rel_out, _, digest = import_direct_file_persistent(fpath, rel, work_data_dir)
+                out_file = work_data_dir / rel_out
+                ext = entry.get("ext") or out_file.suffix.lower() or ".bin"
+                bname = f"{digest}{ext}"
+                cloud_reg["direct"][rel] = bname
+                new_blobs_to_upload[bname] = out_file
+                state.source_md5_index[f"local_data/DirectCache/{rel}"] = md5_file(fpath)
+                extracted_counts["direct"] += 1
+            except Exception as exc:
+                extract_errors.append(f"direct/{rel}: {exc}")
 
         # Extract Image deltas
         if image_by_bundle:
@@ -381,7 +490,12 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 s3, job_id, {"status": "running", "phase": "Extracting archive assets"}
             )
             for bpath_str, keys in image_by_bundle.items():
-                reg_map, out_map, _, _ = extract_image_bundle_batch(Path(bpath_str), keys, work_data_dir)
+                try:
+                    reg_map, out_map, _, errs = extract_image_bundle_batch(Path(bpath_str), keys, work_data_dir)
+                    extract_errors.extend(errs or [])
+                except Exception as exc:
+                    extract_errors.append(f"image_bundle({bpath_str}): {exc}")
+                    continue
                 for k, rel_out in reg_map.items():
                     digest = out_map.get(rel_out)
                     out_file = work_data_dir / rel_out
@@ -391,6 +505,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                         bname = f"{digest}{out_file.suffix.lower() or '.png'}"
                         cloud_reg["images"][k] = bname
                         new_blobs_to_upload[bname] = out_file
+                        extracted_counts["images"] += 1
 
         # Extract Spine deltas
         if spine_by_bundle:
@@ -399,12 +514,19 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             )
             for bpath_str, keys in spine_by_bundle.items():
                 for k in keys:
-                    manifest_sp, out_map, _ = extract_spine_persistent(k, Path(bpath_str), work_data_dir)
+                    try:
+                        manifest_sp, out_map, _ = extract_spine_persistent(k, Path(bpath_str), work_data_dir)
+                    except Exception as exc:
+                        extract_errors.append(f"spine/{k}: {exc}")
+                        continue
                     if not manifest_sp:
                         continue
                     slug_dir = work_data_dir / "spine" / manifest_sp["slug"]
                     skel_p = slug_dir / manifest_sp["skeletonFile"]
                     atlas_p = slug_dir / manifest_sp["atlasFile"]
+                    if not skel_p.is_file() or not atlas_p.is_file():
+                        extract_errors.append(f"spine/{k}: missing skeleton/atlas output")
+                        continue
                     skel_md5 = md5_file(skel_p)
                     atlas_md5 = md5_file(atlas_p)
                     skel_blob = f"{skel_md5}{skel_p.suffix.lower()}"
@@ -425,14 +547,20 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                         "p": 1 if manifest_sp.get("premultipliedAlpha") else 0,
                         "t": tex_map,
                     }
+                    extracted_counts["spine"] += 1
 
-        # Extract Audio deltas
+        # Extract Audio deltas (with canonical + alias deduplication matching local importer.py)
         if audio_by_bundle:
             _write_job_status(
                 s3, job_id, {"status": "running", "phase": "Extracting archive assets"}
             )
-            for bpath_str, keys in audio_by_bundle.items():
-                reg_map, out_map, _, _ = extract_audio_bundle_batch(Path(bpath_str), [(k, [k]) for k in keys], work_data_dir)
+            for bpath_str, canon_items in audio_by_bundle.items():
+                try:
+                    reg_map, out_map, _, errs = extract_audio_bundle_batch(Path(bpath_str), canon_items, work_data_dir)
+                    extract_errors.extend(errs or [])
+                except Exception as exc:
+                    extract_errors.append(f"audio_bundle({bpath_str}): {exc}")
+                    continue
                 for k, meta in reg_map.items():
                     rel_out = meta.get("path", "")
                     out_file = work_data_dir / rel_out
@@ -442,6 +570,15 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                         dur = round(float(meta.get("durationSec") or 0.0), 3)
                         cloud_reg["audio"][k] = [bname, dur]
                         new_blobs_to_upload[bname] = out_file
+                        extracted_counts["audio"] += 1
+
+        print(
+            f"[extract] Done -> direct: {extracted_counts['direct']}, images: {extracted_counts['images']}, "
+            f"spine: {extracted_counts['spine']}, audio: {extracted_counts['audio']}, errors: {len(extract_errors)}",
+            flush=True,
+        )
+        for err_line in extract_errors[:25]:
+            print(f"[extract][WARN] {err_line}", flush=True)
 
         # Update virtual_bundles & source_md5_index for all newly uploaded delta files
         for ub in unity_bundles:
@@ -517,28 +654,22 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             rel_uploads = [(f"releases/{release_ver}/{fname}", raw) for fname, raw in release_files.items()]
             s3.upload_many_bytes(s3.public_bucket, rel_uploads)
 
-            # Persist newest catalog.bin & MasterData content.cache for future delta runs
+            # Persist newest main catalog.bin & verified MasterData content.cache for future delta runs
             aa_dir = local_dir / "com.unity.addressables"
             if aa_dir.is_dir():
-                cands = [p for p in aa_dir.rglob("*.bin") if p.name != "baseline_catalog.bin"]
-                if cands:
-                    main_cands = [p for p in cands if p.stat().st_size >= 500_000] or cands
+                main_cands = [
+                    p
+                    for p in aa_dir.rglob("*.bin")
+                    if p.name != "baseline_catalog.bin" and p.stat().st_size >= 500_000
+                ]
+                if main_cands:
                     newest_cat = max(main_cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))
                     s3.put_file(s3.private_bucket, "state/baseline_catalog.bin", newest_cat, cache_control="no-cache")
-            http_dir = local_dir / "com.Tivadar.Best.HTTP.v3" / "LocalCache" / "Content"
-            if http_dir.is_dir():
-                cands = [
-                    p
-                    for p in http_dir.rglob("*")
-                    if p.is_file()
-                    and p.parent.name != "00000000000000000000000000000000"
-                    and p.name != "headers.cache"
-                    and not p.name.endswith((".headers", ".meta", ".tmp"))
-                    and p.stat().st_size > 500_000
-                ]
-                if cands:
-                    newest_md = max(cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))
-                    s3.put_file(s3.private_bucket, "state/baseline_masterdata.cache", newest_md, cache_control="no-cache")
+            winning_md_path_str = snap.master_data.get("master_path")
+            if winning_md_path_str:
+                winning_md = Path(winning_md_path_str)
+                if winning_md.is_file() and winning_md.parent.name != "00000000000000000000000000000000":
+                    s3.put_file(s3.private_bucket, "state/baseline_masterdata.cache", winning_md, cache_control="no-cache")
 
             # Atomically flip latest.json
             latest_pointer = {

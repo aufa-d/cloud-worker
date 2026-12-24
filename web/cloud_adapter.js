@@ -352,10 +352,10 @@
 
   // ==================== CLOUD LOGINLESS /import UI CONTROLLER ====================
 
-  const ALLOWED_UNITY_RE = /^[A-Za-z0-9._-]{1,128}\/[0-9a-fA-F]{32}\/__data$/;
+  const ALLOWED_UNITY_RE = /^[A-Za-z0-9._ ()+-]{1,200}\/[0-9a-fA-F]{32}\/__data$/;
   const ALLOWED_CATALOG_RE = /^com\.unity\.addressables\/[A-Za-z0-9._/-]{1,200}\.bin$/;
   const ALLOWED_HTTP_RE = /^com\.Tivadar\.Best\.HTTP\.v3\/LocalCache\/Content\/(?!.*(?:headers\.cache|\.headers|\.meta|\.tmp)$)[A-Za-z0-9._/-]{1,200}$/i;
-  const ALLOWED_DIRECT_RE = /^DirectCache\/[A-Za-z0-9._/-]{1,240}\.(mp4|webm|dds|png|jpg|jpeg|webp|ogg|wav|json|txt)$/i;
+  const ALLOWED_DIRECT_RE = /^DirectCache\/[A-Za-z0-9._/-]{1,240}\.(mp4|webm|dds|bmp|tga|tif|tiff|png|jpg|jpeg|webp|ogg|wav|m4a|mp3|json|txt)$/i;
 
   class ImportCodeError extends Error {
     constructor(code) {
@@ -507,6 +507,11 @@
         </div>
         <input type="file" id="cloud-inp-local" webkitdirectory multiple class="field" />
       </div>
+
+      <label class="import-force-replace" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#3b4d68;cursor:pointer;user-select:none;padding:4px 2px;">
+        <input type="checkbox" id="cloud-force-replace" style="width:15px;height:15px;accent-color:#1678d6;cursor:pointer;" />
+        <span>Force replace / re-import selected files (even if unchanged)</span>
+      </label>
 
       <div id="cloud-turnstile-wrap" style="display:flex;justify-content:center;align-items:center;width:100%;margin:6px 0;"></div>
 
@@ -735,8 +740,9 @@
               `${(i + 1).toLocaleString()} / ${candidates.length.toLocaleString()} files checked`
             );
           }
+          const forceReplace = Boolean(document.getElementById("cloud-force-replace")?.checked);
           const md5 = await pool.hash(c.file);
-          if (knownHashes[c.relPath] !== md5) {
+          if (forceReplace || knownHashes[c.relPath] !== md5) {
             deltaFiles.push({
               relPath: c.relPath,
               file: c.file,
