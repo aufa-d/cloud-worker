@@ -9638,9 +9638,43 @@
       }
     } else {
       // Main Story Dual Panel: Left = Part dropdown + Chapters list, Right = Sub-Chapter/Bab dropdown + Episodes list
-      if (arcSelect) arcSelect.value = epPageState.mainArc || "1";
-      const isPart2 = (epPageState.mainArc || "1") === "2";
-      const allChapters = isPart2 ? [] : (cat.chapters || []);
+      // Resolve Part/Arc number from chapter.part or fallback to namedCategories.chapters raw[8] (tag=271)
+      const rawChMap = new Map();
+      (state.index?.namedCategories?.chapters || []).forEach((rc) => {
+        if (rc && rc.id != null) rawChMap.set(String(rc.id), rc);
+      });
+      const getChapterArc = (ch) => {
+        const direct = Number(ch?.part);
+        if (Number.isFinite(direct) && direct > 0) return direct;
+        const rc = rawChMap.get(String(ch?.id));
+        const rawPart = Number(rc?.part ?? (Array.isArray(rc?.raw) ? rc.raw[8] : 0));
+        return Number.isFinite(rawPart) && rawPart > 0 ? rawPart : 1;
+      };
+      const getChapterOrder = (ch) => {
+        const direct = Number(ch?.order);
+        if (Number.isFinite(direct) && direct > 0) return direct;
+        const rc = rawChMap.get(String(ch?.id));
+        const rawOrd = Number(rc?.order ?? (Array.isArray(rc?.raw) ? rc.raw[4] : 0));
+        return Number.isFinite(rawOrd) && rawOrd > 0 ? rawOrd : Number(ch?.id || 0);
+      };
+      const allMainChapters = cat.chapters || [];
+      const maxArcFound = Math.max(2, ...allMainChapters.map((c) => getChapterArc(c)));
+      if (arcSelect) {
+        const existingVals = new Set(Array.from(arcSelect.options).map((o) => o.value));
+        for (let a = 1; a <= maxArcFound; a++) {
+          if (!existingVals.has(String(a))) {
+            const opt = document.createElement("option");
+            opt.value = String(a);
+            opt.textContent = `Part ${a}`;
+            arcSelect.appendChild(opt);
+          }
+        }
+        arcSelect.value = epPageState.mainArc || "1";
+      }
+      const selectedArc = Number(epPageState.mainArc || "1") || 1;
+      const allChapters = allMainChapters
+        .filter((ch) => getChapterArc(ch) === selectedArc)
+        .sort((a, b) => getChapterOrder(a) - getChapterOrder(b) || Number(a.id || 0) - Number(b.id || 0));
       const chapters = q
         ? allChapters.filter(
             (ch) =>
@@ -9660,7 +9694,7 @@
       if (!chapters.length) {
         const empRail = document.createElement("div");
         empRail.className = "ep-rail-empty";
-        empRail.textContent = isPart2 ? "Part 2 chapters are not yet available." : "No matching chapters";
+        empRail.textContent = !allChapters.length ? `Part ${selectedArc} chapters are not yet available.` : "No matching chapters";
         chStrip.appendChild(empRail);
       } else {
         if (!chapters.some((c) => c.id === epPageState.chapterId)) {
@@ -9685,12 +9719,12 @@
         });
       }
 
-      if (isPart2) {
+      if (!allChapters.length) {
         ptWrap?.classList.add("hidden");
         activeCov = "";
-        activeCode = "PART 2";
-        activeTitle = "Main Story · Part 2";
-        activeDesc = "Main Story Part 2 episodes are not yet available.";
+        activeCode = `PART ${selectedArc}`;
+        activeTitle = `Main Story · Part ${selectedArc}`;
+        activeDesc = `Main Story Part ${selectedArc} episodes are not yet available.`;
         episodesOut = [];
       } else {
         const activeCh = chapters.find((c) => c.id === epPageState.chapterId);
@@ -9781,6 +9815,7 @@
   });
   $("#ep-main-arc-select")?.addEventListener("change", (e) => {
     epPageState.mainArc = e.target.value || "1";
+    epPageState.chapterId = null;
     epPageState.partId = null;
     renderEpisodesPage();
   });

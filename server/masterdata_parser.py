@@ -294,6 +294,8 @@ def parse_master_and_scenes(
                 "title": _safe_str(r[1]),
                 "subtitle": _safe_str(r[2]),
                 "description": _safe_str(r[3]),
+                "order": _safe_int(r[4], 0) if len(r) > 4 else 0,
+                "part": _safe_int(r[8], 1) if len(r) > 8 else 1,
                 "assetId": asset_id,
                 "raw": r[:10],
             }

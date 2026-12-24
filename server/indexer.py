@@ -2874,9 +2874,13 @@ class GGXIndex:
                     }
                 )
             if parts_out:
+                ch_part = int(ch_obj.get("part") or (raw_ch[8] if len(raw_ch) > 8 and raw_ch[8] is not None else 1) or 1)
+                ch_order = int(ch_obj.get("order") or (raw_ch[4] if len(raw_ch) > 4 and raw_ch[4] is not None else 0) or 0)
                 ep_catalog_chapters.append(
                     {
                         "id": ch_id,
+                        "part": ch_part,
+                        "order": ch_order,
                         "title": ch_obj.get("title") or f"Chapter {ch_id}",
                         "subtitle": ch_obj.get("subtitle") or "",
                         "description": _unescape_newlines(ch_obj.get("description") or ""),
@@ -2884,6 +2888,8 @@ class GGXIndex:
                         "parts": parts_out,
                     }
                 )
+
+        ep_catalog_chapters.sort(key=lambda c: (int(c.get("part") or 1), int(c.get("order") or 0), int(c.get("id") or 0)))
 
         known_sub_ids = {int(sc["id"]) for sc in sub_chapters.values()}
         extra_ev_subs: List[dict] = []
