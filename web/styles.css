@@ -8719,7 +8719,6 @@ body.is-resizing-row * {
 .about-legal-item {
   background: #f7fbff;
   border: 1px solid #d5e5f7;
-  border-left: 3px solid var(--cyan);
   border-radius: 9px;
   padding: 10px 12px;
   display: flex;
