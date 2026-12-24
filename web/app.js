@@ -4150,7 +4150,10 @@
         b.addEventListener("click", () => {
           if (activeMemberIdx === i) {
             const m = sd.members[i];
-            if (m) openCharacterHub(m.baseId);
+            if (m) {
+              switchTab("characters");
+              openCharacterHub(m.baseId);
+            }
           } else {
             selectMember(i);
           }
@@ -4159,7 +4162,10 @@
 
       const openActiveMember = () => {
         const m = sd.members[activeMemberIdx] || sd.members[0];
-        if (m) openCharacterHub(m.baseId);
+        if (m) {
+          switchTab("characters");
+          openCharacterHub(m.baseId);
+        }
       };
       slide.querySelector(".squad-featured-link")?.addEventListener("click", openActiveMember);
       stageEl?.addEventListener("click", openActiveMember);
