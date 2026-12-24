@@ -3125,10 +3125,21 @@
     if (!url) return Promise.resolve(null);
     if (_capImgCache.has(url)) return _capImgCache.get(url);
     const p = new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = url;
+      const tryLoad = (src, retried) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+          if (!retried && /^https?:\/\//i.test(src)) {
+            const sep = src.includes("?") ? "&" : "?";
+            tryLoad(`${src}${sep}_cors=1`, true);
+          } else {
+            resolve(null);
+          }
+        };
+        img.src = src;
+      };
+      tryLoad(url, false);
     });
     _capImgCache.set(url, p);
     return p;
@@ -3289,7 +3300,8 @@
       ctx.translate(W * 0.5 + tx, H * 0.5 + ty);
       ctx.scale(sx, sy);
       ctx.translate(-W * 0.5, -H * 0.5);
-      _drawCoverImage(ctx, bgImgEl, 0, 0, W, H);
+      const safeBgImg = bgImgEl.crossOrigin === "anonymous" ? bgImgEl : (await _loadCaptureImage(bgImgEl.currentSrc || bgImgEl.src)) || bgImgEl;
+      _drawCoverImage(ctx, safeBgImg, 0, 0, W, H);
       ctx.restore();
       if (blackoutOpacity > 0.004) {
         ctx.save();
@@ -3458,7 +3470,8 @@
         if (itemLayer && !itemLayer.classList.contains("hidden") && itemImg && itemImg.complete && itemImg.naturalWidth > 0) {
           const ir = itemImg.getBoundingClientRect();
           if (ir.width > 0 && ir.height > 0) {
-            ctx.drawImage(itemImg, toX(ir.left), toY(ir.top), ir.width * mapScale, ir.height * mapScale);
+            const safeItemImg = itemImg.crossOrigin === "anonymous" ? itemImg : (await _loadCaptureImage(itemImg.currentSrc || itemImg.src)) || itemImg;
+            ctx.drawImage(safeItemImg, toX(ir.left), toY(ir.top), ir.width * mapScale, ir.height * mapScale);
           }
         }
 
@@ -3482,7 +3495,8 @@
               ctx.drawImage(shotCvs, toX(hr.left), toY(hr.top), hr.width * mapScale, hr.height * mapScale);
             }
           } else if (hcImg && !hcImg.classList.contains("hidden") && hcImg.complete && hcImg.naturalWidth > 0) {
-            ctx.drawImage(hcImg, toX(hr.left), toY(hr.top), hr.width * mapScale, hr.height * mapScale);
+            const safeHcImg = hcImg.crossOrigin === "anonymous" ? hcImg : (await _loadCaptureImage(hcImg.currentSrc || hcImg.src)) || hcImg;
+            ctx.drawImage(safeHcImg, toX(hr.left), toY(hr.top), hr.width * mapScale, hr.height * mapScale);
           }
           ctx.restore();
           if (hcOpacity > 0.5 && window.GGXVfxEngine) {
@@ -3655,11 +3669,29 @@
       }
     }
 
-    const url = out.toDataURL("image/png");
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
+    const triggerDownload = (href, revokeAfter = false) => {
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = filename;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        if (revokeAfter) URL.revokeObjectURL(href);
+      }, 1500);
+    };
+    if (typeof out.toBlob === "function") {
+      out.toBlob((blob) => {
+        if (blob) {
+          triggerDownload(URL.createObjectURL(blob), true);
+        } else {
+          triggerDownload(out.toDataURL("image/png"), false);
+        }
+      }, "image/png");
+    } else {
+      triggerDownload(out.toDataURL("image/png"), false);
+    }
   }
 
   function switchTab(tab) {
@@ -10345,6 +10377,7 @@
     if (!url) return Promise.resolve();
     return new Promise((resolve) => {
       const img = new Image();
+      img.crossOrigin = "anonymous";
       let settled = false;
       const finish = () => {
         if (settled) return;
