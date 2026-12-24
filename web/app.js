@@ -8314,6 +8314,8 @@
   };
   phoneCall.ringAudio.loop = true;
   phoneCall.ringAudio.volume = 0.52;
+  phoneCall.ringAudio.crossOrigin = "anonymous";
+  phoneCall.voiceAudio.crossOrigin = "anonymous";
 
   function _formatCallTimer(sec) {
     const s = Math.max(0, Math.floor(sec));

@@ -7280,7 +7280,7 @@ body.is-resizing-row * {
   min-height: 46px;
   flex-shrink: 0;
   background:
-    url('/engine/UI/dialog_header.png') center/cover no-repeat,
+    url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png') center/cover no-repeat,
     linear-gradient(90deg, #0b8cf7 0%, #24b4ff 52%, #0b8cf7 100%);
   display: flex;
   align-items: center;
@@ -7555,7 +7555,7 @@ body.is-resizing-row * {
   height: calc(56 * var(--tu));
   flex-shrink: 0;
   background:
-    url('/engine/UI/frm_sns_talk.png') center/cover no-repeat,
+    url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_sns_talk.png') center/cover no-repeat,
     linear-gradient(90deg, #0dc434 0%, #1ae249 52%, #0dc434 100%);
   display: flex;
   align-items: center;
@@ -7650,7 +7650,7 @@ body.is-resizing-row * {
   min-height: 0;
   position: relative;
   background-color: #f9cfe0;
-  background-image: url('/engine/UI/bg_talk_bg.png');
+  background-image: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bg_talk_bg.png');
   background-size: cover;
   background-position: center;
   display: flex;
@@ -7874,12 +7874,12 @@ body.is-resizing-row * {
 }
 .talk-game-btn:hover { transform: scale(1.03); filter: brightness(1.03); }
 .talk-game-btn.pink {
-  background-image: url('/engine/UI/bt1_pink.png');
+  background-image: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt1_pink.png');
   color: #ffffff;
   text-shadow: 0 1px 3px rgba(130, 12, 58, 0.48);
 }
 .talk-game-btn.blue {
-  background-image: url('/engine/UI/bt1_blue.png');
+  background-image: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt1_blue.png');
   color: #1c3c68;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }

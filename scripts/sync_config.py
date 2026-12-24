@@ -84,7 +84,10 @@ window.GGX_CONFIG = {{
             wtxt = wp.read_text(encoding="utf-8")
             wtxt = re.sub(r"https?://[^\"\'\s)]+/engine/", f"{assets_url}/engine/", wtxt)
             wtxt = wtxt.replace('url("/engine/', f'url("{assets_url}/engine/')
+            wtxt = wtxt.replace("url('/engine/", f"url('{assets_url}/engine/")
+            wtxt = wtxt.replace("url(/engine/", f"url({assets_url}/engine/")
             wtxt = wtxt.replace('src="/engine/', f'src="{assets_url}/engine/')
+            wtxt = wtxt.replace("src='/engine/", f"src='{assets_url}/engine/")
             wp.write_text(wtxt, encoding="utf-8")
     print(f"[OK] Updated engine asset URLs in web/styles.css & web/index.html")
     return 0
