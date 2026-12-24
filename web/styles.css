@@ -2506,8 +2506,15 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   height: 100%;
   display: block;
 }
+#studio-stage,
+#studio-canvas {
+  touch-action: none !important;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 #studio-canvas { cursor: default; }
-#studio-canvas.free-cam { cursor: grab; touch-action: none; }
+#studio-canvas.free-cam { cursor: grab; }
 #studio-canvas.free-cam:active { cursor: grabbing; }
 
 .stage-error {
