@@ -935,42 +935,19 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   gap: 10px;
 }
 .btn.hero-lobby {
-  position: relative;
-  overflow: hidden;
-  background-color: #ffffff;
-  background-image: linear-gradient(180deg, #ffffff 0%, #e8f4ff 100%);
+  background-color: #f4f9ff;
+  background-image: linear-gradient(180deg, #ffffff 0%, #edf6ff 100%);
   border-color: #ffffff;
   color: #0b66d4;
   font-weight: 700;
-  box-shadow: 0 3px 10px rgba(8, 56, 130, 0.22);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.18s ease,
-              color 0.18s ease,
-              border-color 0.18s ease;
-}
-.btn.hero-lobby::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.72) 50%, transparent 80%);
-  transform: translateX(-120%);
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(8, 56, 130, 0.22);
+  transition: transform 0.16s ease, box-shadow 0.18s ease, color 0.16s ease, background-color 0.18s ease;
 }
 .btn.hero-lobby:hover {
   background-color: #ffffff;
   background-image: linear-gradient(180deg, #ffffff 0%, #f5faff 100%);
-  border-color: #ffffff;
-  color: #0052bd;
-  transform: translateY(-2px);
-  box-shadow: 0 7px 20px rgba(8, 56, 130, 0.30), 0 0 0 2px rgba(255, 255, 255, 0.45);
-}
-.btn.hero-lobby:hover::after {
-  transform: translateX(120%);
-}
-.btn.hero-lobby:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 6px rgba(8, 56, 130, 0.24);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(8, 56, 130, 0.30);
 }
 .btn.hero-ghost {
   background: rgba(255, 255, 255, 0.18);
@@ -3104,7 +3081,9 @@ html.fs-cursor-hidden *,
 .vn-title-ribbon {
   position: relative;
   width: 76%;
-  height: clamp(32px, 8.95cqw, 172px);
+  min-width: 36%;
+  max-width: 76%;
+  height: min(8.95cqw, 172px);
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -3112,8 +3091,8 @@ html.fs-cursor-hidden *,
   background: transparent;
   box-shadow: none;
   filter: drop-shadow(0 5px 18px rgba(235, 34, 108, 0.24));
-  /* Fixed game-accurate ribbon with extra breathing clearance between text box and left/right wing swirls */
-  padding: clamp(3px, 0.55cqw, 11px) clamp(38px, 9.85cqw, 189px) clamp(4px, 0.80cqw, 15px);
+  /* Two-stage flex ribbon with generous inner wing clearance (11.8cqw vs 8.95cqw wing slice) */
+  padding: min(0.55cqw, 11px) min(11.8cqw, 227px) min(0.80cqw, 15px);
 }
 .vn-title-ribbon-bg {
   position: absolute;
@@ -3121,7 +3100,7 @@ html.fs-cursor-hidden *,
   z-index: 1;
   pointer-events: none;
   border-style: solid;
-  border-width: 0 clamp(32px, 8.95cqw, 172px);
+  border-width: 0 min(8.95cqw, 172px);
   border-image-source: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/adv_title.png");
   border-image-slice: 0 189 0 189 fill;
   border-image-repeat: stretch;
@@ -3140,12 +3119,12 @@ html.fs-cursor-hidden *,
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(1px, 0.22cqw, 5px);
+  gap: min(0.22cqw, 5px);
 }
 .vn-title-sub {
   font-family: "GGXDisplay", "GGXBody", sans-serif;
   font-weight: 400;
-  font-size: clamp(8px, 1.82cqw, 35px);
+  font-size: min(1.82cqw, 35px);
   line-height: 1.22;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.97);
@@ -3154,7 +3133,7 @@ html.fs-cursor-hidden *,
 .vn-title-main {
   font-family: "GGXDisplay", "GGXBody", sans-serif;
   font-weight: 400;
-  font-size: clamp(11px, 2.76cqw, 53px);
+  font-size: min(2.76cqw, 53px);
   line-height: 1.15;
   white-space: nowrap;
   color: #ffffff;
@@ -3178,49 +3157,49 @@ html.fs-cursor-hidden *,
 .vn-choice-container {
   display: flex;
   flex-direction: column;
-  gap: clamp(7px, 1.05cqw, 18px);
+  gap: min(1.05cqw, 18px);
 }
 .vn-choice-caution {
   position: relative;
   width: 100%;
-  padding: clamp(6px, 0.9cqw, 16px) clamp(12px, 1.8cqw, 30px);
+  padding: min(0.9cqw, 16px) min(1.8cqw, 30px);
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.92) 18%, rgba(255, 255, 255, 0.92) 82%, rgba(255, 255, 255, 0.14) 100%);
   text-align: center;
-  margin-top: clamp(6px, 0.8cqw, 14px);
+  margin-top: min(0.8cqw, 14px);
 }
 .vn-caution-txt-img {
   position: absolute;
   left: 50%;
   top: 0;
   transform: translate(-50%, -52%);
-  height: clamp(10px, 1.25cqw, 24px);
+  height: min(1.25cqw, 24px);
   width: auto;
   pointer-events: none;
 }
 .vn-caution-msg {
   font-family: "GGXDisplay", "GGXBody", sans-serif;
-  font-size: clamp(10px, 1.5cqw, 27px);
+  font-size: min(1.5cqw, 27px);
   color: #e61c24;
   letter-spacing: 0.01em;
 }
 .vn-choice-list {
   display: flex;
   flex-direction: column;
-  gap: clamp(7px, 1.1cqw, 20px);
+  gap: min(1.1cqw, 20px);
 }
 .vn-choice-btn {
   appearance: none;
   width: 100%;
   text-align: left;
-  padding: clamp(8px, 1.25cqw, 22px) clamp(14px, 2.2cqw, 38px);
+  padding: min(1.25cqw, 22px) min(2.2cqw, 38px);
   border-radius: 999px;
-  border: 2px solid #ffffff;
+  border: max(1px, 0.13cqw) solid #ffffff;
   background: linear-gradient(180deg, rgba(255, 114, 162, 0.95) 0%, rgba(252, 82, 143, 0.95) 100%);
   color: #ffffff;
   font-family: "GGXDisplay", "GGXBody", sans-serif;
   font-weight: 400;
   font-synthesis: none;
-  font-size: clamp(11px, 1.68cqw, 31px);
+  font-size: min(1.68cqw, 31px);
   line-height: 1.25;
   cursor: pointer;
   box-shadow: 0 3px 14px rgba(180, 22, 82, 0.28);
@@ -3549,8 +3528,8 @@ html.fs-cursor-hidden *,
 .adv-emotion-sprite {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: clamp(48px, 6.2cqw, 108px);
-  height: clamp(48px, 6.2cqw, 108px);
+  width: min(6.2cqw, 108px);
+  height: min(6.2cqw, 108px);
   background-image: url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/symbol_emotion_atlas.png");
   background-size: 400% 400%;
   background-repeat: no-repeat;
@@ -3683,7 +3662,7 @@ html.fs-cursor-hidden *,
 .adv-hud-actions {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 1.05cqw, 16px);
+  gap: min(1.05cqw, 16px);
   padding: 0;
   background: transparent;
   border: none;
@@ -3693,7 +3672,7 @@ html.fs-cursor-hidden *,
 .adv-hud-tray {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 1.05cqw, 16px);
+  gap: min(1.05cqw, 16px);
   transition: opacity 0.14s ease, transform 0.14s ease;
 }
 .adv-hud-actions.collapsed .adv-hud-tray {
@@ -3701,11 +3680,11 @@ html.fs-cursor-hidden *,
 }
 .adv-icon-btn {
   appearance: none;
-  width: clamp(30px, 4.58cqw, 96px);
-  height: clamp(30px, 4.58cqw, 96px);
+  width: min(4.58cqw, 96px);
+  height: min(4.58cqw, 96px);
   padding: 0;
   border-radius: 50%;
-  border: 2px solid #53b5ff;
+  border: max(1px, 0.14cqw) solid #53b5ff;
   background: rgba(255, 255, 255, 0.94);
   color: #198bf0;
   display: inline-flex;
@@ -3858,7 +3837,7 @@ html.fs-cursor-hidden *,
   align-items: baseline;
   gap: 1.0cqw;
   flex-wrap: wrap;
-  min-height: clamp(20px, 2.75cqw, 52px);
+  min-height: min(2.75cqw, 52px);
 }
 .adv-name-row.nameless {
   visibility: hidden;
@@ -3867,7 +3846,7 @@ html.fs-cursor-hidden *,
   font-family: "GGXDisplay", "GGXBody", sans-serif;
   font-weight: 400;
   font-synthesis: none;
-  font-size: clamp(16px, 2.65cqw, 52px);
+  font-size: min(2.65cqw, 52px);
   line-height: 1.15;
   color: #ffffff;
   letter-spacing: 0.01em;
@@ -3888,7 +3867,7 @@ html.fs-cursor-hidden *,
 }
 .vn-team-tag {
   font-family: "GGXDisplay", "GGXBody", sans-serif;
-  font-size: clamp(12px, 1.82cqw, 36px);
+  font-size: min(1.82cqw, 36px);
   font-weight: 400;
   font-synthesis: none;
   /* Exact Unity Scenario.prefab AffiliationText base color (#ffffff); colored affiliations come strictly from <color=#HEX> tags in Phrase.TeamName */
@@ -3919,7 +3898,7 @@ html.fs-cursor-hidden *,
   font-family: "GGXDisplay", "GGXBody", sans-serif;
   font-weight: 400;
   font-synthesis: none;
-  font-size: clamp(12px, 1.86cqw, 36px);
+  font-size: min(1.86cqw, 36px);
   line-height: 1.38;
   letter-spacing: 0.005em;
   height: calc(3 * 1.38em);
@@ -3944,11 +3923,11 @@ html.fs-cursor-hidden *,
     0 0.042em 0.18em rgba(0, 0, 0, 0.86);
 }
 .vn-text.adv-text-size-medium {
-  font-size: clamp(15px, 2.35cqw, 45px);
+  font-size: min(2.35cqw, 45px);
   line-height: 1.28;
 }
 .vn-text.adv-text-size-large {
-  font-size: clamp(18px, 2.85cqw, 56px);
+  font-size: min(2.85cqw, 56px);
   line-height: 1.18;
   letter-spacing: 0.015em;
 }
@@ -4089,21 +4068,21 @@ html.fs-cursor-hidden *,
   z-index: 15;
   display: flex;
   flex-direction: column;
-  padding: clamp(14px, 2.0cqw, 36px) clamp(32px, 11.4cqw, 220px) clamp(16px, 2.2cqw, 40px);
+  padding: min(2.0cqw, 36px) min(11.4cqw, 220px) min(2.2cqw, 40px);
   color: #fff;
 }
 .adv-log-close {
   position: absolute;
-  top: clamp(10px, 1.4cqw, 22px);
-  right: clamp(12px, 1.6cqw, 26px);
+  top: min(1.4cqw, 22px);
+  right: min(1.6cqw, 26px);
   z-index: 4;
   appearance: none;
   border: none;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
-  width: clamp(34px, 4.58cqw, 64px);
-  height: clamp(34px, 4.58cqw, 64px);
+  width: min(4.58cqw, 64px);
+  height: min(4.58cqw, 64px);
   padding: 0;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
   transition: transform 0.1s ease, filter 0.1s ease;
@@ -4122,8 +4101,8 @@ html.fs-cursor-hidden *,
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: clamp(14px, 2.05cqw, 34px);
-  padding: clamp(8px, 1.2cqw, 18px) clamp(18px, 2.2cqw, 36px) clamp(12px, 1.5cqw, 22px) 6px;
+  gap: min(2.05cqw, 34px);
+  padding: min(1.2cqw, 18px) min(2.2cqw, 36px) min(1.5cqw, 22px) 6px;
 }
 .adv-log-list::-webkit-scrollbar {
   width: 6px;
@@ -4139,21 +4118,21 @@ html.fs-cursor-hidden *,
 .adv-log-row {
   display: flex;
   align-items: flex-start;
-  gap: clamp(12px, 1.45cqw, 24px);
+  gap: min(1.45cqw, 24px);
 }
 .adv-log-row.narration {
-  padding-left: clamp(62px, 7.7cqw, 132px);
+  padding-left: min(7.7cqw, 132px);
 }
 .adv-log-avatar {
-  width: clamp(50px, 6.25cqw, 108px);
-  height: clamp(50px, 6.25cqw, 108px);
+  width: min(6.25cqw, 108px);
+  height: min(6.25cqw, 108px);
   border-radius: 50%;
   flex-shrink: 0;
   overflow: hidden;
-  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  border: max(1px, 0.16cqw) solid rgba(255, 255, 255, 0.92);
   background: radial-gradient(circle at 50% 35%, #d6ecff, #7eb8ee);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-  margin-top: clamp(4px, 0.5cqw, 8px);
+  margin-top: min(0.5cqw, 8px);
 }
 .adv-log-avatar.is-player {
   border-color: #54e22a;
@@ -4171,23 +4150,23 @@ html.fs-cursor-hidden *,
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(4px, 0.52cqw, 9px);
+  gap: min(0.52cqw, 9px);
 }
 .adv-log-meta {
   display: flex;
   align-items: baseline;
-  gap: clamp(8px, 1.1cqw, 18px);
+  gap: min(1.1cqw, 18px);
   padding-left: 2px;
 }
 .adv-log-spk {
   font-family: "GGXDisplay", "GGXBody", sans-serif;
-  font-size: clamp(15px, 1.88cqw, 34px);
+  font-size: min(1.88cqw, 34px);
   color: #ffffff;
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.72);
 }
 .adv-log-team {
   font-family: "GGXDisplay", "GGXBody", sans-serif;
-  font-size: clamp(12.5px, 1.45cqw, 26px);
+  font-size: min(1.45cqw, 26px);
   color: #ffbcd6;
   text-shadow: 0 2px 5px rgba(0, 0, 0, 0.72);
 }
@@ -4196,16 +4175,16 @@ html.fs-cursor-hidden *,
   display: flex;
   align-items: stretch;
   background: #ffffff;
-  border-radius: clamp(9px, 1.0cqw, 18px);
+  border-radius: min(1.0cqw, 18px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
   color: #182433;
-  min-height: clamp(50px, 5.4cqw, 96px);
+  min-height: min(5.4cqw, 96px);
 }
 .adv-log-row:not(.narration) .adv-log-bubble::before {
   content: "";
   position: absolute;
   left: -10px;
-  top: clamp(10px, 1.15cqw, 18px);
+  top: min(1.15cqw, 18px);
   width: 0;
   height: 0;
   border-top: 7px solid transparent;
@@ -4218,9 +4197,9 @@ html.fs-cursor-hidden *,
 .adv-log-bubble-text {
   flex: 1;
   min-width: 0;
-  padding: clamp(11px, 1.25cqw, 22px) clamp(16px, 1.8cqw, 32px);
+  padding: min(1.25cqw, 22px) min(1.8cqw, 32px);
   font-family: "GGXDisplay", "GGXBody", sans-serif;
-  font-size: clamp(13px, 1.56cqw, 28px);
+  font-size: min(1.56cqw, 28px);
   line-height: 1.42;
   color: #182433;
   white-space: pre-wrap;
@@ -4228,20 +4207,20 @@ html.fs-cursor-hidden *,
 .adv-log-actions {
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.15cqw, 20px);
-  padding: clamp(8px, 0.95cqw, 16px) clamp(12px, 1.45cqw, 24px);
+  gap: min(1.15cqw, 20px);
+  padding: min(0.95cqw, 16px) min(1.45cqw, 24px);
   background: #ebf0f5;
-  border-top-right-radius: clamp(9px, 1.0cqw, 18px);
-  border-bottom-right-radius: clamp(9px, 1.0cqw, 18px);
+  border-top-right-radius: min(1.0cqw, 18px);
+  border-bottom-right-radius: min(1.0cqw, 18px);
   border-left: 2px dotted #9ab2cc;
   flex-shrink: 0;
 }
 .adv-log-btn {
   appearance: none;
   border: 1.5px solid #c9daf0;
-  border-radius: clamp(7px, 0.72cqw, 12px);
-  width: clamp(38px, 4.16cqw, 72px);
-  height: clamp(30px, 3.12cqw, 54px);
+  border-radius: min(0.72cqw, 12px);
+  width: min(4.16cqw, 72px);
+  height: min(3.12cqw, 54px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4264,8 +4243,8 @@ html.fs-cursor-hidden *,
   cursor: default;
 }
 .adv-log-btn svg {
-  width: clamp(18px, 2.0cqw, 34px);
-  height: clamp(18px, 2.0cqw, 34px);
+  width: min(2.0cqw, 34px);
+  height: min(2.0cqw, 34px);
   display: block;
 }
 .adv-log-btn.voice {

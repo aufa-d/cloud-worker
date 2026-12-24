@@ -3574,24 +3574,31 @@
 
         const titleBan = stageEl.querySelector("#vn-title-banner");
         if (titleBan && !titleBan.classList.contains("hidden")) {
-          // Exact native 1920x1080 fixed ribbon with wings + independent flex text only on overflow
+          // Two-stage flex ribbon (36%..76% width) with tightened wing clearance + flex text only on overflow
           const ribImg = await _loadCaptureImage(window.GGXCloud.engineUrl("/engine/UI/adv_title.png"));
-          const rw = Math.round(W * 0.76);
-          const rh = 172;
-          const wingW = 172;
-          const padX = 189;
-          const maxTxtW = Math.max(240, rw - padX * 2 - 8);
-          const rx = (W - rw) * 0.5;
-          const ry = (H - rh) * 0.5;
           const fam = "GGXDisplay, GGXBody, sans-serif";
-          if (ribImg && ribImg.naturalWidth > 0) {
-            _drawNinePatchFrame(ctx, ribImg, rx, ry, rw, rh, 189, wingW);
-          }
           const subE = titleBan.querySelector("#vn-title-sub");
           const mainE = titleBan.querySelector("#vn-title-main");
           const hasSub = Boolean(subE && !subE.classList.contains("hidden") && subE.textContent.trim());
           const subTxt = hasSub ? subE.textContent.trim() : "";
           const mainTxt = mainE ? mainE.textContent.trim() : "";
+          const rh = 172;
+          const wingW = 172;
+          const padX = Math.round(W * 0.118);
+          const safeGap = Math.round(W * 0.012);
+          ctx.font = `400 35px ${fam}`;
+          const subNatW = hasSub ? ctx.measureText(subTxt).width : 0;
+          ctx.font = `400 53px ${fam}`;
+          const mainNatW = mainTxt ? ctx.measureText(mainTxt).width : 0;
+          const minRw = Math.round(W * 0.36);
+          const maxRw = Math.round(W * 0.76);
+          const rw = Math.max(minRw, Math.min(maxRw, Math.ceil(Math.max(subNatW, mainNatW) + padX * 2 + safeGap)));
+          const maxTxtW = Math.max(160, rw - padX * 2 - safeGap);
+          const rx = (W - rw) * 0.5;
+          const ry = (H - rh) * 0.5;
+          if (ribImg && ribImg.naturalWidth > 0) {
+            _drawNinePatchFrame(ctx, ribImg, rx, ry, rw, rh, 189, wingW);
+          }
           const _fitCaptureSingle = (text, startPx, minPx) => {
             ctx.font = `400 ${startPx}px ${fam}`;
             const w0 = ctx.measureText(String(text || "")).width;
@@ -5221,18 +5228,27 @@
       { label: hub.name },
     ]);
 
-    const keyArt = hub.illustrations.find((i) => i.prefix === "TMB" && i.group === "char");
+    const pickRandomFromPool = (pool, excludeKey = null) => {
+      if (!pool.length) return null;
+      if (pool.length === 1) return pool[0];
+      const candidates = excludeKey ? pool.filter((i) => i.key !== excludeKey) : pool;
+      const src = candidates.length ? candidates : pool;
+      return src[Math.floor(Math.random() * src.length)];
+    };
+    const keyArtPool = hub.illustrations.filter((i) => i.prefix === "TMB" && i.group === "char");
+    const pickRandomKeyArt = (excludeKey = null) => pickRandomFromPool(keyArtPool, excludeKey);
+    const keyArt = pickRandomKeyArt();
     const portraitArt =
       (hub.coverImage && hub.illustrations.find((i) => i.key === hub.coverImage && i.prefix === "ICV")) ||
       hub.illustrations.find((i) => i.prefix === "ICV");
     const tcbxPool = hub.illustrations.filter((i) => i.prefix === "TCBX");
     const tmcbPool = hub.illustrations.filter((i) => i.prefix === "TMCB");
     const cgPool = tcbxPool.length ? tcbxPool : tmcbPool;
-    const pickRandomCg = () => (cgPool.length ? cgPool[Math.floor(Math.random() * cgPool.length)] : null);
+    const pickRandomCg = (excludeKey = null) => pickRandomFromPool(cgPool, excludeKey);
     const cgArt = pickRandomCg();
     const mediaTabs = [
       portraitArt && { label: "Portrait", key: portraitArt.key, isPort: true },
-      keyArt && { label: "Key Art", key: keyArt.key, isPort: false },
+      keyArt && { label: "Key Art", key: keyArt.key, isPort: false, isRandomKeyArt: true },
       cgArt && { label: tcbxPool.length ? "CG" : "Memory", key: cgArt.key, isPort: false, isRandomCg: true },
     ].filter(Boolean);
     if (!mediaTabs.length && hub.coverImage) {
@@ -5359,8 +5375,12 @@
         tabBtn.addEventListener("click", () => {
           const mt = mediaTabs[Number(tabBtn.dataset.idx)];
           if (!mt) return;
+          if (mt.isRandomKeyArt && keyArtPool.length) {
+            const picked = pickRandomKeyArt(mt.key);
+            if (picked) mt.key = picked.key;
+          }
           if (mt.isRandomCg && cgPool.length) {
-            const picked = pickRandomCg();
+            const picked = pickRandomCg(mt.key);
             if (picked) mt.key = picked.key;
           }
           activeMt = mt;
@@ -8312,10 +8332,10 @@
     vizRaf: null,
     playedIds: new Set(),
   };
-  phoneCall.ringAudio.loop = true;
-  phoneCall.ringAudio.volume = 0.52;
   phoneCall.ringAudio.crossOrigin = "anonymous";
   phoneCall.voiceAudio.crossOrigin = "anonymous";
+  phoneCall.ringAudio.loop = true;
+  phoneCall.ringAudio.volume = 0.52;
 
   function _formatCallTimer(sec) {
     const s = Math.max(0, Math.floor(sec));
@@ -9559,30 +9579,52 @@
     const subEl = $("#vn-title-sub");
     const mainEl = $("#vn-title-main");
     if (!ribEl) return;
+    const stageW = el.offsetWidth || $("#vn-stage")?.offsetWidth || 1280;
     const ribCs = getComputedStyle(ribEl);
     const padH = (parseFloat(ribCs.paddingLeft) || 0) + (parseFloat(ribCs.paddingRight) || 0);
-    // Fixed ribbon width (76% of stage) minus generous left/right wing clearance padding
-    const ribW = ribEl.offsetWidth || Math.floor((el.offsetWidth || $("#vn-stage")?.offsetWidth || 1280) * 0.76);
-    const maxSafeW = Math.max(60, Math.floor(ribW - padH - 8));
+    const safeGap = Math.max(4, Math.round(stageW * 0.012));
+    const minRibW = Math.round(stageW * 0.36);
+    const maxRibW = Math.round(stageW * 0.76);
     const hasSub = Boolean(subEl && !subEl.classList.contains("hidden") && subEl.textContent.trim());
-    // Both title lines start at fixed default max size; ONLY an overflowing line flexes down independently
+
+    // Reset both lines to natural fixed-scale font size first to measure unwrapped text width
+    if (subEl) {
+      subEl.style.fontSize = "";
+      subEl.style.whiteSpace = "nowrap";
+    }
+    if (mainEl) {
+      mainEl.style.fontSize = "";
+      mainEl.style.whiteSpace = "nowrap";
+    }
+    const subNatW = hasSub && subEl ? subEl.scrollWidth : 0;
+    const mainNatW = mainEl && mainEl.textContent.trim() ? mainEl.scrollWidth : 0;
+    const naturalTextW = Math.max(subNatW, mainNatW);
+
+    // Stage 1: Flex ribbon frame to follow text width between [36%, 76%] of stage
+    const neededRibW = Math.ceil(naturalTextW + padH + safeGap);
+    const finalRibW = Math.max(minRibW, Math.min(maxRibW, neededRibW));
+    ribEl.style.width = `${((finalRibW / stageW) * 100).toFixed(3)}%`;
+
+    // Stage 2: Only if text still exceeds max safe area at max ribbon width, flex title text down
+    const maxSafeW = Math.max(30, Math.floor(finalRibW - padH - safeGap));
+    const minSubPx = Math.max(4, stageW * 0.0085);
+    const minMainPx = Math.max(5, stageW * 0.0115);
+
     const fitLineIndependent = (node, minPx, allowWrapMax2 = false) => {
       if (!node || node.classList.contains("hidden") || !node.textContent.trim()) return;
-      node.style.fontSize = "";
-      node.style.whiteSpace = "nowrap";
       const cs = getComputedStyle(node);
-      const basePx = parseFloat(cs.fontSize) || 18;
+      const basePx = parseFloat(cs.fontSize) || Math.max(6, stageW * 0.018);
       const measuredW = node.scrollWidth;
       if (measuredW <= maxSafeW) return;
 
-      const exactRatio = (maxSafeW / measuredW) * 0.99;
+      const exactRatio = (maxSafeW / measuredW) * 0.985;
       if (allowWrapMax2 && exactRatio < 0.72) {
         node.style.whiteSpace = "normal";
         let px = basePx;
         const lhRatio = (parseFloat(cs.lineHeight) || px * 1.15) / px;
         let guard = 0;
-        while (guard++ < 24 && px > minPx) {
-          if (node.scrollHeight <= px * lhRatio * 2.25 && node.scrollWidth <= maxSafeW + 2) break;
+        while (guard++ < 28 && px > minPx) {
+          if (node.scrollHeight <= px * lhRatio * 2.25 && node.scrollWidth <= maxSafeW + 1) break;
           px = Math.max(minPx, px * 0.94);
           node.style.fontSize = `${px.toFixed(2)}px`;
         }
@@ -9592,16 +9634,16 @@
       let px = Math.max(minPx, basePx * exactRatio);
       node.style.fontSize = `${px.toFixed(2)}px`;
       let guard = 0;
-      while (guard++ < 10 && px > minPx && node.scrollWidth > maxSafeW) {
-        px = Math.max(minPx, px * (maxSafeW / node.scrollWidth) * 0.992);
+      while (guard++ < 12 && px > minPx && node.scrollWidth > maxSafeW) {
+        px = Math.max(minPx, px * (maxSafeW / node.scrollWidth) * 0.99);
         node.style.fontSize = `${px.toFixed(2)}px`;
       }
     };
     if (hasSub) {
-      fitLineIndependent(subEl, 10, false);
-      fitLineIndependent(mainEl, 13, false);
+      fitLineIndependent(subEl, minSubPx, false);
+      fitLineIndependent(mainEl, minMainPx, false);
     } else {
-      fitLineIndependent(mainEl, 13, true);
+      fitLineIndependent(mainEl, minMainPx, true);
     }
   }
 
