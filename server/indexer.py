@@ -515,6 +515,7 @@ class GGXIndex:
         existing_scene_frames: Optional[Dict[str, List[dict]]] = None,
         tcnp_palette_cache: Optional[Dict[str, List[str]]] = None,
         existing_direct_files: Optional[List[dict]] = None,
+        existing_cloud_keys: Optional[Set[str]] = None,
     ) -> Dict[str, Any]:
         def _check_cancel() -> None:
             if cancel_check is not None and cancel_check():
@@ -543,6 +544,10 @@ class GGXIndex:
             if loc.bundle_path:
                 resolved_keys[key] = loc.bundle_path
                 unique_keys[key] = loc
+        if existing_cloud_keys:
+            for ck in existing_cloud_keys:
+                if ck and ck not in resolved_keys:
+                    resolved_keys[ck] = f"virtual://cloud/{ck}"
         _check_cancel()
 
         teams = md.get("teams", {})
