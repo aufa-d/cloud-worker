@@ -11981,3 +11981,41 @@ html[data-device="mobile"] #btn-import-data {
     justify-content: space-between;
   }
 }
+
+
+/* ==================== SMOOTH FADE-IN & FADE-OUT FOR ALL OVERLAYS ==================== */
+.modal,
+.adv-log-overlay,
+.vn-choice-overlay,
+.mobile-nav-backdrop,
+.mobile-list-backdrop {
+  animation: none !important;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+.modal.hidden,
+.adv-log-overlay.hidden {
+  display: flex !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.18s ease-out, visibility 0s linear 0.18s;
+}
+.vn-choice-overlay.hidden,
+.mobile-nav-backdrop.hidden,
+.mobile-list-backdrop.hidden {
+  display: block !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.18s ease-out, visibility 0s linear 0.18s;
+}
+.modal .modal-sheet {
+  transform: scale(1) translateY(0);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.modal.hidden .modal-sheet {
+  transform: scale(0.97) translateY(6px);
+}

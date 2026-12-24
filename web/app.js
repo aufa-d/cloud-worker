@@ -4158,7 +4158,10 @@
     bgs.forEach((bg) => {
       if (!bg?.key || seenBgKeys.has(bg.key)) return;
       seenBgKeys.add(bg.key);
-      const label = curatedLabelMap.get(bg.key) || bg.title || bg.stem || bg.key;
+      const rawLabel = String(curatedLabelMap.get(bg.key) || bg.title || "").trim();
+      // Skip numeric-only / unnamed art backgrounds (keep only named locations)
+      if (!rawLabel || /^(?:TAB\/)?[\d_\-\s]+$/i.test(rawLabel)) return;
+      const label = rawLabel;
       const hay = `${label} ${bg.title || ""}`.toLowerCase();
       let matchedSchool = null;
       for (const sm of schoolMatchers) {
@@ -13976,17 +13979,30 @@
     });
   }
 
+  let _lbCloseToken = 0;
   function _closeLightbox() {
     const body = $("#lb-body");
-    _resetLbZoom();
-    body.classList.remove("is-zoomed", "is-dragging");
-    body.innerHTML = "";
-    $("#lightbox-modal").classList.add("hidden");
+    const modal = $("#lightbox-modal");
+    const closeTok = ++_lbCloseToken;
+    body?.querySelectorAll("video, audio").forEach((m) => {
+      try { m.pause(); } catch (_) {}
+    });
+    modal?.classList.add("hidden");
     _lbList = [];
     _lbIndex = -1;
+    setTimeout(() => {
+      if (closeTok !== _lbCloseToken) return;
+      if (modal && !modal.classList.contains("hidden")) return;
+      _resetLbZoom();
+      if (body) {
+        body.classList.remove("is-zoomed", "is-dragging");
+        body.innerHTML = "";
+      }
+    }, 210);
   }
 
   function openLightbox(item, list = null, index = -1) {
+    ++_lbCloseToken;
     if (Array.isArray(list) && list.length > 1 && index >= 0) {
       _lbList = list;
       _lbIndex = index;
