@@ -1,0 +1,1587 @@
+<linker>
+  <assembly fullname="Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetLocalizeUiConfirmWindow.DebugAssetLocalizeUiConfirmImageView" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetLocalizeUiConfirmWindow.DebugAssetLocalizeUiConfirmWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugAssetViewWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugBattleLocationListCell" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugBattleLocationListWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugButtonCell" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugButtonThingCell" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugDirectViewerComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugEnemyAssetViewWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugLocationJumpListCell" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugLocationJumpListWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugConfirmSteamAchieveWindow.DebugConfirmSteamAchieveWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGachaSelectionWindow.DebugGachaSelectionCellComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGachaSelectionWindow.DebugGachaSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGiveThingWindow.DebugGiveThingWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGrandprixGroupInfoWindow.DebugGrandprixGroupInfoWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGrandPrixWindow.Card.DebugGrandPrixCardComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGrandPrixWindow.DebugGrandPrixWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugInputFieldWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugManualScrollViewCard" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMemoryDBWindow.DebugMemoryDBViewWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMenuComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugSoundWindow.Card.DebugSoundCardComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugSoundWindow.DebugSoundWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugTextWindow.DebugTextWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.ExceptionLogWindow.ChatworkSender" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.ExceptionLogWindow.ExceptionLogWindowComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.AnimationNameCell" preserve="all" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.SpineViewerComponent" preserve="all" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.SpineViewerScaler" preserve="all" />
+    <type fullname="Assets.RootLifetimeScope" preserve="all" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGrandPrixWindow.DebugGrandPrixWindowComponent/ItemInput" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGrandPrixWindow.DebugGrandPrixWindowComponent/ProcessSchedule" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugSoundWindow.DebugSoundWindowComponent/PlayingSound" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.SpineViewerComponent/AnimationSeekBarPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.SpineViewerComponent/AnimationTimeScaleSettingPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.SpineViewerComponent/AspectButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.SpineViewerComponent/SpeechBubble" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.ViewTools.SpineViewer.SpineViewerComponent/SpineTapArea" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugAssetViewWindowComponent/IllustView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugAssetViewWindowComponent/SpineView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugAssetViewWindow.DebugAssetViewWindowComponent/UiView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMenuComponent/DebugMenuGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMenuComponent/InputWindow" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMenuComponent/ManualWindow" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMenuComponent/SpineTapArea" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMenuComponent/UserInfoPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugMenuComponent/UserInfoPanel/UserInfoPanelButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.DebugTools.DebugMenu.DebugGiveThingWindow.DebugGiveThingWindowComponent/DetailPanel" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="AssetManagement, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.AssetManagement.UnusedInstanceManager" preserve="all" />
+  </assembly>
+  <assembly fullname="Battle, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.Battle.Accessors.CinemachineLayoutAccessor" preserve="all" />
+    <type fullname="Assets.Battle.Accessors.LayerOrderAccessor" preserve="all" />
+    <type fullname="Assets.Battle.BattleComponent" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ActionQueue" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ActionQueueIcon" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ActorDetails" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ActorIcon" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ActorStatusIcon" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ActorStatusView" preserve="all" />
+    <type fullname="Assets.Battle.Hud.AuraDataView" preserve="all" />
+    <type fullname="Assets.Battle.Hud.BossHealthGauge" preserve="all" />
+    <type fullname="Assets.Battle.Hud.CockpitPlaceholder" preserve="all" />
+    <type fullname="Assets.Battle.Hud.CombinedGauge" preserve="all" />
+    <type fullname="Assets.Battle.Hud.DamageText" preserve="all" />
+    <type fullname="Assets.Battle.Hud.LegendMark" preserve="all" />
+    <type fullname="Assets.Battle.Hud.MvpDataView" preserve="all" />
+    <type fullname="Assets.Battle.Hud.NavigationTile" preserve="all" />
+    <type fullname="Assets.Battle.Hud.Point" preserve="all" />
+    <type fullname="Assets.Battle.Hud.PointGauge" preserve="all" />
+    <type fullname="Assets.Battle.Hud.PositionLegend" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultBackground" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultControlDamageProgress" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultDamageView" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultLevelProgress" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultNavigation" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultRankProgress" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultRewardsView" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ResultVersusScoreView" preserve="all" />
+    <type fullname="Assets.Battle.Hud.ShieldDamageText" preserve="all" />
+    <type fullname="Assets.Battle.Hud.SkillNameLabel" preserve="all" />
+    <type fullname="Assets.Battle.Hud.TotalDamageView" preserve="all" />
+    <type fullname="Assets.Battle.Hud.TurnView" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.Hud.ActorCreationView" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.Hud.ActorGroup" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.Hud.ActorTile" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.Hud.ButtonPanel" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.Hud.InputPanel" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.Hud.SettingsView" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.Hud.SharedPlaygroundHud" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.SharedPlaygroundLifetimeScope" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.SharedPlaygroundManager" preserve="all" />
+    <type fullname="Assets.Battle.Shared.SharedFieldLegend" preserve="all" />
+    <type fullname="Assets.Battle.Temporary.TestMath" preserve="all" />
+    <type fullname="Assets.Battle.Utilities.PositionFollower" preserve="all" />
+    <type fullname="Assets.Battle.Utilities.SpriteCycle" preserve="all" />
+    <type fullname="Assets.Battle.Utilities.YHardLook" preserve="all" />
+    <type fullname="Assets.Battle.Utilities.YHardRotation" preserve="all" />
+    <type fullname="Assets.Battle.Shared.Playground.ActorData" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Battle.BattleComponent/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Battle.Utilities.ColorData" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Battle.Utilities.PunchData" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Coffee.UnmaskForUGUI, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Coffee.UIExtensions.Unmask" preserve="all" />
+    <type fullname="Coffee.UIExtensions.UnmaskRaycastFilter" preserve="all" />
+  </assembly>
+  <assembly fullname="Configuration, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.Configuration.ApplicationConfiguration" preserve="all" />
+  </assembly>
+  <assembly fullname="Externals, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.GameUi.Externals.AddressableImageLocalizerComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.AudioManager" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.BackgroundManager" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.BackgroundPanel" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.CameraManager" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.LayoutManager" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.LocalizationManager" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.LocalizationMetadata" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.LocalizeJsonManager" preserve="all" />
+    <type fullname="Assets.GameUi.Externals.Utilities.SafeAreaConstraint" preserve="all" />
+  </assembly>
+  <assembly fullname="GameUi, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="AnimatorStatePlayer" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementToTitle.AccountManagementToTitleComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountDeleteConfirmationWindow.AccountDeleteConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountDeleteFinalConfirmationWindow.AccountDeleteFinalConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountDeleteOrRequestKeyGenerationWindow.AccountDeleteOrRequestKeyGenerationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountDeleteRequestKeyConfirmationWindow.AccountDeleteRequestKeyConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountDeleteRequestKeyGenerationWindow.AccountDeleteRequestKeyGenerationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountDeleteTermsOfServiceWindow.AccountDeleteTermsOfServiceWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageAboutWindow.AccountLinkageAboutWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageConfirmationWindow.AccountLinkageConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageErrorWindow.AccountLinkageErrorWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageFinalConfirmationWindow.AccountLinkageFinalConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageInputPlayerIdAndPasswordWindow.AccountLinkageInputPlayerIdAndPasswordWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkagePasswordConfirmationWindow.AccountLinkagePasswordConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkagePasswordGenerationWindow.AccountLinkagePasswordGenerationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountManagementWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Affection.AffectionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AssetBatchDownload.AssetBatchDownloadComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AssetBatchDownload.AssetBatchDownloadWindow.AssetBatchDownloadWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AssetBatchDownloadPreviewWindow.AssetBatchDownloadPreviewWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.AuthenticationCodeWindow.AuthenticationCodeWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.BattleReport.BattleReportComponent" preserve="all" />
+    <type fullname="Assets.GameUi.BattleReport.DataGauge" preserve="all" />
+    <type fullname="Assets.GameUi.BattleReport.PartyLabel" preserve="all" />
+    <type fullname="Assets.GameUi.BattleReport.Team" preserve="all" />
+    <type fullname="Assets.GameUi.BattleReport.Tile" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.BulkEnhanceWindow.BulkEnhanceWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailModule.CharacterDetailModuleComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailProfile.CharacterDetailProfileComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailResurrectionSkill.CharacterDetailResurrectionSkillComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailResurrectionSkill.CharacterDetailResurrectionSkillToggleButton" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailSkill.CharacterDetailSkillComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.BackgroundExtraSkillSpineAnimation" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.CharacterIllustViewerCell" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.CharacterIllustViewerComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.CharacterIllustViewerDragger" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.ScrollAndPinchScalerComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterRoleTipsWindow.CharacterRoleTipsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterSkinSettings.CharacterSkinSettingsCockpitScrollView" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterSkinSettings.CharacterSkinSettingsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterSkinSettings.CharacterSkinSettingsExtraSkillScrollView" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterTypeTipsWindow.CharacterTypeTipsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.GearCustomWindow.GearCustomWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.GearProbabilityWindow.AbilityProbabilityCell" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.GearProbabilityWindow.GearProbabilityWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.GearResultWindow.GearResultWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.LevelResetWindow.LevelResetWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.LimitBreakWindow.LimitBreakWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.ModuleEnhanceWindow.ModuleEnhanceWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.OsEnhanceWindow.OsEnhanceWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.SkillEnhanceWindow.SkillEnhanceWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.StyleCardSelectionWindow.StyleCardSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.TeamTipWindow.TeamInfoQuickWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.TextureDetailInfoWindow.TextureDetailInfoWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.TipsTextureWindow.TipsTextureWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterDetail.TipsWindow.TipsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterList.CharacterListCell" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterList.CharacterListComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterPortal.CharacterPortalBaseCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterPortal.CharacterPortalCategoryToggleButton" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterPortal.CharacterPortalComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterProfile.CharacterProfileComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CharacterTopWindow.CharacterTopWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatBlockUserWindow.ChatBlockUserCell" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatBlockUserWindow.ChatBlockUserWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatReportWindow.ChatReportWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatRoomCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatUserProfilePanel" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ChatWindow.StampCell" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleCell" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleHelpPointsReceiveWindow.CircleHelpPointsReceiveWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleIconSettingWindow.CircleIconSettingWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleInformationPanel" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleInformationWindow.CircleInformationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleInvitationWindow.CircleInvitationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleJoiningProcedureWindow.CircleJoiningProcedureWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementCell" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleMemberList.CircleMemberListCell" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleMemberList.CircleMemberListComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleSelectionSupportCharacterWindow.CircleSelectionSupportCharacterWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleSupportCharacterInformationWindow.CircleSupportCharacterInformationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleSupportIconCell" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleTagSelectionWindow.CircleTagSelectionCell" preserve="all" />
+    <type fullname="Assets.GameUi.Circle.CircleTagSelectionWindow.CircleTagSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleAssistList.CircleBattleAssistCell" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleAssistList.CircleBattleAssistListComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleAssistList.CircleBattleAssistListGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleContributeRankingCell" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleDifficultySelectWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleDifficultySettings.CircleBattleDifficultySettingsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleDifficultySettings.CircleBattleDifficultySettingsGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleFirstHalfLocationGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleLocationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleRankCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleRankingDetailsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleSecondHalfLocationGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleStrategyBuffsSettings.CircleBattleStrategyBuffsSettingsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleStrategyBuffsSettings.CircleBattleStrategyBuffsSettingsGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleInfo" preserve="all" />
+    <type fullname="Assets.GameUi.CircleBattle.LevelSettingCountOperator" preserve="all" />
+    <type fullname="Assets.GameUi.CircleMission.CircleMissionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ClassEquipment.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.ClassEquipment.ClassEquipmentWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ClassEquipment.DetailWindow.ClassEquipmentDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ClickController" preserve="all" />
+    <type fullname="Assets.GameUi.CommerceAndPaymentLawInfoWindow.CommerceAndPaymentLawInfoWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CoreExchangeWindow.CoreExchangeWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CostumeWindow.CostumeWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CountOperator.CountOperatorComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CurrencyConsumptionWindow.CurrencyCard.CurrencyCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.CurrencyConsumptionWindow.CurrencyConsumptionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.DifficultySettingPanel" preserve="all" />
+    <type fullname="Assets.GameUi.DirectionArrow.DirectionArrowAnimation" preserve="all" />
+    <type fullname="Assets.GameUi.EmergencyModal.EmergencyModalComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Encyclopedia.EncyclopediaComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Encyclopedia.EncyclopediaDetail.EncyclopediaDetailComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.CharacterEpisodeCell" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.EpisodeComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.EpisodeModalWindow.EpisodeRatedSetting.EpisodeRatedSettingWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.EpisodeModalWindow.EpisodeVoiceSetting.EpisodeVoiceSettingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.EventChapter.EpisodeCell.EventEpisodeCell" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.EventChapter.EventChapterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.EventChapterUnlockWindow.EventChapterUnlockWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.EventEpisodeCell" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.MainChapter.EpisodeCell.MainEpisodeCell" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.MainChapter.MainChapterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.MainChapterCell" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.MemoryEpisodeCell" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.Synopsis.EpisodeCell.SynopsisEpisodeCell" preserve="all" />
+    <type fullname="Assets.GameUi.Episode.Synopsis.SynopsisComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Event.ChallengeEvent.ChallengeEventCell" preserve="all" />
+    <type fullname="Assets.GameUi.Event.ChallengeEvent.ChallengeEventComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Event.ChallengeEvent.ChallengeStage.ChallengeEventStageCell" preserve="all" />
+    <type fullname="Assets.GameUi.Event.ChallengeEvent.ChallengeStage.ChallengeStageComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Event.ChallengeEvent.NewStoryQuestCell" preserve="all" />
+    <type fullname="Assets.GameUi.Event.NewStoryEvent.NewStoryEventComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Event.NewStoryEvent.NewStoryQuest.NewStoryQuestComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeCategoryToggleButton" preserve="all" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeCell" preserve="all" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeConfirmationWindow.ExchangeConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Exchange.FriendCell" preserve="all" />
+    <type fullname="Assets.GameUi.Friend.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Friend.FriendComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Friend.SearchWindow.SearchWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.GachaAnimationBioComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.Intro.BioIntroComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.Performer.GachaBioPerformanceWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Calling.GachaAnimationCallingBehaviour" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Calling.GachaAnimationCallingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Disappear.GachaAnimationMessageBehGachaAnimationDisappearBehaviouraviour" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.GachaAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Roster.Card.GachaPromotionEffectComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Roster.Card.RosterCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Roster.GachaAnimationRosterBehaviour" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Roster.GachaAnimationRosterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.Banner.GachaBannerScrollViewCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.DetailWindow.GachaDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.GachaComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.GachaHistoryWindow.GachaHistoryCell" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.GachaHistoryWindow.GachaHistoryWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.Detail.GachaRateDetail" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.Detail.GachaRateDetailCaution" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.Detail.GachaRateDetailHead" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.Detail.GachaRateScrollViewCard" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.GachaRateWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.RollButton.GachaRollButton" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.WishlistCharacterSelectionWindow.WishlistCharacterSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.WishlistWindow.SlotContainer.WishlistSlotContainerComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gacha.WishlistWindow.WishlistWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.GemDetailWindow.GemDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.GemDetailWindow.PaidGemExpirationDateWindow.Card.PaidGemExpirationDateCard" preserve="all" />
+    <type fullname="Assets.GameUi.GemDetailWindow.PaidGemExpirationDateWindow.PaidGemExpirationDateWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.GlobalMenu.ContentPanelUi" preserve="all" />
+    <type fullname="Assets.GameUi.GlobalMenu.FooterButton" preserve="all" />
+    <type fullname="Assets.GameUi.GlobalMenu.FooterUi" preserve="all" />
+    <type fullname="Assets.GameUi.GlobalMenu.NavigationUi" preserve="all" />
+    <type fullname="Assets.GameUi.GlobalMenu.SettingsPanelUi" preserve="all" />
+    <type fullname="Assets.GameUi.GlobalMenu.UiFadeActive" preserve="all" />
+    <type fullname="Assets.GameUi.Gradient9slice.Gradient9sliceComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixPrefabs.GrandprixMiddleBackgroundPanel" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixPrefabs.GrandprixTournamentCell" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBase.GrandprixBaseComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBetResultOpponentAnimation.GrandprixBetResultOpponentAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBetResultOpponentAnimation.GrandprixBetResultOpponentAnimationPlayerCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBetResultReward.GrandprixBetResultRewardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOff.GrandprixFaceOffComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOffResultCharacterPhraseAnimation.GrandprixFaceOffResultCharacterPhraseAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOffResultReward.GrandprixFaceOffResultRewardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFinalGroupFinalStageAnimation.GrandprixFinalGroupFinalStageAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixOpeningAnimation.GrandprixOpeningAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixPartyEdit.GrandprixPartyEditComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixPartyEdit.GrandprixPartyEditGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixResultStageAnimation.GrandprixResultStageAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixTop.GrandprixTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixTop.GrandprixTopParticipantGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixTop.GrandprixTopSpectatorGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixTop.GrandprixTournamentWayPoint" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixBattlePreviewWindow.GrandprixBattlePreviewWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixBetDetailsWindow.GrandprixBetDetailsCell" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixBetDetailsWindow.GrandprixBetDetailsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixBetInputWindow.GrandprixBetInputGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixBetInputWindow.GrandprixBetInputWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixChangeGroupWindow.GrandprixChangeGroupCell" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixChangeGroupWindow.GrandprixChangeGroupWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixProfileWindow.GrandprixProfileGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixProfileWindow.GrandprixProfilePartyCell" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixProfileWindow.GrandprixProfileWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixRewardPreviewWindow.GrandprixRewardPreviewCell" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixRewardPreviewWindow.GrandprixRewardPreviewWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixRewardPreviewWindow.GrandprixRewardPreviewWindowGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixScheduleWindow.GrandprixScheduleInfo" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixScheduleWindow.GrandprixScheduleInfoDetail" preserve="all" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixScheduleWindow.GrandprixScheduleWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Guide.GuideComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Guide.Highlight.ArrowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Guide.Highlight.DragArrowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Guide.Highlight.HighlightComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Guide.Highlight.HoleComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Guide.Narration.NarrationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Gve.GveComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.Gem.CreditComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.GemDetail.GemDetailComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.HeaderComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.Menu.MenuComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.Money.MoneyComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.Point.PointComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.Profile.ProfileComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.Ticket.TicketComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.Title.HeaderTitleComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Header.VipRank.VipRankComponent" preserve="all" />
+    <type fullname="Assets.GameUi.HelpWindow.HelpCell" preserve="all" />
+    <type fullname="Assets.GameUi.HelpWindow.HelpDetailComponent" preserve="all" />
+    <type fullname="Assets.GameUi.HelpWindow.HelpWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Home.Banner.HomeBannerComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Home.Banner.Placeholder" preserve="all" />
+    <type fullname="Assets.GameUi.Home.HomeComponent" preserve="all" />
+    <type fullname="Assets.GameUi.HomeSettings.BgmSetting.BgmSettingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.HomeSettings.BgmSetting.TrackCard.TrackCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingCell" preserve="all" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.IllustChangeWindow.IllustChangeWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.HomeSettings.HomeSettingsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.Decoration.IconDecoration" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.IconBase" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.IconFrames.Back.IconBackground" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.IconFrames.Front.IconFrame" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.IconFrames.Overlay.IconOverlayFrame" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.IconMain" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.IconParts" preserve="all" />
+    <type fullname="Assets.GameUi.Icon.OverlayFrame.SelectedFrameComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Idle.IdleActivityComponent" preserve="all" />
+    <type fullname="Assets.GameUi.IdleActivity.IdleActivityBonusWindow.IdleActivityBonusListWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.IdleActivity.IdleActivitySdExchangeConfirmationWindow.IdleActivitySdExchangeConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.IdleActivity.IdleActivitySdSelectionWindow.IdleActivitySdSelectionCell" preserve="all" />
+    <type fullname="Assets.GameUi.IdleActivity.IdleActivitySdSelectionWindow.IdleActivitySdSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.IdleActivity.SkipWindow.IdleActivitySkipWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.IdleActivityLevelProgress.IdleActivityLevelProgressComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ItemDetailWindow.ItemDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ItemList.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.ItemList.ContainerWindow.ItemContainerWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ItemList.ItemListComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LegalInfoWindow.LegalInfoWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkAmplificationWindow.LevelLinkAmplificationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkCharacterRegistrationWindow.LevelLinkCharacterRegistrationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkCharacterSelectWindow.LevelLinkCharacterSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkSlotCell" preserve="all" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkStartAmplificationWindow.LevelLinkAmplificationConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LevelUpWindow.LevelUpWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Loading.RoundAndRound.RoundRoundComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Loading.WaveLoading.DownloadingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.EventLoginBonusWindow.EventLoginBonusCell" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.EventLoginBonusWindow.EventLoginBonusWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.LoginBonusListWindow.LoginBonusListCell" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.LoginBonusListWindow.LoginBonusListWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.LoginBonusListWindow.SevenDaysMissionListCell" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.LoginBonusRewardCell" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.LoginPassLoginBonusWindow.LoginPassLoginBonusWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.MonthlyLoginBonusWindow.MonthlyLoginBonusWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.LoginBonus.SpecialLoginBonusWindow.SpecialLoginBonusWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MainQuest.ClearPlayerCell" preserve="all" />
+    <type fullname="Assets.GameUi.MainQuest.ClearPlayerListWindow.ClearPlayerWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestMapComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestMapIcon" preserve="all" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestPerformanceComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MainQuest.NextReward.NextRewardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maintenance.MaintenanceComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Achievement.Card.AchievementCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Achievement.MazeAchievementComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AchievementUnlockedWindow.Card.AchievementUnlockedCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AchievementUnlockedWindow.MazeAchievementUnlockedWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AfflictionDetailWindow.AfflictionDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AfflictionSetting.DetailCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AfflictionSetting.MazeAfflictionSettingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AfflictionSetting.MazeRecirdCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AfflictionSetting.SettingCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AnniversaryAfflictionSetting.AnniversaryAfflictionSettingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AnniversaryUnexploredRecord.AnniversaryUnexploredRecordComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AnniversaryUnexploredTop.AnniversaryUnexploredTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AreaSelectionWindow.Card.AreaCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.AreaSelectionWindow.MazeAreaSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.CharacterDetailsWindow.MazeCharacterDetailsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Dungeon.MazeDungeonComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Event.MazeEventComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Event.MazeEventReceiveResultWindow.MazeEventReceiveResultWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.HelperDecision.Card.HelperCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.HelperDecision.MazeHelperDecisionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.HelperSelection.MazeHelperSelectionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.HelperSelection.SelectionButton.HelperSelectionButtonComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.ItemSelection.MazeItemSelectionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MazeComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftMaterialComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftMaterialSlot" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MazeTopWindow.MazeTopWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MazeTransitionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.MemoryDetailsWindow.MemoryDetailsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.OreAmount.OreAmountComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.RelicDetailsWindow.RelicDetailsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.RelicSelection.Card.RelicCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.RelicSelection.MazeRelicSelectionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteMapCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteMapStepCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.MazeRouteSelectionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.SearchResult.MazeSearchResultComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.SearchStatusWindow.CharacterCard.CharacterCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.SearchStatusWindow.MazeSearchStatusWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.SearchStatusWindow.MemoryCard.MemoryCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Shop.MazeShopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Shop.RelicCommodityCard.RelicCommodityCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.Top.MazeTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUp.Card.TuneUpCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUp.MazeTuneUpComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.Animation.StatusAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.Card.PoissonDiskSpawner" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.Card.TuneUpStoreCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.CategoryButton.CategoryButtonComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.MazeTuneUpStoreComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.UnexploredRecord.MazeUnexploredRecordComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.UnexploredTop.MazeUnexploredTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Maze.UseItemWindow.MazeUseItemWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MemoryDetail.MemoryDetailComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MemoryOrganization.MemoryOrganizationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleChangeOpponentWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleGrandprixParticipantConfirmWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleRankConfirmedWindow.MgBattleRankConfirmedWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleRewardWindow.MgBattleRewardCell" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleRewardWindow.MgBattleRewardWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleSelector.MgBattleOpponentCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleSelector.MgBattleSelectorComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleTop.MgBattleScoreCell" preserve="all" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleTop.MgBattleTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.EventMissionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionEmpty" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionListCell" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionPerformance" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionRewardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionSevenDays.SevenDaysMissionListWindow.SevenDaysMissionListWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionTreasureChest" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.MissionViewComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.PointRewardWindow.PointRewardWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Mission.SevenDaysMission.SevenDaysMissionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.Animation.Sample.SampleLevelUpWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.Animation.Sample.SampleWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.Frame.ChangeFrameSizeComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.Frame.ModalFrameComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.ItemDetailWindow.ItemAcquisitionLocation.ItemAcquisitionLocationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.ModalBehaviorComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.MultipleChoisesModal.MultipleChoisesWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.MultipleChoisesModal.ScrollView.MultipleChoisesModalScrollViewCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.PresentDetailWindow.PresentDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.RegionSelectionWindow.RegionSelectionScrollViewCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.RegionSelectionWindow.RegionSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.RewardModalScrollViewIconComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.RewardModalWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.SignIn.SignInComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.SignIn.TabSelector" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.SignInWithProvider.Selection" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.SignInWithProvider.SignInWithProviderComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.TextModal.TextModalWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.TextModal.TextWithCheckBoxModalWindow.TextWithCheckBoxModalWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.TitledRewardCell" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.TitledRewardWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.TitledRewardWindowGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.JointTacticExercises.JointTacticExercisePreparation.JointTacticExercisePreparationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.JointTacticExercises.JointTacticExercisePreparation.JointTacticExercisePreparationGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.JointTacticExercises.JointTacticTopWindow.JointTacticTopWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.MultiParties" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.MultiPartyContainer" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.PhaseIndicator" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.PhaseLimitTimer" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.PhaseNumberPanel" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.EnemyDetailWindow.EnemyDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.EnemyDetailWindow.EnemyStatusDown" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.EnemyDetailWindow.ZartumEnemyDetailWindowGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.RouteSelectionWindow.ParticipationIcon" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.RouteSelectionWindow.ParticipationRate" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.RouteSelectionWindow.RouteCard" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.RouteSelectionWindow.RouteHeader" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.RouteSelectionWindow.RouteSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarPreparation.ZartumTotalWarPreparationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarPreparation.ZartumTotalWarPreparationGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarTop.RoutePanel" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarTop.ZartumTotalWarTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarTop.ZartumTotalWarTopGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.News.BodyElementButtonComponent" preserve="all" />
+    <type fullname="Assets.GameUi.News.BodyElementImageComponent" preserve="all" />
+    <type fullname="Assets.GameUi.News.BodyElementTextComponent" preserve="all" />
+    <type fullname="Assets.GameUi.News.NewsCell" preserve="all" />
+    <type fullname="Assets.GameUi.News.NewsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.News.NewsDetailComponent" preserve="all" />
+    <type fullname="Assets.GameUi.News.NewsPopWindow.NewsPopWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.GrandprixOrganizationGuideView" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.IconSlot" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.MemoryPreviewPanel.MemoryPreviewPanelComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.OrganizationListWindow.OrganizationListWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.OrganizationListWindow.PartyLoadConfirmationWindow.PartyLoadConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.OrganizationListWindow.PartySaveConfirmationWindow.PartySaveConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.PartyCell" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.PartySlots" preserve="all" />
+    <type fullname="Assets.GameUi.Organization.UnusableCharactersWindow.UnusableCharactersWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PartyBonusWindow.PartyBonusCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PartyBonusWindow.PartyBonusWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PartyBuffDetailWindow.PartyBuffDetailWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PlatformCurrencyConsumptionWindow.PlatformCurrencyConsumptionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PlayerNameInputWindow.PlayerNameInputWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PresentBox.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.PresentBox.PresentBoxComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PresentBox.PresentBoxListCell" preserve="all" />
+    <type fullname="Assets.GameUi.PurchaseBirthdayConfirm.PurchaseBirthdayInputWindow.PurchaseBirthdayInputWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PurchaseBirthdayConfirm.PurchaseBirthdaySaveWindow.PurchaseBirthdaySaveWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.PurchaseBirthdayConfirm.PurchaseOverAgeLimitConfirmWindow.PurchaseOverAgeLimitConfirmWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestInfo.QuestInfoPanel" preserve="all" />
+    <type fullname="Assets.GameUi.QuestPreparation.AutoPartyWindow.AutoPartyWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestPreparation.BonusCharacter.BonusCharacterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestPreparation.EffectDetailsWindowComponent.EffectDetailsCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestPreparation.EffectDetailsWindowComponent.EffectDetailsWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestPreparation.EnemySlots" preserve="all" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestPreparation.SlotIcons" preserve="all" />
+    <type fullname="Assets.GameUi.QuestTop.EventBanner.EventBannerScrollViewCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestTop.MgBattleTopWindow.MgBattleTopWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestTop.QuestTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.QuestTop.TextOnHoverOrLongPressComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.PlayerCard.PlayerCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankCard.RankCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankingAchievementRewardWindow.RankingAchievementRewardWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankingAchievementRewardWindow.RewardCard" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankingDetails.CircleBattleMemberRankingDetailsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankingDetails.RankingDetailsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankingWindow.RankingWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Ranking.RankingWorlds.RankingWorldsComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Animation.CockpitView.CockpitViewComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Animation.ScenarioAnimationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Choice.ScenarioChoiceComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Choice.ScenarioChoiceElementComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Fade.Curtain.ScenarioFadeCurtainComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Fade.ScenarioFadeComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.History.ScenarioHistoryCell" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.History.ScenarioHistoryComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Input.ScenarioInputComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Menu.ScenarioMenuComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.ScenarioComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Text.ScenarioTextComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Scenario.Text.ScenarioTextTimer" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolLevel.Actuator" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolLevel.ActuatorDetailPanel" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolLevel.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolLevel.SchoolLevelComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolLevel.SchoolLevelEnhanceWindow.SchoolLevelEnhanceWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExerciseComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExercisePerformanceComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExerciseRankingRewardWindow.SchoolTacticalExerciseRankingRewardWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExerciseRewardCell" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolWars.PhraseWithLocalIconWindow.PhraseWithLocalIconWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsPreparation.SchoolWarsPreparationComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsTop.PhaseListCell" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsTop.SchoolWarsCheckBox" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsTop.SchoolWarsStageCell" preserve="all" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsTop.SchoolWarsTopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ScrollView.ScrollbarMouseWheelableComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ScrollView.ScrollDeltaLimiter" preserve="all" />
+    <type fullname="Assets.GameUi.ScrollView.ScrollTextLayoutRefreshOnEnable" preserve="all" />
+    <type fullname="Assets.GameUi.ScrollView.ScrollViewComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SerialCode.SerialCodeWindowCompornent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopCell" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopGem.ShopCreditComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopGeneral.ShopGeneralComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopLimitedTime.ShopLimitedTimeComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopMissionPass.ShopMissionPassComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopMissionPassCell" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopMonthlyBoostLoginPass.MonthlyBoostLoginPassRemainingWindow.MonthlyBoostLoginPassRemainingWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopMonthlyBoostLoginPass.ShopMonthlyBoostLoginPassComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopProductPurchaseWindow.ShopProductPurchaseWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopSubscription.ShopSubscriptionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Shop.ShopSubscription.SubscriptionPurchaseConfirmationWindow.SubscriptionPurchaseConfirmationWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ShopFlashSaleWindow.FlashSaleIconCell" preserve="all" />
+    <type fullname="Assets.GameUi.ShopFlashSaleWindow.ShopFlashSaleCell" preserve="all" />
+    <type fullname="Assets.GameUi.ShopFlashSaleWindow.ShopFlashSaleWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ShopTopWindow.ShopTopWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Simulate.SimulateButton" preserve="all" />
+    <type fullname="Assets.GameUi.Simulate.SimulateComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Simulate.SimulateStageSelection.SimulateAttributeLabel" preserve="all" />
+    <type fullname="Assets.GameUi.Simulate.SimulateStageSelection.SimulateStageSelectionCell" preserve="all" />
+    <type fullname="Assets.GameUi.Simulate.SimulateStageSelection.SimulateStageSelectionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Simulate.SimulateStageSelection.SimulateStageSelectionScrollComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Slidebar.SlidebarComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SmartDevice.Banner.SmartDeviceBannerScrollViewCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SmartDevice.DeviceShortcut" preserve="all" />
+    <type fullname="Assets.GameUi.SmartDevice.SmartDeviceComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.AttributeFilterButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.AttributeFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterDefaultRarityFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterEpisodeSortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterPositionFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterRarityFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterRoleFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterSortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.ChatFilterButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.ChatUserSortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.ClassFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.FavoriteFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.FilterGroupCell" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.FriendSortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemoryEpisodeSortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemoryRarityFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySkillAttributeRangeFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySkillEffectFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySkillOtherRangeFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySkillRangeFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySkillRoleRangeFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySkillTargetFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySkillTypeRangeFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.PlayerIconSortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.ReadFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.RelicCategoryFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.RelicRarityFilterCellButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.RelicSortFilterComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.RoleFilterButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.SkillKindFilterButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.SortFilterCategoryButton" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.SortFilterWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.SortGroupCell" preserve="all" />
+    <type fullname="Assets.GameUi.SortFilter.SortToggleButton" preserve="all" />
+    <type fullname="Assets.GameUi.SpeechBubble.SpeechBubbleComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Spot.MeetupSelector.MeetupSelectorComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Spot.SpotAreaCell" preserve="all" />
+    <type fullname="Assets.GameUi.Spot.SpotComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SpotArea.LoveEventCard.LoveEventCardComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SpotArea.LoveEventConfirmWindow.LoveEventConfirmWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SpotArea.LoveEventResultWindow.LoveEventResultWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SpotArea.LoveEventSelectorWindow.LoveEventSelectorWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SpotArea.Pin.AreaPin" preserve="all" />
+    <type fullname="Assets.GameUi.SpotArea.SpotAreaComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Start.StartComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Start.StartupRegionSelectionComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SubContent.SubContentButton" preserve="all" />
+    <type fullname="Assets.GameUi.SubContent.SubContentComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SubContent.SubContentHiveButton" preserve="all" />
+    <type fullname="Assets.GameUi.SubContent.SubContentSchoolButton" preserve="all" />
+    <type fullname="Assets.GameUi.SubContent.SubMapPin" preserve="all" />
+    <type fullname="Assets.GameUi.SwipeablePanel" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.LanguageUiComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.NotificationUiComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.LanguageButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.ScenarioBackGroundAlphaButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.ScenarioBackGroundAlphaButtonGroup" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.ScenarioVoiceDownloadButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.ScenarioVoiceDownloadButtonGroup" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SettingButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SettingButtonGroup" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SystemImageQualityButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SystemImageQualityButtonGroup" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SystemReceiveInviteButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SystemReceiveInviteButtonGroup" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SystemSkillCutButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.SystemSkillCutButtonGroup" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.TextSpeedButton" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.RadioButton.TextSpeedButtonGroup" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.ScenarioUiComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.SoundUiComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.SwitchButtonCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.SystemSettingSideButtonComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.SystemSettingWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.SystemSettingWindow.SystemUiComponent" preserve="all" />
+    <type fullname="Assets.GameUi.TalkWindow.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.TalkWindow.TalkCalling.TalkCallingComponent" preserve="all" />
+    <type fullname="Assets.GameUi.TalkWindow.TalkCell" preserve="all" />
+    <type fullname="Assets.GameUi.TalkWindow.TalkScreen.TalkScreenComponent" preserve="all" />
+    <type fullname="Assets.GameUi.TalkWindow.TalkWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Title.AgreementWindow.AgreementWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Title.BirthdayInputWindow.BirthdayInputWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Title.CacheClearWindow.CacheClearWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Title.Downloader.DownloaderComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Title.Menu.MenuComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Title.MenuWindow.MenuWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Title.TitleComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent" preserve="all" />
+    <type fullname="Assets.GameUi.ToggleButton" preserve="all" />
+    <type fullname="Assets.GameUi.TouchBlock.TouchBlockComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.BackdropIn" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.BackdropOut" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.CanvasGroupAlphaIn" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.CanvasGroupAlphaOut" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.CustomIn" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.CustomOut" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.DummyIn" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.DummyOut" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.MecanimsAlphaIn" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.MecanimsAlphaOut" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.ModalAnimationIn" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.ModalAnimationOut" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.ModalIn" preserve="all" />
+    <type fullname="Assets.GameUi.Transitions.ModalOut" preserve="all" />
+    <type fullname="Assets.GameUi.Trophy.TrophyComponent" preserve="all" />
+    <type fullname="Assets.GameUi.TryAcquireCameraOnAwake" preserve="all" />
+    <type fullname="Assets.GameUi.Tweety.CategoryNavigation.CategoryNavigation" preserve="all" />
+    <type fullname="Assets.GameUi.Tweety.TweetyCell" preserve="all" />
+    <type fullname="Assets.GameUi.Tweety.TweetyWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.UIImageGlowTween" preserve="all" />
+    <type fullname="Assets.GameUi.Unlock.UnlockComponent" preserve="all" />
+    <type fullname="Assets.GameUi.UserProfile.ProfileIconSettingWindow.ProfileIconSettingWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.UserProfile.SelectFavoriteCharacter.SelectionFavoriteCharacterWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.UserProfile.SelectionTrophy.TrophyRankChangeWindow.TrophyRankChangeWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.UserProfile.SelectionTrophyWindow.SelectionTrophyWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.UserProfile.SelectionTrophyWindow.TrophyCell" preserve="all" />
+    <type fullname="Assets.GameUi.UserProfile.UserProfileWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Utilities.PressIntervalButton" preserve="all" />
+    <type fullname="Assets.GameUi.Utilities.ResolutionConstraint" preserve="all" />
+    <type fullname="Assets.GameUi.Utilities.ScaleOnClick" preserve="all" />
+    <type fullname="Assets.GameUi.Utilities.ScaleOnHover" preserve="all" />
+    <type fullname="Assets.GameUi.Utilities.SoundEffectOnClick" preserve="all" />
+    <type fullname="Assets.GameUi.Utilities.SpriteSwapOnHover" preserve="all" />
+    <type fullname="Assets.GameUi.Utilities.TextColorOnHover" preserve="all" />
+    <type fullname="Assets.GameUi.VideoScreen.VideoScreenComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Vip.VipBonusCell" preserve="all" />
+    <type fullname="Assets.GameUi.Vip.VipComponent" preserve="all" />
+    <type fullname="Assets.GameUi.Vip.VipIcon" preserve="all" />
+    <type fullname="Assets.GameUi.VolunteerWindow.VolunteerBulkActivityWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.VolunteerWindow.VolunteerCell" preserve="all" />
+    <type fullname="Assets.GameUi.VolunteerWindow.VolunteerCharacterSelectionWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.VolunteerWindow.VolunteerWindowComponent" preserve="all" />
+    <type fullname="Assets.GameUi.WorldSelectWindow.WorldCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.WorldSelectWindow.WorldGroupCellComponent" preserve="all" />
+    <type fullname="Assets.GameUi.WorldSelectWindow.WorldSelectWindowComponent" preserve="all" />
+    <type fullname="CharacterStatusIcon" preserve="all" />
+    <type fullname="EncyclopediaCell" preserve="all" />
+    <type fullname="GameUi.Loading.SmallUiLoading" preserve="all" />
+    <type fullname="HoverOrLongPressComponent" preserve="all" />
+    <type fullname="MazePreparationComponent" preserve="all" />
+    <type fullname="ShaderPropertyBinderUI" preserve="all" />
+    <type fullname="SplineLineRenderer" preserve="all" />
+    <type fullname="Assets.GameUi.ModalWindow.Frame.ModalFrameComponent/ModalFrameButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Home.HomeComponent/AnniversaryMazeUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Home.HomeComponent/FlashSaleUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Home.HomeComponent/GuideMissionUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Home.HomeComponent/MinigameUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Home.HomeComponent/SevenDaysMissionUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.GlobalMenu.ContentPanelUi/ContentButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.GlobalMenu.FooterButton/Badge" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.GlobalMenu.SettingsPanelUi/SettingButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Guide.GuideComponent/NarrationLocator" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Guide.Highlight.HoleComponent/Arrow" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Header.Title.HeaderTitleComponent/GuideButtonContainer" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Header.Title.HeaderTitleComponent/TextBackgroundImage" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconFrames.Overlay.IconOverlayFrame/IconOverlayTextHolder" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/AffectionLevelIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/AttributeIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/BadgeLabelIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/BlipIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/ClassIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/ColorBadgeIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/CostumeIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/CountTextIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/EventIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/IllustChangeIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/KindIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/LeftBadgeIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/LowerRightText" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/MemoryKindIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/ModuleGearIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/OptionalParticipationTextPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/PenaltyIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/RarityIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/RelicCategoryIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/RightBadgeIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/RoleIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/StatusDownPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/StatusEffectIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/StatusIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/TasukiIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/TextWithClockIconPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/TopCenterTextPart" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Icon.IconParts/TopLeftText" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.IdleActivityLevelProgress.IdleActivityLevelProgressComponent/LevelUpStep" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Start.StartupRegionSelectionComponent/RegionOption" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent/CenterToast" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent/CenterToastFrame" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent/LongToastUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent/ShortToastUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent/TopToast" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent/TopToastFrame" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Toast.ToastComponent/TopToastUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.TouchBlock.TouchBlockComponent/ColorBlock" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maintenance.MaintenanceComponent/GlobalLayout" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.VolunteerWindow.VolunteerCell/StatusDecoration" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.VolunteerWindow.VolunteerCell/StatusDecoration/StatusDecorationAssets" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixBattlePreviewWindow.GrandprixBattlePreviewWindowComponent/PartyUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Spot.SpotAreaCell/IconScaleHolder" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Spot.SpotComponent/IconScaleHolder" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Friend.FriendComponent/CountUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Friend.FriendController/FriendTabTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.LeftSideVerticalCategoryNavigation.LeftSideVerticalCategoryNavigation`1/LeftSideVerticalCategoyButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Title.MenuWindow.MenuWindowComponent/AccountLinkagePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Title.MenuWindow.MenuWindowComponent/MenuButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Title.MenuWindow.MenuWindowComponent/MenuHead" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.SearchStatusWindow.MazeSearchStatusWindowComponent/Head" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.SearchStatusWindow.MazeSearchStatusWindowComponent/Relic" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SmartDevice.DeviceShortcut/DeviceShortcutButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.TalkWindow.CategoryNavigation.CategoryNavigation/TalkCategoryTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.TalkWindow.TalkScreen.TalkScreenComponent/TalkIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.TalkWindow.TalkWindowComponent/TalkScreenView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.TalkWindow.TalkWindowComponent/TalkScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeCell/LabelUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeComponent/RegularTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeComponent/TradeItemButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CommerceAndPaymentLawInfoWindow.CommerceAndPaymentLawInfoWindowComponent/CategoryButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CommerceAndPaymentLawInfoWindow.CommerceAndPaymentLawInfoWindowComponent/InformationPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExerciseComponent/EnemyInformationUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExerciseComponent/ExchangeItem" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExerciseComponent/RewardScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolTacticalExercise.SchoolTacticalExercisePerformanceComponent/PerformanceUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolLevel.ActuatorDetailPanel/StatusRow" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolLevel.CategoryNavigation.CategoryNavigation/SchoolLevelCategoryType" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolLevel.SchoolLevelComponent/AttributeActuator" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolLevel.SchoolLevelComponent/ClassActuator" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Service.EpisodeService/EpisodeTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ModalWindow.TitledRewardCell/RewardIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.TipsTextureWindow.TipsTextureWindowComponent/TipTexture" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MultiPartyContent.MultiParties/OrderChangePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarPreparation.ZartumTotalWarPreparationComponent/EnemyStatusPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.PartySlots/DragIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsTop.SchoolWarsCheckBox/SchoolWarsCheckBoxPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MultiPartyContent.JointTacticExercises.JointTacticTopWindow.JointTacticTopWindowComponent/TacticExerciseTopButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Ranking.RankingComponent/RankingGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Ranking.RankingComponent/RankingGroupsContainer" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.PresentBox.CategoryNavigation.CategoryNavigation/PresentBoxCategoryTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.PresentBox.PresentBoxComponent/PresentBoxScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ItemDetailWindow.ItemDetailWindowComponent/ItemDetailView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterSortFilter" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterSortFilter/CharacterFilterTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterSortFilter/CharacterSortFilterModel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterSortFilter/CharacterSortTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.SortFilterComponent`4/FilterButtonHandler" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SmartDevice.SmartDeviceComponent/SmartDeviceButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SmartDevice.SmartDeviceComponent/SmartDeviceButton/BallonText" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SmartDevice.SmartDeviceComponent/SmartDeviceButtonBadges" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailController/CharacterDetailTabTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/BaseStatusUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/BulkEnhanceUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/DiffStatusUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/EnhancementUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/LimitBreakUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/MaxRarityAndLevelToggleUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/MemoryDetailUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/NormalEnhanceUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/RequiredItemUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/RestrictedLevelToggleUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailInfo.CharacterDetailInfoComponent/StatusUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailModule.CharacterDetailModuleComponent/CustomAbilityUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailModule.CharacterDetailModuleComponent/CustomPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailModule.CharacterDetailModuleComponent/IconSlot" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailModule.CharacterDetailModuleComponent/StatusPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailProfile.CharacterDetailProfileComponent/ProfileUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailProfile.CharacterDetailProfileComponent/ScenarioButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailResurrectionSkill.CharacterDetailResurrectionSkillComponent/ResurrectionSkillDetailPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailSkill.CharacterDetailSkillComponent/MaxRarityAndLevelToggleUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailSkill.CharacterDetailSkillComponent/OsPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailSkill.CharacterDetailSkillComponent/SkillDetailPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterDetailSkill.CharacterDetailSkillComponent/SkillIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySortFilter" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySortFilter/MemoryFilterTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySortFilter/MemorySortFilterModel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemorySortFilter/MemorySortTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.SortFilterComponent`4/FilterInputHandler" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.UserProfile.ProfileIconSettingWindow.ProfileIconSettingWindowComponent/CatetoryPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.UserProfile.ProfileIconSettingWindow.ProfileIconSettingWindowComponent/IllustPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.UserProfile.ProfileIconSettingWindow.ProfileIconSettingWindowComponent/PreviewIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.Detail.GachaRateDetailHead/GachaRateDetailHeadRarity" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.Detail.GachaRateDetailHead/GachaRateDetailHeadRarity/GachaRateDetailHeadRarityRate" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.Detail.GachaRateScrollViewCard/GachaRateScrollViewCardRate" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.GachaRateWindowComponent/RateTabGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.RateWindow.GachaRateWindowComponent/RateTabGroup/RateTabButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleTopComponent/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterTypeTipsWindow.CharacterTypeTipsWindowComponent/CharacterTypeCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.LevelUpWindow.LevelUpWindowComponent/RewardIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.LevelUpWindow.LevelUpWindowComponent/StatusDetail" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleSelector.MgBattleSelectorComponent/PreparationButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleTop.MgBattleTopComponent/RecordPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestTop.QuestTopComponent/CircleBattleStatusBadge" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestTop.QuestTopComponent/QuestTopButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestTop.QuestTopComponent/ZartumStatusBadge" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ItemList.CategoryNavigation.ItemListTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ItemList.ItemListComponent/ItemListScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Encyclopedia.EncyclopediaDetail.EncyclopediaDetailComponent/ProfilePanelUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.MemoryPreviewPanel.MemoryPreviewPanelComponent/MemorySkillCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.MemoryPreviewPanel.MemoryPreviewPanelComponent/MemoryTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ItemList.ContainerWindow.ItemContainerWindowComponent/ItemView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Mission.SevenDaysMission.SevenDaysMissionComponent/MissionHeaderPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Mission.SevenDaysMission.SevenDaysMissionComponent/MissionHeaderPanel/PointPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Mission.SevenDaysMission.SevenDaysMissionComponent/MissionPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Ranking.RankCard.RankCardComponent/AdditionalInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Ranking.RankingDetails.RankingDetailsComponent/Reward" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Ranking.RankingDetails.RankingDetailsComponent/TopPlayerInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.TipsWindow.TipsWindowComponent/PositionTips" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixRewardPreviewWindow.GrandprixRewardPreviewCell/RewardIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ShopTopWindow.ShopTopWindowComponent/ShopPickupCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ShopTopWindow.ShopTopWindowComponent/ShopTopButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.CategoryNavigation/ShopCategoryTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopComponent/LimitedBadge" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopGeneral.ShopGeneralComponent/ShopGeneralView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopLimitedTime.ShopLimitedTimeComponent/ShopLimitedTimeView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopMissionPass.ShopMissionPassComponent/ShopLimitedTimeView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopMonthlyBoostLoginPass.ShopMonthlyBoostLoginPassComponent/ExchangeItem" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopMonthlyBoostLoginPass.ShopMonthlyBoostLoginPassComponent/MonthlyBoostLoginPassPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopSubscription.ShopSubscriptionComponent/ExchangeItem" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopSubscription.ShopSubscriptionComponent/SubscriptionPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountDeleteConfirmationWindow.AccountDeleteConfirmationWindowComponent/CheckBox" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Tweety.CategoryNavigation.CategoryNavigation/TweetyCategoryTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Tweety.TweetyCell/TweetyCellAffectionUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Tweety.TweetyCell/TweetyCellBalloon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Tweety.TweetyCell/TweetyCellLikeUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Tweety.TweetyCell/TweetyCellUserReplySelectedUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Tweety.TweetyCell/TweetyCellUserReplySelectionUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Tweety.TweetyWindowComponent/TweetyView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterPortal.CharacterPortalComponent/CharacterPortalTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatCellComponent/ChatCellUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatRoomCellComponent/ChatRoomCellArgs" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatWindowComponent/CategoryButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatWindowComponent/ChatPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatWindowComponent/HeaderPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatWindowComponent/InputPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatWindowComponent/UiPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatWindowComponent/UiScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.ChatUserSortFilter" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.ChatUserSortFilter/ChatFilterTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.ChatUserSortFilter/ChatSortTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolWars.PhraseWithLocalIconWindow.PhraseWithLocalIconWindowComponent/PhraseWithLocalIconSpriteMap" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ChatWindow.ChatReportWindow.ChatReportWindowComponent/ReportCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CategoryNavigation/CircleManagementCategoryTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/DissolutionPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/ExpulsionPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/InvitationPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/InvitationPanel/CategoryTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/InvitationPanel/EditUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/InvitationPanel/InvitingViewPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/InvitationPanel/NewInvitationViewPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/JoinRequestPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/LeavePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleManagement.CircleManagementComponent/TransferLeaderPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleIconSettingWindow.CircleIconSettingWindowComponent/PreviewIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterRoleTipsWindow.CharacterRoleTipsWindowComponent/CharacterRoleCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/AnimationView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/AnimationView/AnimationScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/AnimationView/AnimationTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/CharacterIllustView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/CharacterIllustView/CharacterIllustScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/CharacterIllustView/CharacterIllustTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/CharacterView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/CharacterView/CharacterScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/CharacterView/CharacterTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/DisplaySettingCategoryTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/IllustrationView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/IllustrationView/IllustrationScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/IllustrationView/IllustrationTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.DisplaySetting.DisplaySettingComponent/PreviewUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Event.NewStoryEvent.NewStoryQuest.NewStoryQuestComponent/ChapterButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Event.NewStoryEvent.NewStoryQuest.NewStoryQuestComponent/UnlockPointPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MemoryOrganization.MemoryOrganizationComponent/EnemyParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MemoryOrganization.MemoryOrganizationComponent/PlayerParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/IconSwitchButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.EnemySlots/IconSlot" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ClassEquipment.CategoryNavigation.ClassEquipmentTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ClassEquipment.ClassEquipmentWindowComponent/ClassEquipmentPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ClassEquipment.ClassEquipmentWindowComponent/ClassEquipmentPanel/ClassEquipmentPanelItem" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBetResultReward.GrandprixBetResultRewardComponent/CoinPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/AcquiredScoreInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/AfflictionInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/AfflictionsAndBuffsInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/AfflictionsAndBuffsInfo/AfflictionsAndBuffsInfoLocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/AllowedAttributeInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/ChallengeEventInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/DailyTryCountPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/EnemyParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/IconSwitchButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/MgBattleRankInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/NameInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/PlayerParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/RankingRecordInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/RewardInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/TrialCharacterInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.QuestPreparationComponent/TrialOptionalCharacterInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.SlotIcons/SlotIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/CharacterSelectionPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/EnemyParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/FixedLevelInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/LimitedLevelInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/PlayerParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/SpecifiedAttributeInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Organization.OrganizationComponent/UnusableCharacterInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleDifficultySettings.CircleBattleDifficultySettingsComponent/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.AfflictionSetting.SettingCellComponent/LevelButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ThreatLevelLockButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/CategoryTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/CircleBattleInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/CircleDetailPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/EditUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/EstablishmentUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/InvitationUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/PendingUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleComponent/RecommendationUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleInformationPanel/CircleTagPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleInformationPanel/EditUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.RouteSelectionWindow.RouteHeader/RouteTagViewModel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ShopFlashSaleWindow.EffectAsset" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ShopFlashSaleWindow.ShopFlashSaleWindowComponent/FlashRelayView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ShopFlashSaleWindow.ShopFlashSaleWindowComponent/FlashSaleView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.ShopFlashSaleWindow.ShopFlashSaleWindowComponent/Indexer" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Scenario.Animation.ScenarioAnimationComponent/AnchorReference" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Scenario.Animation.ScenarioAnimationComponent/ItemContainer" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Scenario.Fade.ScenarioFadeComponent/FadeImage" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixPrefabs.GrandprixMiddleBackgroundPanel/CategoryInfoMap" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixPrefabs.GrandprixMiddleBackgroundPanel/Center" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixPrefabs.GrandprixMiddleBackgroundPanel/Header" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixPartyEdit.GrandprixPartyEditComponent/PlayerParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HelpWindow.HelpCell/HelpGameGuideButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.LegalInfoWindow.LegalInfoWindowComponent/LegalInfoButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Idle.IdleActivityComponent/StatusPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Idle.IdleActivityComponent/StatusPanel/ActvityReward" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Idle.IdleActivityComponent/TimePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Idle.IdleActivityComponent/TimePanel/Tank" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeTopWindow.MazeTopWindowComponent/MazeTopButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageConfirmationWindow.AccountLinkageConfirmationWindowComponent/AccountInformationPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageConfirmationWindow.AccountLinkageConfirmationWindowComponent/LinkagePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountLinkageConfirmationWindow.AccountLinkageConfirmationWindowComponent/OverwriteLinkagePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterTopWindow.CharacterTopWindowComponent/CharacterTopButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleAssistList.CircleBattleAssistCell/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleAssistList.CircleBattleAssistCell/StatusLabel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleAssistList.CircleBattleAssistListComponent/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarTop.RoutePanel/EnemyStatusDownIconPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MultiPartyContent.ZartumTotalWar.ZartumTotalWarTop.ZartumTotalWarTopComponent/PhaseNumberPanel" preserve="nothing" serialized="true" />
+    <type fullname="ShaderPropertyBinderUI/ColorProp" preserve="nothing" serialized="true" />
+    <type fullname="ShaderPropertyBinderUI/FloatProp" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.WishlistWindow.SlotContainer.WishlistSlotContainerComponent/WishlistAttributeIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopProductPurchaseWindow.ShopProductPurchaseWindowComponent/CurrencyView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Shop.ShopProductPurchaseWindow.ShopProductPurchaseWindowComponent/PriceView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterSkinSettings.CharacterSkinSettingsComponent/CharacterInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterSkinSettings.CharacterSkinSettingsComponent/ElementDetails" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountManagementWindowComponent/AccountInfomationPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountManagementWindowComponent/AccountInfomationPanel/InformationPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountManagementWindowComponent/AccountLinkagePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.AccountManagementWindow.AccountManagementWindowComponent/CategoryButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.GachaAnimationBioComponent/NamePlate" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.GachaAnimationBioComponent/Profile" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.GachaAnimationBioComponent/ProfileRow" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.GachaAnimationBioComponent/SpinePoint" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.Animation.Bio.GachaAnimationBioComponent/StyleCardAcquirement" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.GearResultWindow.GearResultWindowComponent/GearAbilityCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleRankCardComponent/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Episode.EpisodeComponent/EpisodeScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Episode.EpisodeComponent/EpisodeStockCount" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Episode.EpisodeComponent/MainChapterPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Episode.EpisodeComponent/MainChapterPanel/ChapterSelectButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterEpisodeSortFilter" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterEpisodeSortFilter/CharacterEpisodeFilterModel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterEpisodeSortFilter/CharacterEpisodeFilterTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.CharacterEpisodeSortFilter/CharacterEpisodeSortTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemoryEpisodeSortFilter" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemoryEpisodeSortFilter/MemoryEpisodeFilterTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemoryEpisodeSortFilter/MemoryEpisodeFilterViewModel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SortFilter.MemoryEpisodeSortFilter/MemoryEpisodeSortTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkComponent/LevelLinkButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkComponent/LevelLinkHeader" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.LevelLink.LevelLinkComponent/LevelUpItem" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsTop.SchoolWarsTopComponent/PhaseNumberPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleDifficultySelectWindowComponent/EnemyDifficulty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.LimitBreakWindow.LimitBreakWindowComponent/RequiredAnyStyleBatchButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.LimitBreakWindow.LimitBreakWindowComponent/RequiredAnyStyleCardsUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.LimitBreakWindow.LimitBreakWindowComponent/RequiredStyleCardUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.LimitBreakWindow.LimitBreakWindowComponent/StatusUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.PurchaseBirthdayConfirm.PurchaseOverAgeLimitConfirmWindow.PurchaseOverAgeLimitConfirmWindowComponent/LimitInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.SkillEnhanceWindow.SkillEnhanceWindowComponent/SkillDetailUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixWindow.GrandprixBetDetailsWindow.GrandprixBetDetailsWindowComponent/BetDetailsView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleTagSelectionWindow.CircleTagSelectionCell/CircleTagButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOffResultReward.GrandprixFaceOffResultRewardComponent/PlayerPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOffResultReward.GrandprixFaceOffResultRewardComponent/ResultPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Affection.AffectionComponent/AffectionEnhancePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Affection.AffectionComponent/AffectionEnhancePanel/AffectionEnhanceOperationPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleFirstPhaseBattleButtonsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleSecondPhaseBattleButtonsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleInfo/CircleInfoFirstPhase" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleInfo/CircleInfoSecondPhase" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleInfo/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleInfo/StrategyBuff" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Mission.MissionViewComponent/RewardTreasureComponent" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Circle.CircleSelectionSupportCharacterWindow.CircleSelectionSupportCharacterWindowComponent/CharacterScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestPreparation.AutoPartyWindow.AutoPartyWindowComponent/AutoPartySettingButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.GearCustomWindow.GearCustomWindowComponent/GearAbilityCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.GearCustomWindow.GearCustomWindowComponent/IconSlot" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.PurchaseBirthdayConfirm.PurchaseBirthdaySaveWindow.PurchaseBirthdaySaveWindowComponent/LimitInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.UserProfile.UserProfileWindowComponent/EditTextUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestComponent/MainQuestCommonUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestComponent/MainQuestView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestComponent/MainQuestView/QuestHeader" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestComponent/PeriodUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestComponent/ScenarioView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MainQuest.MainQuestMapIcon/MainQuestMapIconTexture" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.PartyBuffDetailWindow.PartyBuffDetailWindowComponent/BuffCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.OsEnhanceWindow.OsEnhanceWindowComponent/OsDetailPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOff.GrandprixFaceOffComponent/PlayerPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOff.GrandprixFaceOffComponent/ResultFooterPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOff.GrandprixFaceOffComponent/RewardReceivingPeriodFooterPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixFaceOff.GrandprixFaceOffComponent/StandByFooterPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleRewardWindow.MgBattleRewardCell/RewardIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.QuestTop.MgBattleTopWindow.MgBattleTopWindowComponent/MgBattleTopButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.ModuleEnhanceWindow.ModuleEnhanceWindowComponent/ConsumeItemUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.ModuleEnhanceWindow.ModuleEnhanceWindowComponent/IconSlot" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.ModuleEnhanceWindow.ModuleEnhanceWindowComponent/ResultCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.GachaComponent/GachaLogo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.GachaComponent/GachaPickup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.GachaComponent/GachaStep" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Gacha.RollButton.GachaRollButton/BackgroundSprite" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.Event.MazeEventComponent/Decision" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.Event.MazeEventComponent/Outcome" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.Event.MazeEventComponent/SelectionElement" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.HelperSelection.MazeHelperSelectionComponent/AttributeSelection" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.HelperSelection.MazeHelperSelectionComponent/CharacterTypeSelection" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeComponent/MazeHeader" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftComponent/CraftGradeUpCell" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftComponent/CraftTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftComponent/CreateView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftComponent/EnhanceView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftComponent/RosieSprite" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftMaterialComponent/DragIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.MazeCraft.MazeCraftMaterialSlot/SlotPosition" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteCardComponent/BattleRouteCard" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteCardComponent/Route" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteMapCardComponent/FrameSprite" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteMapCardComponent/IconContainer" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteMapCardComponent/MapLine" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteMapCardComponent/MapLine/Line" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.RouteSelection.Card.RouteMapCardComponent/PointSprite" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.SearchResult.MazeSearchResultComponent/AfflictionInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.SearchResult.MazeSearchResultComponent/OreAmount" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.SearchResult.MazeSearchResultComponent/PlayDataInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.SearchResult.MazeSearchResultComponent/ProgressInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.Card.TuneUpStoreCardComponent/UpgradeButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.CategoryNavigation.CategoryNavigation/CategoryTypes" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.MazeTuneUpStoreComponent/DailyLimitInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.MazeTuneUpStoreComponent/ItemInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.MazeTuneUpStoreComponent/MagnificationSwitchButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.TuneUpStore.MazeTuneUpStoreComponent/View" preserve="nothing" serialized="true" />
+    <type fullname="CharacterStatusIcon/Gage" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBetResultOpponentAnimation.GrandprixBetResultOpponentAnimationComponent/BetResultOpponentAnimationCard" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBetResultOpponentAnimation.GrandprixBetResultOpponentAnimationPlayerCardComponent/DefaultBetInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Grandprix.GrandprixView.GrandprixBetResultOpponentAnimation.GrandprixBetResultOpponentAnimationPlayerCardComponent/RareBetInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.CharacterIllustViewerComponent/CharacterIllustViewerCategoryButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.CharacterIllustViewerComponent/StandingViewCategoryButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.CharacterIllustViewer.CharacterIllustViewerComponent/StandingViewCategoryScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Event.ChallengeEvent.ChallengeStage.ChallengeStageComponent/CharacterPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.Event.MazeEventReceiveResultWindow.MazeEventReceiveResultWindowComponent/RelicIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SubContent.SubContentComponent/Pin" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.UserProfile.SelectionTrophyWindow.SelectionTrophyWindowComponent/CategoryTab" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.UserProfile.SelectionTrophyWindow.SelectionTrophyWindowComponent/TrophyScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.StyleCardSelectionWindow.StyleCardSelectionWindowComponent/BatchSelectUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CharacterDetail.StyleCardSelectionWindow.StyleCardSelectionWindowComponent/SlotIcon" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleTop.MgBattleTopComponent/ExchangePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleTop.MgBattleTopComponent/OpponentButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleTop.MgBattleTopComponent/ScorePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MgBattle.MgBattleTop.MgBattleTopComponent/TradeItem" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.AnniversaryAfflictionSetting.AnniversaryAfflictionSettingComponent/ThreatLevelLockButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Ranking.RankingDetails.CircleBattleMemberRankingDetailsComponent/TopPlayerInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.News.NewsComponent/CategoryButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.News.NewsComponent/NewsScrollView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Event.NewStoryEvent.NewStoryEventComponent/NewStoryEventButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Event.NewStoryEvent.NewStoryEventComponent/SynopsisUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.News.NewsPopWindow.NewsPopWindowComponent/Indexer" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.MultiPartyContent.JointTacticExercises.JointTacticExercisePreparation.JointTacticExercisePreparationComponent/EnemyStatusPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Maze.AfflictionSetting.MazeAfflictionSettingComponent/ThreatLevelLockButton" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.VolunteerWindow.VolunteerCharacterSelectionWindowComponent/CharacterView" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SpotArea.Pin.AreaPin/IconScaleHolder" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleStrategyBuffsSettings.CircleBattleStrategyBuffsSettingsComponent/LocalizationTextsGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleStrategyBuffsSettings.CircleBattleStrategyBuffsSettingsComponent/StrategyBuffPurchaseInfo" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleStrategyBuffsSettings.CircleBattleStrategyBuffsSettingsComponent/StrategyBuffsFilterToggle" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.CircleBattle.CircleBattleStrategyBuffsSettings.CircleBattleStrategyBuffsSettingsComponent/StrategyBuffsPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.Exchange.ExchangeConfirmationWindow.ExchangeConfirmationWindowComponent/LabelUi" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsPreparation.SchoolWarsPreparationComponent/EnemyStatusPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsPreparation.SchoolWarsPreparationComponent/PlayerParty" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsPreparation.SchoolWarsPreparationComponent/SchoolWarsFooterPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.SchoolWars.SchoolWarsPreparation.SchoolWarsPreparationComponent/SchoolWarsHeaderPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.IdleActivity.IdleActivityBonusWindow.IdleActivityBonusListWindowComponent/BonusListPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.GameUi.HomeSettings.BgmSetting.BgmSettingComponent/BgmFilterToggle" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="JohrenSDK, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Johren.Unity.CreditsStoreButton" preserve="all" />
+    <type fullname="Johren.Unity.NavigationDrawer" preserve="all" />
+    <type fullname="Johren.Unity.PromotionMenuDrawer" preserve="all" />
+    <type fullname="Johren.Unity.Subtitle" preserve="all" />
+    <type fullname="Johren.Unity.ThumbnailButton" preserve="all" />
+    <type fullname="Johren.Unity.WideBanner" preserve="all" />
+    <type fullname="UnityEngine.UI.LetterSpacing" preserve="all" />
+  </assembly>
+  <assembly fullname="LoopScrollRect.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.UI.LoopHorizontalScrollRect" preserve="all" />
+    <type fullname="UnityEngine.UI.LoopVerticalScrollRect" preserve="all" />
+    <type fullname="UnityEngine.UI.LoopScrollRectBase/ScrollRectEvent" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Minigames, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent" preserve="all" />
+    <type fullname="Assets.Minigames.InfiniteStairs.StairsPanel" preserve="all" />
+    <type fullname="Assets.Minigames.MinigameRanking.MinigameRankCardComponent" preserve="all" />
+    <type fullname="Assets.Minigames.MinigameRanking.MinigameRankingComponent" preserve="all" />
+    <type fullname="Assets.Minigames.MinigameRankingTop.MinigamePlayerCardComponent" preserve="all" />
+    <type fullname="Assets.Minigames.MinigameRankingTop.MinigameRankingTopComponent" preserve="all" />
+    <type fullname="Assets.Minigames.RunGame.Block" preserve="all" />
+    <type fullname="Assets.Minigames.RunGame.Character" preserve="all" />
+    <type fullname="Assets.Minigames.RunGame.FeverTimeCoponent" preserve="all" />
+    <type fullname="Assets.Minigames.RunGame.JumpController" preserve="all" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent" preserve="all" />
+    <type fullname="Assets.Minigames.RunGame.RunGameHelpWindow.RunGameHelpWindowComponent" preserve="all" />
+    <type fullname="Assets.Minigames.RunGame.RungameObject" preserve="all" />
+    <type fullname="CounterAndGaugeController" preserve="all" />
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent/BackgroundPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent/BgmAudioClip" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent/GameOverPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent/ScorePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent/SeAudioClip" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent/StartPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.InfiniteStairs.InfiniteStairsComponent/VoiceAudioClip" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.Block/BlockSprite" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.FeverTimeCoponent/FeverTimeImage" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/BgmAudioClip" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/ComboPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/CountDownPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/FeverTimeImage" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/GameOverPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/GameOverPanel/StandImage" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/SatietyPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/SatietyPanel/StomachImage" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/ScorePanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/SeAudioClip" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/StartPanel" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RunGameComponent/VoiceAudioClip" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.RunGame.RungameObject/ObjectCanvasGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.MinigameRankingTop.MinigameRankingTopComponent/BgmAudioClip" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Minigames.MinigameRanking.MinigameRankingComponent/BgmAudioClip" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="spine-unity, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Spine.Unity.BoneFollower" preserve="all" />
+    <type fullname="Spine.Unity.SkeletonDataAsset" preserve="all" />
+    <type fullname="Spine.Unity.SkeletonGraphic" preserve="all" />
+    <type fullname="Spine.Unity.SkeletonMecanim" preserve="all" />
+    <type fullname="Spine.Unity.SkeletonUtility" preserve="all" />
+    <type fullname="Spine.Unity.SkeletonUtilityBone" preserve="all" />
+    <type fullname="Spine.Unity.SpineAtlasAsset" preserve="all" />
+    <type fullname="Spine.Unity.BlendModeMaterials" preserve="nothing" serialized="true" />
+    <type fullname="Spine.Unity.SkeletonMecanim/MecanimTranslator" preserve="nothing" serialized="true" />
+    <type fullname="Spine.Unity.SkeletonRenderer/SpriteMaskInteractionMaterials" preserve="nothing" serialized="true" />
+    <type fullname="Spine.Unity.MeshGenerator" preserve="nothing" serialized="true" />
+    <type fullname="Spine.Unity.MeshGenerator/Settings" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="TextMeshProRuby, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="TextMeshProRuby" preserve="all" />
+  </assembly>
+  <assembly fullname="UiComponentSystem, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.UiComponentSystem.Runtime.RootLifetimeScopeAccessor" preserve="all" />
+  </assembly>
+  <assembly fullname="UniRx, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UniRx.Triggers.ObservableDestroyTrigger" preserve="all" />
+  </assembly>
+  <assembly fullname="Unity.Addressables, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" preserve="all">
+    <type fullname="UnityEngine.AddressableAssets.Addressables" preserve="all" />
+  </assembly>
+  <assembly fullname="Unity.Cinemachine, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Unity.Cinemachine.CinemachineBasicMultiChannelPerlin" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineBrain" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineCamera" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineFollow" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineGroupFraming" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineHardLookAt" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineImpulseListener" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineImpulseSource" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineStoryboard" preserve="all" />
+    <type fullname="Unity.Cinemachine.CinemachineTargetGroup" preserve="all" />
+    <type fullname="Unity.Cinemachine.NoiseSettings" preserve="all" />
+    <type fullname="Unity.Cinemachine.CameraTarget" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.CinemachineBlendDefinition" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.CinemachineBrain/LensModeOverrideSettings" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.LensSettings" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.LensSettings/PhysicalSettings" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.PrioritySettings" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.TargetTracking.TrackerSettings" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.NoiseSettings/NoiseParams" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.NoiseSettings/TransformNoiseParams" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.CinemachineImpulseDefinition" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.CinemachineImpulseListener/ImpulseReaction" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Cinemachine.CinemachineImpulseManager/EnvelopeDefinition" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.InputSystem, Version=1.14.2.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.InputSystem.InputActionAsset" preserve="all" />
+    <type fullname="UnityEngine.InputSystem.InputActionReference" preserve="all" />
+    <type fullname="UnityEngine.InputSystem.UI.InputSystemUIInputModule" preserve="all" />
+    <type fullname="UnityEngine.InputSystem.InputAction" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.InputSystem.InputActionMap" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.InputSystem.InputBinding" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.InputSystem.InputControlScheme" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.InputSystem.InputControlScheme/DeviceRequirement" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.Localization, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Localization.Components.LocalizeStringEvent" preserve="all" />
+    <type fullname="UnityEngine.Localization.Locale" preserve="all" />
+    <type fullname="UnityEngine.Localization.Tables.SharedTableData" preserve="all" />
+    <type fullname="UnityEngine.Localization.Tables.StringTable" preserve="all" />
+    <type fullname="UnityEngine.Localization.Events.UnityEventString" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.LocalizedString" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.Tables.TableEntryReference" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.Tables.TableReference" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.LocaleIdentifier" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.Metadata.MetadataCollection" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.Tables.TableEntryData" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.Tables.DistributedUIDGenerator" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Localization.Tables.SharedTableData/SharedTableEntry" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.RenderPipelines.Core.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Rendering.Volume" preserve="all" />
+    <type fullname="UnityEngine.Rendering.VolumeProfile" preserve="all" />
+    <type fullname="UnityEngine.Rendering.BoolParameter" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Rendering.ClampedFloatParameter" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Rendering.ClampedIntParameter" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Rendering.ColorParameter" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Rendering.MinFloatParameter" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Rendering.TextureParameter" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.RenderPipelines.Universal.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Rendering.Universal.Bloom" preserve="all" />
+    <type fullname="UnityEngine.Rendering.Universal.UniversalAdditionalCameraData" preserve="all" />
+    <type fullname="UnityEngine.Rendering.Universal.DownscaleParameter" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Rendering.Universal.TemporalAA/Settings" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.ResourceManager, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" preserve="all">
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.BundledAssetProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.SceneProvider" preserve="all" />
+  </assembly>
+  <assembly fullname="Unity.Splines, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Splines.SplineContainer" preserve="all" />
+    <type fullname="UnityEngine.Splines.BezierKnot" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Splines.KnotLinkCollection" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Splines.Spline" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Splines.Spline/MetaData" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Splines.SplineDataDictionary`1" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="TMPro.TextMeshPro" preserve="all" />
+    <type fullname="TMPro.TextMeshProUGUI" preserve="all" />
+    <type fullname="TMPro.TMP_FontAsset" preserve="all" />
+    <type fullname="TMPro.TMP_InputField" preserve="all" />
+    <type fullname="TMPro.TMP_SpriteAsset" preserve="all" />
+    <type fullname="TMPro.FaceInfo_Legacy" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.FontAssetCreationSettings" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.KerningTable" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.LigatureSubstitutionRecord" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_Character" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_FontFeatureTable" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_FontWeightPair" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_SpriteCharacter" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_SpriteGlyph" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.VertexGradient" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/OnChangeEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/SelectionEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/SubmitEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/TextSelectionEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/TouchScreenKeyboardEvent" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEditor.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEditor.Audio.AudioMixerSnapshotController" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.AnimationModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.AnimationClip" preserve="all" />
+    <type fullname="UnityEngine.Animations.ScaleConstraint" preserve="all" />
+    <type fullname="UnityEngine.Animator" preserve="all" />
+    <type fullname="UnityEngine.RuntimeAnimatorController" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.AudioModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Audio.AudioMixer" preserve="all" />
+    <type fullname="UnityEngine.Audio.AudioMixerGroup" preserve="all" />
+    <type fullname="UnityEngine.AudioClip" preserve="all" />
+    <type fullname="UnityEngine.AudioListener" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Camera" preserve="all" />
+    <type fullname="UnityEngine.Cubemap" preserve="all" />
+    <type fullname="UnityEngine.GameObject" preserve="all" />
+    <type fullname="UnityEngine.LightingSettings" preserve="all" />
+    <type fullname="UnityEngine.LightmapSettings" preserve="all" />
+    <type fullname="UnityEngine.LightProbes" preserve="all" />
+    <type fullname="UnityEngine.LineRenderer" preserve="all" />
+    <type fullname="UnityEngine.Material" preserve="all" />
+    <type fullname="UnityEngine.Mesh" preserve="all" />
+    <type fullname="UnityEngine.MeshFilter" preserve="all" />
+    <type fullname="UnityEngine.MeshRenderer" preserve="all" />
+    <type fullname="UnityEngine.Object" preserve="all" />
+    <type fullname="UnityEngine.RectTransform" preserve="all" />
+    <type fullname="UnityEngine.Rendering.SortingGroup" preserve="all" />
+    <type fullname="UnityEngine.RenderSettings" preserve="all" />
+    <type fullname="UnityEngine.Shader" preserve="all" />
+    <type fullname="UnityEngine.Sprite" preserve="all" />
+    <type fullname="UnityEngine.SpriteRenderer" preserve="all" />
+    <type fullname="UnityEngine.TextAsset" preserve="all" />
+    <type fullname="UnityEngine.Texture2D" preserve="all" />
+    <type fullname="UnityEngine.Transform" preserve="all" />
+    <type fullname="UnityEngine.Events.ArgumentCache" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Events.PersistentCallGroup" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Events.PersistentListenerMode" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Events.UnityEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Events.UnityEvent`1" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.RectOffset" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Events.UnityEvent`2" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEngine.ParticleSystemModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.ParticleSystem" preserve="all" />
+    <type fullname="UnityEngine.ParticleSystemRenderer" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.Physics2DModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.BoxCollider2D" preserve="all" />
+    <type fullname="UnityEngine.CircleCollider2D" preserve="all" />
+    <type fullname="UnityEngine.Rigidbody2D" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.SpriteMaskModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.SpriteMask" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Font" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.UI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.EventSystems.EventSystem" preserve="all" />
+    <type fullname="UnityEngine.UI.AspectRatioFitter" preserve="all" />
+    <type fullname="UnityEngine.UI.Button" preserve="all" />
+    <type fullname="UnityEngine.UI.CanvasScaler" preserve="all" />
+    <type fullname="UnityEngine.UI.ContentSizeFitter" preserve="all" />
+    <type fullname="UnityEngine.UI.GraphicRaycaster" preserve="all" />
+    <type fullname="UnityEngine.UI.GridLayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.HorizontalLayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.Image" preserve="all" />
+    <type fullname="UnityEngine.UI.LayoutElement" preserve="all" />
+    <type fullname="UnityEngine.UI.Mask" preserve="all" />
+    <type fullname="UnityEngine.UI.Outline" preserve="all" />
+    <type fullname="UnityEngine.UI.RawImage" preserve="all" />
+    <type fullname="UnityEngine.UI.RectMask2D" preserve="all" />
+    <type fullname="UnityEngine.UI.Scrollbar" preserve="all" />
+    <type fullname="UnityEngine.UI.ScrollRect" preserve="all" />
+    <type fullname="UnityEngine.UI.Slider" preserve="all" />
+    <type fullname="UnityEngine.UI.Text" preserve="all" />
+    <type fullname="UnityEngine.UI.VerticalLayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.AnimationTriggers" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Button/ButtonClickedEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.ColorBlock" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.MaskableGraphic/CullStateChangedEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Navigation" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Scrollbar/ScrollEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.SpriteState" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.ScrollRect/ScrollRectEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.FontData" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Slider/SliderEvent" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEngine.UIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Canvas" preserve="all" />
+    <type fullname="UnityEngine.CanvasGroup" preserve="all" />
+    <type fullname="UnityEngine.CanvasRenderer" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.VideoModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Video.VideoPlayer" preserve="all" />
+  </assembly>
+  <assembly fullname="Utilities, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.Utilities.AlphaHoleRaycastFilter" preserve="all" />
+    <type fullname="Assets.Utilities.FillGauge" preserve="all" />
+    <type fullname="Assets.Utilities.InputImeVerifier" preserve="all" />
+    <type fullname="Assets.Utilities.Spine.BlinkAnimator" preserve="all" />
+    <type fullname="Assets.Utilities.Spine.EmotionAnimator" preserve="all" />
+    <type fullname="Assets.Utilities.Spine.LipSyncAnimator" preserve="all" />
+    <type fullname="Assets.Utilities.Spine.MecanimController" preserve="all" />
+    <type fullname="Assets.Utilities.Spine.SkeletonController" preserve="all" />
+    <type fullname="Assets.Utilities.TextMarquee" preserve="all" />
+    <type fullname="Assets.Utilities.Spine.BoneFollowerGroup" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Utilities.Spine.MecanimController/ActionData" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Utilities.Spine.MecanimController/VisualEffectData" preserve="nothing" serialized="true" />
+    <type fullname="Assets.Utilities.Spine.SkeletonUtilityBoneGroup" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="VContainer, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="VContainer.Unity.LifetimeScope" preserve="all" />
+    <type fullname="VContainer.Unity.ParentReference" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="VisualEffects, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="Assets.VisualEffectData.Projectile" preserve="all" />
+    <type fullname="Assets.VisualEffectData.ProjectileEmitter" preserve="all" />
+    <type fullname="Assets.VisualEffectData.VfxHandler" preserve="all" />
+    <type fullname="Assets.VisualEffectData.CameraNoiseParameters" preserve="nothing" serialized="true" />
+    <type fullname="Assets.VisualEffectData.DarkFlashParameters" preserve="nothing" serialized="true" />
+    <type fullname="Assets.VisualEffectData.LightFlashParameters" preserve="nothing" serialized="true" />
+    <type fullname="Assets.VisualEffectData.TimeStopParameters" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="WebGLInput, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="WebGLSupport.WebGLInput" preserve="all" />
+  </assembly>
+  <assembly fullname="AdjustSdk.Scripts">
+    <type fullname="AdjustSdk.AdjustEnvironment" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Api">
+    <type fullname="Assets.Api.Client.MissionCategories" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.Mathematics">
+    <type fullname="Unity.Mathematics.float3" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Mathematics.float4" preserve="nothing" serialized="true" />
+    <type fullname="Unity.Mathematics.quaternion" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEngine.TextCoreFontEngineModule">
+    <type fullname="UnityEngine.TextCore.FaceInfo" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.Glyph" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.GlyphMetrics" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.GlyphRect" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.LowLevel.GlyphAdjustmentRecord" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.LowLevel.GlyphPairAdjustmentRecord" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.LowLevel.GlyphValueRecord" preserve="nothing" serialized="true" />
+  </assembly>
+</linker>

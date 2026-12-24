@@ -1,0 +1,666 @@
+/**
+ * GGXView Static Viewer & Loginless Delta Import Adapter.
+ *
+ * When running locally (localhost / 127.0.0.1 with mode="auto"), acts as a transparent pass-through
+ * so local FastAPI (run_server.bat) keeps working with zero behavioral change.
+ *
+ * When deployed on Cloudflare Pages (mode="cloud" or non-localhost with mode="auto"):
+ *   - Resolves latest.json -> releases/<ver>/ui_index.json + reg_images.json + reg_spine.json at boot
+ *   - Lazy-loads reg_audio.json, reg_direct.json, reg_scenes.json, reg_talks.json on demand
+ *   - Intercepts /api/index, /api/spine, /api/audio-info, /api/scene/*, /api/talk/*, /engine/*
+ *   - Exposes imgUrl(), audioUrl(), directUrl(), engineUrl() for zero-overhead direct CDN URLs
+ *   - Replaces local /import modal behavior with client-side webkitdirectory + MD5 Web Worker diff
+ *     -> Cloudflare Turnstile -> Worker presigned PUT upload -> GitHub Actions dispatch & live polling.
+ */
+(function () {
+  "use strict";
+
+  const cfg = window.GGX_CONFIG || {};
+  const isCloud = true;
+
+  const ASSETS_BASE = String(cfg.assetsBaseUrl || "https://assets.ggxview.cc").replace(/\/+$/, "");
+  const API_BASE = String(cfg.apiBaseUrl || "https://api.ggxview.cc").replace(/\/+$/, "");
+  const TURNSTILE_SITE_KEY = String(cfg.turnstileSiteKey || "").trim();
+
+  const origFetch = window.fetch.bind(window);
+
+  const state = {
+    isCloud,
+    version: "",
+    latest: null,
+    bootPromise: null,
+    regImages: null,
+    regSpine: null,
+    regAudio: null,
+    regDirect: null,
+    regScenes: null,
+    regTalks: null,
+    _audioPromise: null,
+    _directPromise: null,
+    _scenesPromise: null,
+    _talksPromise: null,
+  };
+
+  function blobUrl(blobName) {
+    return `${ASSETS_BASE}/blobs/${encodeURIComponent(blobName)}`;
+  }
+
+  function releaseUrl(fileName) {
+    return `${ASSETS_BASE}/releases/${encodeURIComponent(state.version)}/${fileName}`;
+  }
+
+  async function fetchJsonRaw(url, opts) {
+    const res = await origFetch(url, opts);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return res.json();
+  }
+
+  async function ensureBoot() {
+    if (!isCloud) return null;
+    if (state.bootPromise) return state.bootPromise;
+    state.bootPromise = (async () => {
+      const latest = await fetchJsonRaw(`${ASSETS_BASE}/latest.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!latest || !latest.version) throw new Error("Invalid latest.json (missing version)");
+      state.latest = latest;
+      state.version = String(latest.version);
+
+      // Load ui_index + all asset registries in parallel (eliminates any sync URL lookup race)
+      const [uiIndex, regImages, regSpine, regAudio, regDirect] = await Promise.all([
+        fetchJsonRaw(releaseUrl("ui_index.json")),
+        fetchJsonRaw(releaseUrl("reg_images.json")),
+        fetchJsonRaw(releaseUrl("reg_spine.json")),
+        fetchJsonRaw(releaseUrl("reg_audio.json")),
+        fetchJsonRaw(releaseUrl("reg_direct.json")),
+      ]);
+      state.regImages = regImages || {};
+      state.regSpine = regSpine || {};
+      state.regAudio = regAudio || {};
+      state.regDirect = regDirect || {};
+      const heroBlob = state.regImages["TAB/10010"];
+      if (heroBlob) {
+        document.documentElement.style.setProperty("--ggx-hero-bg", `url("${blobUrl(heroBlob)}")`);
+      }
+      return uiIndex;
+    })();
+    return state.bootPromise;
+  }
+
+  async function ensureAudioRegistry() {
+    if (!isCloud) return null;
+    if (state.regAudio) return state.regAudio;
+    if (!state._audioPromise) {
+      state._audioPromise = ensureBoot()
+        .then(() => fetchJsonRaw(releaseUrl("reg_audio.json")))
+        .then((d) => {
+          state.regAudio = d || {};
+          return state.regAudio;
+        });
+    }
+    return state._audioPromise;
+  }
+
+  async function ensureDirectRegistry() {
+    if (!isCloud) return null;
+    if (state.regDirect) return state.regDirect;
+    if (!state._directPromise) {
+      state._directPromise = ensureBoot()
+        .then(() => fetchJsonRaw(releaseUrl("reg_direct.json")))
+        .then((d) => {
+          state.regDirect = d || {};
+          return state.regDirect;
+        });
+    }
+    return state._directPromise;
+  }
+
+  async function ensureScenesRegistry() {
+    if (!isCloud) return null;
+    if (state.regScenes) return state.regScenes;
+    if (!state._scenesPromise) {
+      state._scenesPromise = ensureBoot()
+        .then(() => fetchJsonRaw(releaseUrl("reg_scenes.json")))
+        .then((d) => {
+          state.regScenes = d || {};
+          return state.regScenes;
+        });
+    }
+    return state._scenesPromise;
+  }
+
+  async function ensureTalksRegistry() {
+    if (!isCloud) return null;
+    if (state.regTalks) return state.regTalks;
+    if (!state._talksPromise) {
+      state._talksPromise = ensureBoot()
+        .then(() => fetchJsonRaw(releaseUrl("reg_talks.json")))
+        .then((d) => {
+          state.regTalks = d || {};
+          return state.regTalks;
+        });
+    }
+    return state._talksPromise;
+  }
+
+  /**
+   * Exact JS port of server/indexer.py:resolve_persistent_audio(key)
+   */
+  function resolvePersistentAudio(key) {
+    const map = state.regAudio;
+    if (!map || !key) return null;
+    const k = String(key);
+    const cands = [k];
+    if (k.startsWith("c") && k.includes("/")) {
+      cands.push(`ASCM/${k.slice(1)}`);
+      if (!k.endsWith(".ogg") && !k.endsWith(".wav")) {
+        cands.push(`ASCM/${k.slice(1)}.ogg`);
+      }
+    }
+    cands.push(
+      `ASA/${k}`,
+      `ASASE/${k}`,
+      `SE/${k}`,
+      `ASS/${k}`,
+      `ASCM/${k}`,
+      `Local/SoundEffects/${k}`
+    );
+    if (!k.endsWith(".ogg") && !k.endsWith(".wav")) {
+      cands.push(
+        `${k}.ogg`,
+        `ASA/${k}.ogg`,
+        `ASCM/${k}.ogg`,
+        `Local/SoundEffects/${k}.ogg`,
+        `ASS/${k}.ogg`
+      );
+    }
+    for (const cand of cands) {
+      const entry = map[cand];
+      if (!entry) continue;
+      if (Array.isArray(entry)) {
+        return { key: cand, blob: entry[0], durationSec: Number(entry[1] || 0) };
+      }
+      if (typeof entry === "string") {
+        return { key: cand, blob: entry, durationSec: 0 };
+      }
+    }
+    return null;
+  }
+
+  function imgUrl(key) {
+    if (!key) return "";
+    if (!isCloud) return `/api/image?key=${encodeURIComponent(key)}`;
+    const blob = state.regImages && state.regImages[key];
+    return blob ? blobUrl(blob) : "";
+  }
+
+  function audioUrl(key) {
+    if (!key) return "";
+    if (!isCloud) return `/api/audio?key=${encodeURIComponent(key)}`;
+    const hit = resolvePersistentAudio(key);
+    return hit && hit.blob ? blobUrl(hit.blob) : "";
+  }
+
+  function directUrl(rel) {
+    if (!rel) return "";
+    if (!isCloud) return `/api/direct?rel=${encodeURIComponent(rel)}`;
+    const norm = String(rel).replace(/\\/g, "/").replace(/^\/+/, "");
+    const blob = state.regDirect && state.regDirect[norm];
+    return blob ? blobUrl(blob) : "";
+  }
+
+  function engineUrl(path) {
+    if (!path) return "";
+    const p = String(path).startsWith("/") ? String(path) : `/${path}`;
+    if (!isCloud) return p;
+    if (p.startsWith("/engine/")) return `${ASSETS_BASE}${p}`;
+    return p;
+  }
+
+  function resolveSpineManifest(key) {
+    const entry = state.regSpine && state.regSpine[key];
+    if (!entry) return null;
+    const texMap = {};
+    for (const [pageName, bname] of Object.entries(entry.t || {})) {
+      texMap[pageName] = blobUrl(bname);
+    }
+    return {
+      key,
+      slug: key.replace(/[^A-Za-z0-9_-]+/g, "_"),
+      skeletonUrl: blobUrl(entry.s),
+      atlasUrl: blobUrl(entry.a),
+      isBinary: Boolean(entry.b),
+      premultipliedAlpha: Boolean(entry.p),
+      textureMap: texMap,
+      textureUrls: Object.values(texMap),
+      spineVersion: "4.2",
+    };
+  }
+
+  function makeJsonResponse(obj, status = 200) {
+    return new Response(JSON.stringify(obj), {
+      status,
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+    });
+  }
+
+  // Intercept /api/* and /engine/* fetch() calls in Cloud mode
+  if (isCloud) {
+    window.fetch = async function (input, init) {
+      const rawUrl = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      let u;
+      try {
+        u = new URL(rawUrl, window.location.origin);
+      } catch (_) {
+        return origFetch(input, init);
+      }
+
+      if (u.origin === window.location.origin) {
+        const p = u.pathname;
+
+        if (p === "/api/index") {
+          const uiIndex = await ensureBoot();
+          return makeJsonResponse(uiIndex, 200);
+        }
+
+        if (p === "/api/spine") {
+          await ensureBoot();
+          const key = u.searchParams.get("key") || "";
+          const man = resolveSpineManifest(key);
+          if (!man) return makeJsonResponse({ detail: `Spine not found: ${key}` }, 404);
+          return makeJsonResponse(man, 200);
+        }
+
+        if (p === "/api/audio-info") {
+          await ensureAudioRegistry();
+          const key = u.searchParams.get("key") || "";
+          const hit = resolvePersistentAudio(key);
+          if (!hit) return makeJsonResponse({ detail: `Audio not found: ${key}` }, 404);
+          return makeJsonResponse({ key: hit.key, durationSec: hit.durationSec }, 200);
+        }
+
+        if (p === "/api/audio") {
+          await ensureAudioRegistry();
+          const key = u.searchParams.get("key") || "";
+          const hit = resolvePersistentAudio(key);
+          if (!hit) return makeJsonResponse({ detail: `Audio not found: ${key}` }, 404);
+          return origFetch(blobUrl(hit.blob), init);
+        }
+
+        if (p === "/api/image") {
+          await ensureBoot();
+          const key = u.searchParams.get("key") || "";
+          const blob = state.regImages && state.regImages[key];
+          if (!blob) return makeJsonResponse({ detail: `Image not found: ${key}` }, 404);
+          return origFetch(blobUrl(blob), init);
+        }
+
+        if (p === "/api/direct") {
+          await ensureDirectRegistry();
+          const rel = (u.searchParams.get("rel") || "").replace(/\\/g, "/").replace(/^\/+/, "");
+          const blob = state.regDirect && state.regDirect[rel];
+          if (!blob) return makeJsonResponse({ detail: `Direct file not found: ${rel}` }, 404);
+          return origFetch(blobUrl(blob), init);
+        }
+
+        if (p.startsWith("/api/scene/")) {
+          const sid = decodeURIComponent(p.slice("/api/scene/".length));
+          const map = await ensureScenesRegistry();
+          const blob = map && map[sid];
+          if (!blob) return makeJsonResponse({ detail: `Scene not found: ${sid}` }, 404);
+          return origFetch(blobUrl(blob), init);
+        }
+
+        if (p.startsWith("/api/talk/")) {
+          const tid = decodeURIComponent(p.slice("/api/talk/".length));
+          const map = await ensureTalksRegistry();
+          const blob = map && map[tid];
+          if (!blob) return makeJsonResponse({ detail: `Talk not found: ${tid}` }, 404);
+          return origFetch(blobUrl(blob), init);
+        }
+
+        if (p.startsWith("/engine/")) {
+          return origFetch(`${ASSETS_BASE}${p}`, init);
+        }
+
+        // Local import polling calls become harmless stubs in cloud mode (cloud import uses its own UI below)
+        if (p === "/api/import/status") {
+          return makeJsonResponse({ running: false, phase: "", progress: 0, cloudMode: true }, 200);
+        }
+        if (p === "/api/import/config") {
+          return makeJsonResponse({ cloudMode: true, lastRelease: state.version }, 200);
+        }
+      }
+
+      return origFetch(input, init);
+    };
+
+    // Rewrite static /engine/* img tags in web/index.html as soon as DOM is ready
+    const rewriteStaticEngineAssets = () => {
+      document.querySelectorAll('img[src^="/engine/"]').forEach((img) => {
+        const src = img.getAttribute("src");
+        if (src && src.startsWith("/engine/")) {
+          img.crossOrigin = "anonymous";
+          img.setAttribute("src", `${ASSETS_BASE}${src}`);
+        }
+      });
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", rewriteStaticEngineAssets, { once: true });
+    } else {
+      rewriteStaticEngineAssets();
+    }
+  }
+
+  // ==================== CLOUD LOGINLESS /import UI CONTROLLER ====================
+
+  const ALLOWED_UNITY_RE = /^[A-Za-z0-9._-]{1,128}\/[0-9a-fA-F]{32}\/__data$/;
+  const ALLOWED_CATALOG_RE = /^com\.unity\.addressables\/[A-Za-z0-9._/-]{1,200}\.bin$/;
+  const ALLOWED_HTTP_RE = /^com\.Tivadar\.Best\.HTTP\.v3\/LocalCache\/Content\/[0-9a-fA-F]{32}\/content\.cache$/;
+  const ALLOWED_DIRECT_RE = /^DirectCache\/[A-Za-z0-9._/-]{1,240}\.(mp4|webm|dds|png|jpg|jpeg|webp|ogg|wav|json|txt)$/i;
+
+  function normalizeSubPath(webkitRelativePath) {
+    const parts = String(webkitRelativePath || "").replace(/\\/g, "/").split("/");
+    return parts.length > 1 ? parts.slice(1).join("/") : parts.join("/");
+  }
+
+  function createHashPool(size = 2) {
+    const workers = [];
+    let seq = 0;
+    const pending = new Map();
+    for (let i = 0; i < size; i++) {
+      const w = new Worker("./hash_worker.js");
+      w.onmessage = (ev) => {
+        const { id, ok, md5, error } = ev.data || {};
+        const p = pending.get(id);
+        if (!p) return;
+        pending.delete(id);
+        if (ok) p.resolve(md5);
+        else p.reject(new Error(error || "Hash failed"));
+      };
+      workers.push(w);
+    }
+    return {
+      hash(file) {
+        const id = ++seq;
+        const w = workers[id % workers.length];
+        return new Promise((resolve, reject) => {
+          pending.set(id, { resolve, reject });
+          w.postMessage({ id, file });
+        });
+      },
+      terminate() {
+        workers.forEach((w) => w.terminate());
+      },
+    };
+  }
+
+  function initCloudImportModal() {
+    if (!isCloud) return;
+    const modalBody = document.querySelector("#import-modal .import-modal-body");
+    if (!modalBody || modalBody.dataset.cloudWired === "1") return;
+    modalBody.dataset.cloudWired = "1";
+
+    modalBody.innerHTML = `
+      <div class="import-example-paths">
+        <div class="import-path-title">Cloud Delta Import (No Login Required)</div>
+        <div style="font-size:12px;opacity:.85;margin-bottom:6px">
+          Select your local game folders below. Your browser computes MD5 hashes locally and uploads <strong>only new/changed delta files</strong>.
+        </div>
+        <code>%USERPROFILE%\\AppData\\LocalLow\\Unity\\KMS_マブラヴ・ガールズガーデン</code>
+        <code>%USERPROFILE%\\AppData\\LocalLow\\KMS\\マブラヴ・ガールズガーデン</code>
+      </div>
+
+      <div class="import-field-card">
+        <div class="import-field-head">
+          <label class="import-field-label">1. Unity Data Folder (optional if only updating MasterData)</label>
+          <span class="import-val-pill" id="cloud-unity-pill">Not selected</span>
+        </div>
+        <input type="file" id="cloud-inp-unity" webkitdirectory multiple class="field" />
+      </div>
+
+      <div class="import-field-card">
+        <div class="import-field-head">
+          <label class="import-field-label">2. Local Data Folder (Addressables, Best.HTTP.v3, DirectCache)</label>
+          <span class="import-val-pill" id="cloud-local-pill">Not selected</span>
+        </div>
+        <input type="file" id="cloud-inp-local" webkitdirectory multiple class="field" />
+      </div>
+
+      <div id="cloud-turnstile-wrap" style="margin:10px 0;"></div>
+
+      <div class="import-actions-row" style="display:flex;gap:10px;align-items:center;margin-top:10px;">
+        <button type="button" id="cloud-btn-scan" class="btn primary">Scan &amp; Upload Delta</button>
+        <span id="cloud-import-msg" style="font-size:13px;"></span>
+      </div>
+
+      <div id="cloud-progress-wrap" style="margin-top:12px;display:none;">
+        <div style="height:8px;background:rgba(128,128,128,.2);border-radius:6px;overflow:hidden;">
+          <div id="cloud-progress-bar" style="height:100%;width:0%;background:#0092f8;transition:width .2s;"></div>
+        </div>
+        <div id="cloud-progress-text" style="font-size:12px;margin-top:6px;opacity:.85;"></div>
+      </div>
+    `;
+
+    const inpUnity = document.getElementById("cloud-inp-unity");
+    const inpLocal = document.getElementById("cloud-inp-local");
+    const pillUnity = document.getElementById("cloud-unity-pill");
+    const pillLocal = document.getElementById("cloud-local-pill");
+    const btnScan = document.getElementById("cloud-btn-scan");
+    const msgEl = document.getElementById("cloud-import-msg");
+    const progWrap = document.getElementById("cloud-progress-wrap");
+    const progBar = document.getElementById("cloud-progress-bar");
+    const progText = document.getElementById("cloud-progress-text");
+
+    let turnstileToken = "";
+    let turnstileWidgetId = null;
+    if (TURNSTILE_SITE_KEY) {
+      const wrap = document.getElementById("cloud-turnstile-wrap");
+      const renderWidget = () => {
+        if (window.turnstile && wrap && !wrap.dataset.rendered) {
+          wrap.dataset.rendered = "1";
+          turnstileWidgetId = window.turnstile.render(wrap, {
+            sitekey: TURNSTILE_SITE_KEY,
+            callback: (tok) => {
+              turnstileToken = tok;
+            },
+            "expired-callback": () => {
+              turnstileToken = "";
+            },
+          });
+        }
+      };
+      if (window.turnstile) {
+        renderWidget();
+      } else {
+        const s = document.createElement("script");
+        s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        s.async = true;
+        s.onload = renderWidget;
+        document.head.appendChild(s);
+      }
+    }
+
+    function setProgress(pct, text) {
+      progWrap.style.display = "block";
+      progBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      progText.textContent = text;
+    }
+
+    inpUnity.addEventListener("change", () => {
+      const valid = [...inpUnity.files].filter((f) => ALLOWED_UNITY_RE.test(normalizeSubPath(f.webkitRelativePath)));
+      pillUnity.textContent = `${valid.length} bundles detected`;
+    });
+
+    inpLocal.addEventListener("change", () => {
+      const valid = [...inpLocal.files].filter((f) => {
+        const rel = normalizeSubPath(f.webkitRelativePath);
+        return ALLOWED_CATALOG_RE.test(rel) || ALLOWED_HTTP_RE.test(rel) || ALLOWED_DIRECT_RE.test(rel);
+      });
+      pillLocal.textContent = `${valid.length} valid cache/catalog files`;
+    });
+
+    btnScan.addEventListener("click", async () => {
+      btnScan.disabled = true;
+      msgEl.textContent = "";
+      const pool = createHashPool(Math.min(4, navigator.hardwareConcurrency || 2));
+      try {
+        const candidates = [];
+        for (const f of inpUnity.files || []) {
+          const sub = normalizeSubPath(f.webkitRelativePath);
+          if (ALLOWED_UNITY_RE.test(sub)) {
+            candidates.push({ relPath: `unity_data/${sub}`, file: f });
+          }
+        }
+        for (const f of inpLocal.files || []) {
+          const sub = normalizeSubPath(f.webkitRelativePath);
+          if (ALLOWED_CATALOG_RE.test(sub) || ALLOWED_HTTP_RE.test(sub) || ALLOWED_DIRECT_RE.test(sub)) {
+            candidates.push({ relPath: `local_data/${sub}`, file: f });
+          }
+        }
+        if (candidates.length === 0) {
+          throw new Error("No valid Unity bundles, catalogs, MasterData, or DirectCache files selected.");
+        }
+
+        setProgress(5, "Fetching remote baseline state...");
+        const remoteState = await fetchJsonRaw(`${API_BASE}/api/import/state`, { cache: "no-store" });
+        const knownHashes = remoteState?.knownHashes || {};
+
+        // Hash candidates locally in Web Workers and keep only novel/changed delta files
+        const deltaFiles = [];
+        for (let i = 0; i < candidates.length; i++) {
+          const c = candidates[i];
+          if (i % 10 === 0 || i === candidates.length - 1) {
+            setProgress(5 + Math.round((i / candidates.length) * 35), `Hashing locally (${i + 1}/${candidates.length})...`);
+          }
+          const md5 = await pool.hash(c.file);
+          if (knownHashes[c.relPath] !== md5) {
+            deltaFiles.push({
+              relPath: c.relPath,
+              file: c.file,
+              size: c.file.size,
+              lastModified: c.file.lastModified || Date.now(),
+              md5,
+            });
+          }
+        }
+
+        if (deltaFiles.length === 0) {
+          setProgress(100, "Archive is already up to date — zero new delta files found!");
+          msgEl.textContent = "Up to date.";
+          return;
+        }
+
+        if (TURNSTILE_SITE_KEY && !turnstileToken) {
+          throw new Error("Please complete the Turnstile verification challenge first.");
+        }
+
+        setProgress(42, `Requesting upload URLs for ${deltaFiles.length} delta files...`);
+        const prepRes = await origFetch(`${API_BASE}/api/import/prepare`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            turnstileToken,
+            files: deltaFiles.map((d) => ({
+              relPath: d.relPath,
+              size: d.size,
+              lastModified: d.lastModified,
+            })),
+          }),
+        });
+        const prep = await prepRes.json();
+        if (!prepRes.ok) throw new Error(prep?.error || `Prepare failed (${prepRes.status})`);
+
+        const byRel = new Map(deltaFiles.map((d) => [d.relPath, d]));
+        let uploadedCount = 0;
+        const uploadQueue = [...prep.uploads];
+        const runWorker = async () => {
+          while (uploadQueue.length > 0) {
+            const u = uploadQueue.shift();
+            const item = byRel.get(u.relPath);
+            const putRes = await origFetch(u.putUrl, {
+              method: "PUT",
+              body: item.file,
+            });
+            if (!putRes.ok) throw new Error(`S3 upload failed for ${u.relPath} (${putRes.status})`);
+            uploadedCount += 1;
+            setProgress(
+              45 + Math.round((uploadedCount / prep.uploads.length) * 35),
+              `Uploading delta (${uploadedCount}/${prep.uploads.length}): ${u.relPath}`
+            );
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(4, uploadQueue.length) }, runWorker));
+
+        setProgress(82, "Dispatching cloud extraction job...");
+        const commitRes = await origFetch(`${API_BASE}/api/import/commit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jobId: prep.jobId,
+            files: deltaFiles.map((d) => ({
+              relPath: d.relPath,
+              size: d.size,
+              lastModified: d.lastModified,
+              md5: d.md5,
+            })),
+          }),
+        });
+        const committed = await commitRes.json();
+        if (!commitRes.ok) throw new Error(committed?.error || `Commit failed (${commitRes.status})`);
+
+        // Poll job status until completed or error
+        for (let tick = 0; tick < 360; tick++) {
+          await new Promise((r) => setTimeout(r, 5000));
+          const stRes = await origFetch(`${API_BASE}/api/import/status/${encodeURIComponent(prep.jobId)}`, {
+            cache: "no-store",
+          });
+          if (!stRes.ok) continue;
+          const st = await stRes.json();
+          if (st.status === "completed") {
+            setProgress(100, `Published release ${st.releaseVersion || ""}! Reloading...`);
+            msgEl.textContent = "Import complete!";
+            setTimeout(() => window.location.reload(), 1800);
+            return;
+          }
+          if (st.status === "error") {
+            throw new Error(st.error || "Cloud extraction failed.");
+          }
+          setProgress(88, `Cloud runner: ${st.phase || st.status || "processing"}...`);
+        }
+        throw new Error("Timed out waiting for cloud runner. Check GitHub Actions tab for status.");
+      } catch (err) {
+        msgEl.textContent = `Error: ${err?.message || err}`;
+        msgEl.style.color = "#d6336c";
+      } finally {
+        pool.terminate();
+        btnScan.disabled = false;
+        turnstileToken = "";
+        if (window.turnstile && turnstileWidgetId !== null) {
+          try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+        }
+      }
+    });
+  }
+
+  if (isCloud) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initCloudImportModal, { once: true });
+    } else {
+      initCloudImportModal();
+    }
+  }
+
+  window.GGXCloud = {
+    isCloud,
+    assetsBaseUrl: ASSETS_BASE,
+    apiBaseUrl: API_BASE,
+    ensureBoot,
+    ensureAudioRegistry,
+    ensureDirectRegistry,
+    resolvePersistentAudio,
+    imgUrl,
+    audioUrl,
+    directUrl,
+    engineUrl,
+    initCloudImportModal,
+  };
+})();

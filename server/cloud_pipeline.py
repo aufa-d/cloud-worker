@@ -1,0 +1,562 @@
+"""
+Headless Cloud Delta Extraction & Release Publishing Pipeline for GitHub Actions (windows-latest).
+Downloads a staged delta job from ggx-private/staging/<job_id>/, runs strict binary & monotonic
+validation, extracts novel assets into content-addressed blobs/<md5>.<ext>, builds a compact static
+release under releases/<ver>/, flips latest.json atomically, and updates ggx-private/state/.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import struct
+import sys
+import tempfile
+import traceback
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set, Tuple
+
+SERVER_DIR = Path(__file__).resolve().parent
+ROOT_DIR = SERVER_DIR.parent
+if str(SERVER_DIR) not in sys.path:
+    sys.path.insert(0, str(SERVER_DIR))
+
+from catalog_parser import load_all_catalogs
+from cloud_state import CloudState, load_cloud_state, save_cloud_state, update_gc_and_sweep
+from extractor import (
+    extract_audio_bundle_batch,
+    extract_image_bundle_batch,
+    extract_spine_persistent,
+    import_direct_file_persistent,
+    md5_bytes,
+    md5_file,
+)
+SPINE_PREFIXES = {"SCS", "SBCV", "SBC", "SBSX", "SCBS", "SBM", "SBES", "SSD", "SAS"}
+AUDIO_PREFIXES = {"ASA", "ASBM", "ASCS", "ASCB", "ASCM", "ASTM", "ASS", "ASASE", "SE"}
+IMAGE_PREFIXES = {
+    "TCBX", "TSTX", "TSTTX", "TMCB", "TMCT", "TMGIB", "TMB", "TAB", "BFA", "TFB", "TQTB",
+    "ICV", "ICS", "TTE", "TTL", "TCNP", "TIBI", "TEII", "TI", "TCC", "TAIT", "TMET",
+    "TRI", "IRS", "TPIF", "TTT", "TZRT",
+    "TII", "TMI", "TZBI", "TCI", "TTF", "TAI", "TSI", "TSDI", "TTEI", "TCIF",
+    "TSL", "TSBI", "TTS", "TBRE", "TBRL",
+}
+_ADDR_CATALOG_MAGIC = 0x0DE38942
+_ADDR_CATALOG_VERSION = 2
+from indexer import GGXIndex, _natural_sort_key
+from masterdata_parser import parse_master_and_scenes
+from release_builder import build_compact_release
+from s3_client import S3Storage
+
+UNITY_BUNDLE_MAGICS = (b"UnityFS\x00", b"UnityWeb\x00", b"UnityRaw\x00")
+DIRECT_MAGIC_CHECKS: Dict[str, Tuple[bytes, ...]] = {
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".webp": (b"RIFF",),
+    ".dds": (b"DDS ",),
+    ".ogg": (b"OggS",),
+    ".wav": (b"RIFF",),
+    ".webm": (b"\x1a\x45\xdf\xa3",),
+}
+CORE_CATALOG_PREFIXES = ("SCS/", "ICV/", "TAB/")
+MAX_CATALOG_KEY_DROP_RATIO = 0.05  # allow up to 5% drop for legitimate retired events
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _write_job_status(s3: S3Storage, job_id: str, payload: Dict[str, Any]) -> None:
+    payload = {**payload, "jobId": job_id, "updatedAt": _now_iso()}
+    s3.put_json(s3.private_bucket, f"jobs/{job_id}.json", payload, cache_control="no-cache")
+
+
+def _compare_versions(new_ver: str, old_ver: str) -> int:
+    """Compare version strings using natural numeric sorting (-1 if new < old, 0 if equal, 1 if new > old)."""
+    if not old_ver:
+        return 1
+    if not new_ver:
+        return -1
+    if new_ver == old_ver:
+        return 0
+    a = _natural_sort_key(new_ver)
+    b = _natural_sort_key(old_ver)
+    return 1 if a > b else (-1 if a < b else 0)
+
+
+def _validate_direct_file_magic(path: Path) -> bool:
+    ext = path.suffix.lower()
+    if ext in (".json", ".txt"):
+        return path.stat().st_size > 0
+    if ext == ".mp4":
+        head = path.read_bytes()[:16]
+        return len(head) >= 12 and head[4:8] == b"ftyp"
+    magics = DIRECT_MAGIC_CHECKS.get(ext)
+    if not magics:
+        return False
+    head = path.read_bytes()[:16]
+    return any(head.startswith(m) for m in magics)
+
+
+def _validate_catalog_header(path: Path) -> bool:
+    if not path.is_file() or path.stat().st_size < 36:
+        return False
+    head = path.read_bytes()[:8]
+    if len(head) < 8:
+        return False
+    magic, version = struct.unpack("<II", head)
+    return magic == _ADDR_CATALOG_MAGIC and version == _ADDR_CATALOG_VERSION
+
+
+def _validate_staged_files(
+    *,
+    unity_dir: Path,
+    local_dir: Path,
+    state: CloudState,
+    mtime_overrides: Dict[str, float],
+    is_admin: bool,
+) -> Tuple[List[Path], List[Tuple[Path, str]]]:
+    """
+    Run strict binary & monotonic validation against staged delta files.
+    Returns (validated_unity_bundles, validated_direct_files).
+    Raises ValueError with clear user-facing reason on spoofed/corrupt uploads.
+    """
+    # 1. Validate Unity bundles: magic bytes + must be referenced by catalog
+    unity_bundles: List[Path] = []
+    if unity_dir.is_dir():
+        for f in sorted(unity_dir.rglob("__data")):
+            if not f.is_file() or f.stat().st_size < 32:
+                raise ValueError(f"Invalid empty Unity bundle: {f.relative_to(unity_dir).as_posix()}")
+            head = f.read_bytes()[:16]
+            if not any(head.startswith(m) for m in UNITY_BUNDLE_MAGICS):
+                raise ValueError(f"Invalid UnityFS magic header in {f.relative_to(unity_dir).as_posix()}")
+            unity_bundles.append(f)
+
+    # 2. Validate Addressables catalog.bin files if uploaded
+    aa_dir = local_dir / "com.unity.addressables"
+    if aa_dir.is_dir():
+        bins = [p for p in aa_dir.rglob("*.bin") if p.is_file()]
+        for bf in bins:
+            if not _validate_catalog_header(bf):
+                raise ValueError(f"Corrupt or forged Addressables catalog header: {bf.name}")
+        if bins:
+            locs, _ = load_all_catalogs(
+                aa_dir,
+                unity_dir,
+                ROOT_DIR / "engine_assets" / "StreamingAssets" / "aa",
+                virtual_unity_bundles=state.virtual_bundles,
+                mtime_overrides=mtime_overrides,
+            )
+            new_key_count = len(locs)
+            old_key_count = int(state.baseline_meta.get("catalogKeyCount") or 0)
+            if old_key_count > 0 and not is_admin:
+                min_allowed = int(old_key_count * (1.0 - MAX_CATALOG_KEY_DROP_RATIO))
+                if new_key_count < min_allowed:
+                    raise ValueError(
+                        f"Catalog key count dropped too sharply ({new_key_count} < {min_allowed}; baseline {old_key_count})."
+                    )
+            for pref in CORE_CATALOG_PREFIXES:
+                if not any(k.startswith(pref) for k in locs):
+                    raise ValueError(f"Catalog missing mandatory core asset prefix: {pref}")
+
+            # Verify every uploaded unity bundle is actually referenced by catalog.bin
+            referenced_bundle_names: Set[str] = set()
+            for loc in locs.values():
+                if loc.bundle_name:
+                    referenced_bundle_names.add(loc.bundle_name)
+                if loc.bundle_hash:
+                    referenced_bundle_names.add(loc.bundle_hash)
+            for ub in unity_bundles:
+                rel_parts = ub.relative_to(unity_dir).parts
+                if len(rel_parts) >= 3:
+                    bname, h128 = rel_parts[0], rel_parts[1]
+                    if bname not in referenced_bundle_names and h128 not in referenced_bundle_names:
+                        raise ValueError(
+                            f"Uploaded Unity bundle is not referenced by catalog.bin: {bname}/{h128}"
+                        )
+
+    # 3. Validate Best.HTTP.v3 MasterData if uploaded
+    http_dir = local_dir / "com.Tivadar.Best.HTTP.v3" / "LocalCache" / "Content"
+    if http_dir.is_dir() and any(http_dir.rglob("*")):
+        md = parse_master_and_scenes(http_dir, mtime_overrides=mtime_overrides)
+        new_ver = str(md.get("master_version") or "")
+        old_ver = str(state.baseline_meta.get("masterVersion") or "")
+        if new_ver:
+            if not is_admin and old_ver and _compare_versions(new_ver, old_ver) < 0:
+                raise ValueError(
+                    f"MasterData version rollback rejected ({new_ver} < {old_ver})."
+                )
+            if not md.get("characters_base") or not md.get("scenes") or not md.get("episodes"):
+                raise ValueError("MasterData missing core tables (characters_base, scenes, or episodes).")
+
+    # 4. Validate DirectCache files (magic bytes + additive-only for anonymous contributors)
+    direct_dir = local_dir / "DirectCache"
+    valid_direct: List[Tuple[Path, str]] = []
+    existing_direct_rels = set((state.cloud_registry.get("direct") or {}).keys())
+    if direct_dir.is_dir():
+        for f in sorted(direct_dir.rglob("*")):
+            if not f.is_file() or f.name.endswith(".etag.txt"):
+                continue
+            rel = f.relative_to(direct_dir).as_posix()
+            if not _validate_direct_file_magic(f):
+                raise ValueError(f"DirectCache file failed media magic-byte check: {rel}")
+            if not is_admin and rel in existing_direct_rels:
+                raise ValueError(
+                    f"Overwriting existing DirectCache file requires admin permission: {rel}"
+                )
+            valid_direct.append((f, rel))
+
+    return unity_bundles, valid_direct
+
+
+def _classify_key(key: str) -> Optional[str]:
+    if "/" not in key:
+        return None
+    pref = key.split("/", 1)[0]
+    if pref in SPINE_PREFIXES:
+        return "spine"
+    if pref in IMAGE_PREFIXES or key.startswith("Local/Ui Textures/"):
+        return "images"
+    if pref in AUDIO_PREFIXES or key.startswith("Local/SoundEffects/") or key.lower().endswith((".ogg", ".wav", ".m4a")):
+        return "audio"
+    return None
+
+
+def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
+    s3 = S3Storage()
+    _write_job_status(s3, job_id, {"status": "running", "phase": "Loading cloud state & staging manifest"})
+
+    manifest = s3.get_json(s3.private_bucket, f"staging/{job_id}/manifest.json")
+    if not manifest or not isinstance(manifest, dict):
+        _write_job_status(s3, job_id, {"status": "error", "error": "Staging manifest not found or expired"})
+        raise RuntimeError(f"Staging manifest not found: staging/{job_id}/manifest.json")
+
+    is_admin = bool(manifest.get("isAdmin", False))
+    files_meta = manifest.get("files") or []
+    state = load_cloud_state(s3)
+
+    with tempfile.TemporaryDirectory(prefix=f"ggx_job_{job_id}_") as tmp_s:
+        tmp_dir = Path(tmp_s)
+        unity_dir = tmp_dir / "unity_data"
+        local_dir = tmp_dir / "local_data"
+        work_data_dir = tmp_dir / "data"
+        unity_dir.mkdir(parents=True, exist_ok=True)
+        local_dir.mkdir(parents=True, exist_ok=True)
+        work_data_dir.mkdir(parents=True, exist_ok=True)
+
+        # Download persisted latest catalog & MasterData baseline if delta didn't include them
+        for base_rel in ("baseline_catalog.bin", "baseline_masterdata.cache"):
+            raw = s3.get_bytes(s3.private_bucket, f"state/{base_rel}")
+            if raw:
+                if base_rel == "baseline_catalog.bin":
+                    p = local_dir / "com.unity.addressables" / "baseline_catalog.bin"
+                else:
+                    p = (
+                        local_dir
+                        / "com.Tivadar.Best.HTTP.v3"
+                        / "LocalCache"
+                        / "Content"
+                        / "00000000000000000000000000000000"
+                        / "content.cache"
+                    )
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(raw)
+                os.utime(p, (1000.0, 1000.0))  # older mtime so any newly uploaded catalog/MD wins
+
+        # Download staged delta files and restore browser file.lastModified timestamps
+        _write_job_status(
+            s3, job_id, {"status": "running", "phase": f"Downloading {len(files_meta)} staged delta files"}
+        )
+        mtime_overrides: Dict[str, float] = {}
+        for item in files_meta:
+            rel_path = str(item.get("relPath") or "").replace("\\", "/").lstrip("/")
+            if not rel_path or ".." in rel_path.split("/"):
+                raise ValueError(f"Illegal path in manifest: {rel_path}")
+            if rel_path.startswith("unity_data/"):
+                dest = unity_dir / rel_path[len("unity_data/") :]
+            elif rel_path.startswith("local_data/"):
+                dest = local_dir / rel_path[len("local_data/") :]
+            else:
+                raise ValueError(f"Unsupported root prefix in manifest: {rel_path}")
+            ok = s3.download_file(s3.private_bucket, f"staging/{job_id}/{rel_path}", dest)
+            if not ok:
+                raise ValueError(f"Missing staged object in S3: {rel_path}")
+            lm_ms = float(item.get("lastModified") or 0)
+            if lm_ms > 0:
+                ts = lm_ms / 1000.0
+                os.utime(dest, (ts, ts))
+                mtime_overrides[dest.as_posix()] = ts
+
+        # Strict binary & monotonic validation
+        _write_job_status(s3, job_id, {"status": "running", "phase": "Validating binary integrity & monotonicity"})
+        unity_bundles, valid_direct = _validate_staged_files(
+            unity_dir=unity_dir,
+            local_dir=local_dir,
+            state=state,
+            mtime_overrides=mtime_overrides,
+            is_admin=is_admin,
+        )
+
+        # Build merged index using virtual_bundles + existing_scene_frames + tcnp_palettes + direct_files
+        _write_job_status(s3, job_id, {"status": "running", "phase": "Indexing catalogs & MasterData"})
+        idx = GGXIndex(ROOT_DIR)
+        idx.data_dir = work_data_dir
+        idx.meta_dir = work_data_dir / "meta"
+        idx.set_source_dirs(unity_dir, local_dir)
+
+        ui_payload = idx.rebuild(
+            save_persistent=False,
+            virtual_unity_bundles=state.virtual_bundles,
+            mtime_overrides=mtime_overrides,
+            existing_scene_frames=state.scene_frames,
+            tcnp_palette_cache=state.tcnp_palettes,
+            existing_direct_files=state.direct_files,
+        )
+        snap = idx.snapshot
+
+        # Determine which keys map to REAL newly downloaded bundles on disk (delta-only extraction!)
+        image_by_bundle: Dict[str, List[str]] = {}
+        spine_by_bundle: Dict[str, List[str]] = {}
+        audio_by_bundle: Dict[str, List[str]] = {}
+        for key, bpath_str in snap.resolved_keys.items():
+            if not bpath_str or str(bpath_str).startswith("virtual://"):
+                continue
+            bp = Path(bpath_str)
+            if not bp.is_file():
+                continue
+            # Only extract bundles inside our staged unity_dir (skip StreamingAssets already seeded)
+            try:
+                bp.resolve().relative_to(unity_dir.resolve())
+            except ValueError:
+                continue
+            kind = _classify_key(key)
+            if kind == "images":
+                image_by_bundle.setdefault(bpath_str, []).append(key)
+            elif kind == "spine":
+                spine_by_bundle.setdefault(bpath_str, []).append(key)
+            elif kind == "audio":
+                audio_by_bundle.setdefault(bpath_str, []).append(key)
+
+        new_blobs_to_upload: Dict[str, Path] = {}
+        cloud_reg = state.cloud_registry
+
+        # Extract DirectCache deltas
+        _write_job_status(s3, job_id, {"status": "running", "phase": f"Processing {len(valid_direct)} DirectCache files"})
+        for fpath, rel in valid_direct:
+            entry, rel_out, _, digest = import_direct_file_persistent(fpath, rel, work_data_dir)
+            out_file = work_data_dir / rel_out
+            ext = entry.get("ext") or out_file.suffix.lower() or ".bin"
+            bname = f"{digest}{ext}"
+            cloud_reg["direct"][rel] = bname
+            new_blobs_to_upload[bname] = out_file
+            state.source_md5_index[f"local_data/DirectCache/{rel}"] = md5_file(fpath)
+
+        # Extract Image deltas
+        if image_by_bundle:
+            _write_job_status(
+                s3, job_id, {"status": "running", "phase": f"Extracting {len(image_by_bundle)} image bundles"}
+            )
+            for bpath_str, keys in image_by_bundle.items():
+                reg_map, out_map, _, _ = extract_image_bundle_batch(Path(bpath_str), keys, work_data_dir)
+                for k, rel_out in reg_map.items():
+                    digest = out_map.get(rel_out)
+                    out_file = work_data_dir / rel_out
+                    if not digest and out_file.is_file():
+                        digest = md5_file(out_file)
+                    if digest and out_file.is_file():
+                        bname = f"{digest}{out_file.suffix.lower() or '.png'}"
+                        cloud_reg["images"][k] = bname
+                        new_blobs_to_upload[bname] = out_file
+
+        # Extract Spine deltas
+        if spine_by_bundle:
+            _write_job_status(
+                s3, job_id, {"status": "running", "phase": f"Extracting {len(spine_by_bundle)} Spine bundles"}
+            )
+            for bpath_str, keys in spine_by_bundle.items():
+                for k in keys:
+                    manifest_sp, out_map, _ = extract_spine_persistent(k, Path(bpath_str), work_data_dir)
+                    if not manifest_sp:
+                        continue
+                    slug_dir = work_data_dir / "spine" / manifest_sp["slug"]
+                    skel_p = slug_dir / manifest_sp["skeletonFile"]
+                    atlas_p = slug_dir / manifest_sp["atlasFile"]
+                    skel_md5 = md5_file(skel_p)
+                    atlas_md5 = md5_file(atlas_p)
+                    skel_blob = f"{skel_md5}{skel_p.suffix.lower()}"
+                    atlas_blob = f"{atlas_md5}.atlas"
+                    new_blobs_to_upload[skel_blob] = skel_p
+                    new_blobs_to_upload[atlas_blob] = atlas_p
+                    tex_map: Dict[str, str] = {}
+                    for tname in manifest_sp.get("textures") or []:
+                        tp = slug_dir / tname
+                        if tp.is_file():
+                            t_blob = f"{md5_file(tp)}{tp.suffix.lower() or '.png'}"
+                            tex_map[tname] = t_blob
+                            new_blobs_to_upload[t_blob] = tp
+                    cloud_reg["spine"][k] = {
+                        "s": skel_blob,
+                        "a": atlas_blob,
+                        "b": 1 if manifest_sp.get("isBinary") else 0,
+                        "p": 1 if manifest_sp.get("premultipliedAlpha") else 0,
+                        "t": tex_map,
+                    }
+
+        # Extract Audio deltas
+        if audio_by_bundle:
+            _write_job_status(
+                s3, job_id, {"status": "running", "phase": f"Extracting {len(audio_by_bundle)} audio bundles"}
+            )
+            for bpath_str, keys in audio_by_bundle.items():
+                reg_map, out_map, _, _ = extract_audio_bundle_batch(Path(bpath_str), [(k, [k]) for k in keys], work_data_dir)
+                for k, meta in reg_map.items():
+                    rel_out = meta.get("path", "")
+                    out_file = work_data_dir / rel_out
+                    digest = out_map.get(rel_out) or (md5_file(out_file) if out_file.is_file() else "")
+                    if digest and out_file.is_file():
+                        bname = f"{digest}{out_file.suffix.lower() or '.ogg'}"
+                        dur = round(float(meta.get("durationSec") or 0.0), 3)
+                        cloud_reg["audio"][k] = [bname, dur]
+                        new_blobs_to_upload[bname] = out_file
+
+        # Update virtual_bundles & source_md5_index for all newly uploaded delta files
+        for ub in unity_bundles:
+            parts = ub.relative_to(unity_dir).parts
+            if len(parts) >= 3:
+                bname, h128 = parts[0], parts[1]
+                state.virtual_bundles.setdefault(bname, {})[h128] = f"virtual://{bname}/{h128}"
+                state.source_md5_index[f"unity_data/{bname}/{h128}/__data"] = md5_file(ub)
+        for item in files_meta:
+            rel_p = str(item.get("relPath") or "").replace("\\", "/").lstrip("/")
+            if rel_p.startswith("local_data/"):
+                fp = local_dir / rel_p[len("local_data/"):]
+                if fp.is_file():
+                    state.source_md5_index[rel_p] = md5_file(fp)
+
+        # Build compact static release & content-addressed scene/talk JSON blobs
+        _write_job_status(s3, job_id, {"status": "running", "phase": "Building static release & pre-baked scenes/talks"})
+        release_files, json_blobs, referenced_blobs = build_compact_release(
+            ui_payload=ui_payload,
+            master_data=snap.master_data,
+            resolved_keys=snap.resolved_keys,
+            cloud_registry=cloud_reg,
+        )
+
+        # Upload only blobs not already present in ggx-public/blobs/
+        existing_public_blobs = {
+            k[len("blobs/") :] for k in s3.list_keys(s3.public_bucket, prefix="blobs/")
+        }
+        file_uploads = [
+            (f"blobs/{bname}", path)
+            for bname, path in new_blobs_to_upload.items()
+            if bname not in existing_public_blobs
+        ]
+        json_blob_uploads = [
+            (f"blobs/{bname}", raw)
+            for bname, raw in json_blobs.items()
+            if bname not in existing_public_blobs
+        ]
+
+        release_ver = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"_{job_id[:8]}"
+        if not dry_run:
+            _write_job_status(
+                s3,
+                job_id,
+                {
+                    "status": "running",
+                    "phase": f"Uploading {len(file_uploads)} asset blobs & {len(json_blob_uploads)} scene/talk JSONs",
+                },
+            )
+            s3.upload_many_files(s3.public_bucket, file_uploads)
+            s3.upload_many_bytes(s3.public_bucket, json_blob_uploads)
+
+            rel_uploads = [(f"releases/{release_ver}/{fname}", raw) for fname, raw in release_files.items()]
+            s3.upload_many_bytes(s3.public_bucket, rel_uploads)
+
+            # Persist newest catalog.bin & MasterData content.cache for future delta runs
+            aa_dir = local_dir / "com.unity.addressables"
+            if aa_dir.is_dir():
+                cands = [p for p in aa_dir.rglob("*.bin") if p.name != "baseline_catalog.bin"]
+                if cands:
+                    newest_cat = max(cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))
+                    s3.put_file(s3.private_bucket, "state/baseline_catalog.bin", newest_cat, cache_control="no-cache")
+            http_dir = local_dir / "com.Tivadar.Best.HTTP.v3" / "LocalCache" / "Content"
+            if http_dir.is_dir():
+                cands = [
+                    p
+                    for p in http_dir.rglob("content.cache")
+                    if p.parent.name != "00000000000000000000000000000000" and p.stat().st_size > 500_000
+                ]
+                if cands:
+                    newest_md = max(cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))
+                    s3.put_file(s3.private_bucket, "state/baseline_masterdata.cache", newest_md, cache_control="no-cache")
+
+            # Atomically flip latest.json
+            latest_pointer = {
+                "version": release_ver,
+                "masterVersion": snap.master_data.get("master_version", ""),
+                "publishedAt": _now_iso(),
+                "stats": ui_payload.get("stats", {}),
+            }
+            s3.put_json(
+                s3.public_bucket,
+                "latest.json",
+                latest_pointer,
+                cache_control="no-cache, max-age=0, must-revalidate",
+            )
+
+            # Update persistent state & run 24h deferred Auto-GC
+            state.scene_frames = snap.master_data.get("scene_frames", {})
+            state.direct_files = ui_payload.get("directCache", [])
+            state.baseline_meta = {
+                "masterVersion": snap.master_data.get("master_version", ""),
+                "catalogKeyCount": len(snap.resolved_keys),
+                "lastRelease": release_ver,
+                "updatedAt": _now_iso(),
+            }
+            queued_gc, deleted_gc = update_gc_and_sweep(s3, state, referenced_blobs)
+            save_cloud_state(s3, state)
+        else:
+            queued_gc, deleted_gc = 0, 0
+
+        _write_job_status(
+            s3,
+            job_id,
+            {
+                "status": "completed",
+                "phase": "Published",
+                "releaseVersion": release_ver,
+                "uploadedAssetBlobs": len(file_uploads),
+                "uploadedJsonBlobs": len(json_blob_uploads),
+                "gcQueued": queued_gc,
+                "gcDeleted": deleted_gc,
+            },
+        )
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="GGXView Delta Extraction Pipeline")
+    ap.add_argument("--job-id", required=True, help="Staging job ID created by Cloudflare Worker")
+    ap.add_argument("--dry-run", action="store_true", help="Validate & extract without uploading/flipping latest.json")
+    args = ap.parse_args()
+
+    try:
+        run_delta_job(args.job_id, dry_run=args.dry_run)
+        print(f"[OK] Job {args.job_id} completed successfully.")
+        return 0
+    except Exception as exc:
+        err_text = str(exc)
+        traceback.print_exc()
+        try:
+            s3 = S3Storage()
+            _write_job_status(s3, args.job_id, {"status": "error", "error": err_text})
+        except Exception:
+            pass
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GGXView — Muv-Luv Girls Garden X</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./styles.css?v=75" />
+  <script src="./vendor/spine-webgl.min.js"></script>
+</head>
+<body>
+  <div class="zartum-app-loader" id="app-zartum-loader" aria-hidden="true">
+    <div class="zartum-loader-emblem lg">
+      <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+      <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
+    </div>
+  </div>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-start">
+        <button type="button" class="header-icon-btn mobile-only" id="btn-mobile-nav" title="Menu" aria-label="Open navigation menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="header-left" id="brand-home-trigger" title="Home">
+          <div class="brand-mark"></div>
+          <div class="brand-stack">
+            <span class="brand-title">GGXView</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="header-nav" id="main-tabs">
+        <button class="nav-pill active" data-tab="home"><span class="nav-lbl">Home</span></button>
+        <button class="nav-pill" data-tab="characters"><span class="nav-lbl">Characters</span></button>
+        <button class="nav-pill" data-tab="episodes"><span class="nav-lbl">Episodes</span></button>
+        <button class="nav-pill" data-tab="scene"><span class="nav-lbl">Scenes</span></button>
+        <button class="nav-pill" data-tab="smart-device"><span class="nav-lbl">Smart Device</span></button>
+        <button class="nav-pill" data-tab="lobby"><span class="nav-lbl">Lobby</span></button>
+        <button class="nav-pill" data-tab="spine"><span class="nav-lbl">Spine</span></button>
+        <button class="nav-pill" data-tab="gallery"><span class="nav-lbl">Gallery</span></button>
+        <button class="nav-pill" data-tab="audio"><span class="nav-lbl">Audio</span></button>
+        <button class="nav-pill" data-tab="about"><span class="nav-lbl">About</span></button>
+      </nav>
+
+      <div class="header-right">
+        <button type="button" class="header-icon-btn mobile-only" id="btn-mobile-search-toggle" title="Search" aria-label="Toggle search">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M20 20l-3.6-3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div class="global-search-wrap" id="global-search-wrap">
+          <input type="text" id="global-wiki-search" class="header-search" placeholder="Search..." autocomplete="off" />
+          <button type="button" class="search-clear-btn hidden" id="btn-global-search-clear" title="Clear search" aria-label="Clear search">×</button>
+          <div class="global-search-results hidden" id="global-search-results"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Left Navigation Drawer -->
+    <div class="mobile-nav-backdrop hidden" id="mobile-nav-backdrop" aria-hidden="true"></div>
+    <aside class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile Navigation" aria-hidden="true">
+      <div class="mobile-nav-head">
+        <div class="mobile-nav-brand">
+          <div class="brand-mark sm"></div>
+          <div class="mobile-nav-brand-txt">
+            <span class="mobile-nav-title">GGXView</span>
+            <span class="mobile-nav-sub">Muv-Luv Girls Garden X</span>
+          </div>
+        </div>
+        <button type="button" class="mobile-nav-close" id="btn-mobile-nav-close" aria-label="Close navigation menu">×</button>
+      </div>
+      <nav class="mobile-nav-list" id="mobile-nav-list">
+        <button class="mobile-nav-item active" data-tab="home">Home</button>
+        <button class="mobile-nav-item" data-tab="characters">Characters</button>
+        <button class="mobile-nav-item" data-tab="episodes">Episodes</button>
+        <button class="mobile-nav-item" data-tab="scene">Scenes</button>
+        <button class="mobile-nav-item" data-tab="smart-device">Smart Device</button>
+        <button class="mobile-nav-item" data-tab="lobby">Lobby</button>
+        <button class="mobile-nav-item" data-tab="spine">Spine</button>
+        <button class="mobile-nav-item" data-tab="gallery">Gallery</button>
+        <button class="mobile-nav-item" data-tab="audio">Audio</button>
+        <button class="mobile-nav-item" data-tab="about">About</button>
+      </nav>
+    </aside>
+    <div class="mobile-list-backdrop hidden" id="mobile-list-backdrop" aria-hidden="true"></div>
+
+    <main class="app-main">
+      <!-- ==================== 0A. HOME PORTAL ==================== -->
+      <section class="tab-pane active" id="pane-home">
+        <div class="wiki-home-scroll">
+          <div class="wiki-container">
+            <div class="wiki-portal-hero">
+              <div class="wiki-portal-hero-main">
+                <div class="wiki-portal-kicker">Zar'tum Academy</div>
+                <h1 class="wiki-portal-title">Muv-Luv Girls Garden X</h1>
+                <p class="wiki-portal-lead">Browse student profiles, story episodes, 2D live scenes, gallery art, and original soundtracks.</p>
+                <div class="wiki-hero-actions">
+                  <button class="btn primary" id="btn-hero-scenes">Play Story Scenes</button>
+                  <button class="btn hero-lobby" id="btn-hero-lobby">Interactive Lobby</button>
+                  <button class="btn hero-ghost" id="btn-hero-audio">Soundtrack Player</button>
+                </div>
+              </div>
+              <div class="wiki-portal-counters" id="home-kpi-strip"></div>
+            </div>
+
+            <section class="wiki-box quick-browse-box">
+              <div class="wiki-box-head">
+                <h2>Quick Browse</h2>
+              </div>
+              <div class="portal-cards-grid" id="home-portal-categories"></div>
+            </section>
+
+            <div class="wiki-home-layout">
+              <div class="wiki-home-main">
+                <section class="wiki-box">
+                  <div class="wiki-box-head">
+                    <h2>Squads &amp; Characters</h2>
+                  </div>
+                  <div id="home-squad-roster" class="home-squad-roster"></div>
+                </section>
+              </div>
+
+              <aside class="wiki-home-rail">
+                <section class="wiki-box">
+                  <div class="wiki-box-head">
+                    <h2>Squads</h2>
+                  </div>
+                  <div class="rail-squad-jump" id="home-squad-jump"></div>
+                </section>
+
+                <section class="wiki-box">
+                  <div class="wiki-box-head">
+                    <h2>Portal Overview</h2>
+                  </div>
+                  <div class="rail-table-wrap">
+                    <table class="wiki-table compact" id="home-coverage-table">
+                      <colgroup>
+                        <col />
+                        <col style="width:78px" />
+                      </colgroup>
+                      <thead>
+                        <tr><th>Category</th><th class="num">Total</th></tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 0B. CHARACTERS & DIRECTORY ==================== -->
+      <section class="tab-pane" id="pane-characters">
+        <aside class="panel sidebar">
+          <div class="panel-head">
+            <span>Directory</span>
+          </div>
+          <div class="panel-filter">
+            <input type="text" id="hub-search" class="field" placeholder="Filter directory..." />
+            <select id="hub-filters" class="field sidebar-filter-select" aria-label="Directory Category">
+              <option value="chars" selected>Characters</option>
+              <option value="squads">Squads</option>
+              <option value="chapters">Chapters &amp; Events</option>
+              <option value="talks">Talks</option>
+              <option value="guides">Guides &amp; Lore</option>
+              <option value="npcs">NPCs</option>
+              <option value="mecha">Enemies &amp; Mecha</option>
+              <option value="ambient">Title Spines</option>
+            </select>
+            <select id="hub-team-select" class="field">
+              <option value="ALL">All Squads</option>
+            </select>
+          </div>
+          <div class="item-list" id="hub-list"></div>
+        </aside>
+
+        <section class="panel hub-detail-panel">
+          <div class="mobile-tab-list-row mobile-only">
+            <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span>Browse Characters</span>
+            </button>
+          </div>
+          <div class="wiki-breadcrumb-bar" id="wiki-breadcrumbs"></div>
+          <div class="hub-scroll" id="hub-detail-content">
+            <div class="hub-empty">Select an entry from the list.</div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 1. SPINE STUDIO ==================== -->
+      <section class="tab-pane" id="pane-spine">
+        <aside class="panel sidebar">
+          <div class="panel-head">
+            <span>Models</span>
+          </div>
+          <div class="panel-filter">
+            <input type="text" id="spine-search" class="field" placeholder="Search character or model..." />
+            <select id="spine-team-select" class="field">
+              <option value="ALL">All Categories</option>
+            </select>
+            <select id="spine-filters" class="field sidebar-filter-select" aria-label="Spine Model Type">
+              <option value="ALL" selected>All Types</option>
+              <option value="SCS">Standing</option>
+              <option value="SBSX">H-CG</option>
+              <option value="SBCV">Cockpit</option>
+              <option value="SBC">Battle</option>
+              <option value="SCBS">Back View</option>
+              <option value="SBM">MG / Mecha</option>
+              <option value="SBES">Skill Cut-In</option>
+              <option value="SSD">Minigame Chibi</option>
+              <option value="ENEMY_NPC">Enemy / NPC</option>
+              <option value="SAS">Title</option>
+            </select>
+          </div>
+          <div class="item-list" id="spine-list"></div>
+        </aside>
+
+        <section class="viewport-col">
+          <div class="mobile-tab-list-row mobile-only">
+            <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span>Browse Models</span>
+            </button>
+          </div>
+          <div class="subbar">
+            <div class="subbar-title" id="active-spine-title">Select a Spine model</div>
+            <div class="subbar-actions">
+              <select id="studio-bg-select" class="field compact">
+                <option value="zartum-card" selected>Zartum Studio</option>
+                <option value="TAB/30012">Hiiragi Classroom</option>
+                <option value="grid">Checkered</option>
+                <option value="navy">Dark Stage</option>
+                <option value="green">Green Screen</option>
+              </select>
+              <button class="btn accent" id="btn-spine-fit">Fit</button>
+              <button class="btn" id="btn-spine-free">Free Cam</button>
+              <button class="btn" id="btn-spine-set-lobby" title="Open in Lobby">Set as Lobby</button>
+              <button class="btn" id="btn-spine-full">⛶ Fullscreen</button>
+              <button class="btn primary" id="btn-spine-shot">Save PNG</button>
+            </div>
+          </div>
+
+          <div class="theater-outer">
+            <div class="stage-16x9 stage-surface bg-zartum-card" id="studio-stage">
+              <img id="studio-bg-img" class="bg-layer" alt="" />
+              <div class="vn-cockpit-layer vn-cockpit-bg-layer" id="studio-cockpit-bg-layer"></div>
+              <canvas id="studio-canvas"></canvas>
+              <div class="vn-cockpit-layer vn-cockpit-fg-layer" id="studio-cockpit-fg-layer"></div>
+              <div class="zartum-stage-loader hidden" aria-hidden="true">
+                <div class="zartum-loader-emblem">
+                  <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+                  <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
+                </div>
+              </div>
+              <div class="stage-error hidden" id="studio-error"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Context-Aware Right Inspector Tiles -->
+        <aside class="panel inspector">
+          <div class="panel-head">
+            <span>Inspector</span>
+            <span class="badge" id="studio-role-badge">Model</span>
+          </div>
+          <div class="inspector-body">
+            <div class="tile">
+              <div class="tile-head">
+                <span>Motion</span>
+                <span class="tile-meta" id="val-anim-time">0.00s / 0.00s</span>
+              </div>
+              <div class="anim-grid" id="studio-anim-grid"></div>
+              <input type="range" id="rng-anim-seek" min="0" max="1" step="0.005" value="0" class="seek-slider" />
+              <div class="row-between">
+                <div class="row">
+                  <button class="btn tiny accent" id="btn-anim-toggle">Pause</button>
+                  <button class="btn tiny" id="btn-anim-restart">Restart</button>
+                </div>
+                <label class="check"><input type="checkbox" id="chk-anim-loop" checked /> Loop</label>
+              </div>
+              <div class="row-between">
+                <div class="seg-group" id="studio-speed-chips">
+                  <button class="seg" data-speed="0.5">0.5x</button>
+                  <button class="seg active" data-speed="1">1.0x</button>
+                  <button class="seg" data-speed="1.5">1.5x</button>
+                  <button class="seg" data-speed="2">2.0x</button>
+                </div>
+                <span class="tile-meta" id="val-anim-speed">1.00x</span>
+              </div>
+              <input type="range" id="rng-anim-speed" min="0.1" max="2.5" step="0.05" value="1" />
+            </div>
+
+            <div class="tile" id="tile-face">
+              <div class="tile-head">
+                <span>Display &amp; Render</span>
+              </div>
+              <div class="row-between" id="studio-eye-row">
+                <span class="field-caption">Eyes</span>
+                <div class="seg-group" id="studio-eye-seg">
+                  <button class="seg active" data-eye="auto">Auto</button>
+                  <button class="seg" data-eye="opened">Open</button>
+                  <button class="seg" data-eye="halfed">Half</button>
+                  <button class="seg" data-eye="closed">Closed</button>
+                </div>
+              </div>
+              <div class="row-between">
+                <label class="check"><input type="checkbox" id="chk-physics" checked /> Physics</label>
+                <label class="check"><input type="checkbox" id="chk-pma" /> PMA Alpha</label>
+              </div>
+              <div class="hidden" id="studio-skin-group">
+                <label class="inline-field full">
+                  <span>Skin</span>
+                  <select id="studio-skin-select" class="field"></select>
+                </label>
+              </div>
+            </div>
+
+            <div class="tile" id="tile-audio">
+              <div class="tile-head">
+                <span id="studio-audio-title">Voice Lip-Sync</span>
+                <button class="btn tiny" id="btn-studio-stop-voice">Stop</button>
+              </div>
+              <div id="studio-lip-section">
+                <div class="lip-bar-wrap">
+                  <div class="lip-bar"><div class="lip-fill" id="studio-lip-fill"></div></div>
+                  <span class="tile-meta" id="studio-voice-status">Ready</span>
+                </div>
+                <label class="slider-wrap">
+                  <span>Mouth Threshold <strong id="val-lip-sens">0.08</strong></span>
+                  <input type="range" id="rng-lip-sens" min="0.01" max="0.35" step="0.01" value="0.08" />
+                </label>
+              </div>
+              <div id="studio-audio-status-line" class="tile-meta hidden">Ready</div>
+              <div class="studio-match-bar hidden" id="studio-match-audio-bar">
+                <button class="btn tiny accent full-w" id="btn-studio-play-matched">▶ Play with Audio</button>
+              </div>
+              <input type="text" id="studio-voice-search" class="field" placeholder="Filter built-in clips..." />
+              <div class="mini-list" id="studio-voice-list"></div>
+            </div>
+
+            <div class="tile hidden" id="tile-no-audio">
+              <div class="tile-head"><span>Audio</span></div>
+              <div class="hint-text" id="studio-no-audio-msg">Visual animation only — no native voice or lip-sync for this model.</div>
+            </div>
+
+            <div class="tile">
+              <div class="tile-head">
+                <span>Slots (<span id="slot-count">0</span>)</span>
+                <div class="row">
+                  <button class="btn tiny" id="btn-slots-show-all">All</button>
+                  <button class="btn tiny" id="btn-slots-hide-fx">Hide FX</button>
+                </div>
+              </div>
+              <input type="text" id="slot-search" class="field" placeholder="Filter slots..." />
+              <div class="mini-list" id="studio-slot-list"></div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ==================== 2A. DEDICATED EPISODES BROWSER ==================== -->
+      <section class="tab-pane" id="pane-episodes">
+        <div class="ep-page-topbar">
+          <div class="ep-page-top-left">
+            <div class="chips" id="ep-page-mode-chips">
+              <button class="chip active" data-epmode="main">Main Story</button>
+              <button class="chip" data-epmode="events">Events</button>
+              <button class="chip" data-epmode="char">Character</button>
+              <button class="chip" data-epmode="date">Date</button>
+              <button class="chip" data-epmode="memory">Memory Cards</button>
+              <button class="chip" data-epmode="other">Special / Intro</button>
+            </div>
+          </div>
+          <div class="ep-page-top-right">
+            <input type="text" id="ep-page-search" class="field compact" placeholder="Search chapter, event, character, or card..." />
+            <button class="btn tiny" id="btn-ep-synopsis-toggle" title="Show / Hide Part Synopsis">Synopsis</button>
+          </div>
+        </div>
+
+        <div class="ep-master-body" id="ep-master-body">
+          <aside class="ep-master-rail" id="ep-page-subnav">
+            <div class="ep-rail-controls hidden" id="ep-rail-controls">
+              <select id="ep-main-arc-select" class="field ep-themed-select ep-arc-select" aria-label="Main Story Part">
+                <option value="1" selected>Part 1</option>
+                <option value="2">Part 2</option>
+              </select>
+            </div>
+            <div class="ep-rail-list" id="ep-page-chapter-strip"></div>
+          </aside>
+
+          <div class="ep-page-stage" id="ep-page-stage">
+            <img class="ep-stage-bg-img hidden" id="ep-stage-bg-img" alt="" />
+            <div class="ep-stage-vignette"></div>
+
+            <div class="ep-stage-header-bar" id="ep-stage-header-bar">
+              <div class="ep-stage-synopsis" id="ep-stage-synopsis">
+                <div class="ep-synopsis-head">
+                  <span class="ep-part-code" id="ep-stage-code">PROLOGUE</span>
+                  <span class="ep-part-name" id="ep-stage-title">Prologue</span>
+                </div>
+                <p class="ep-synopsis-text" id="ep-stage-desc"></p>
+              </div>
+            </div>
+
+            <div class="ep-binder-panel" id="ep-binder-panel">
+              <div class="ep-binder-parts hidden" id="ep-binder-parts">
+                <select id="ep-subchapter-select" class="field ep-themed-select ep-subchap-select" aria-label="Chapter Section"></select>
+              </div>
+              <div class="ep-binder-inner">
+                <div class="ep-binder-list" id="ep-page-list"></div>
+              </div>
+            </div>
+
+            <div class="ep-grid-wrap hidden" id="ep-page-grid-wrap">
+              <div class="ep-episodes-list grid-char" id="ep-page-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. SCENES & COMPOSER ==================== -->
+      <section class="tab-pane" id="pane-scene">
+        <aside class="panel sidebar">
+          <div class="panel-head">
+            <span>Scenes</span>
+          </div>
+          <div class="panel-filter">
+            <input type="text" id="scene-search" class="field" placeholder="Search story scenes or episodes..." />
+            <div class="chips" id="scene-filters">
+              <button class="chip active" data-mode="full">Story</button>
+              <button class="chip" data-mode="audio">Voiced</button>
+              <button class="chip" data-mode="all">All</button>
+            </div>
+          </div>
+          <div class="item-list" id="scene-list"></div>
+        </aside>
+
+        <div class="scene-workspace">
+          <div id="scene-vn-workspace" class="scene-vn-workspace">
+            <div class="mobile-tab-list-row mobile-only">
+              <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <span>Browse Episodes</span>
+              </button>
+            </div>
+            <div class="subbar">
+              <div class="row" style="min-width:0; gap:8px;">
+                <div class="subbar-title" id="active-scene-title">Select a scene to play or compose</div>
+              </div>
+              <div class="subbar-actions scene-transport-actions">
+                <button class="btn" id="btn-vn-prev-top">◀ Prev</button>
+                <button class="btn" id="btn-scene-play-all">▶ Play</button>
+                <button class="btn accent" id="btn-scene-stop">■ Stop</button>
+                <button class="btn" id="btn-vn-next-top">Next ▶</button>
+                <button class="btn tiny primary" id="btn-vn-shot" title="Save PNG">Save PNG</button>
+                <button class="btn" id="btn-vn-full">⛶ Fullscreen</button>
+              </div>
+            </div>
+
+          <div class="theater-outer">
+            <div class="stage-16x9" id="vn-stage">
+              <img id="vn-bg-prev" class="bg-layer vn-bg-prev" alt="" />
+              <img id="vn-bg-img" class="bg-layer" alt="" />
+              <div class="vn-bg-blackout" id="vn-bg-blackout" aria-hidden="true"></div>
+              <div class="vn-cockpit-layer vn-cockpit-bg-layer" id="vn-cockpit-bg-layer"></div>
+              <canvas id="vn-canvas"></canvas>
+              <div class="vn-cockpit-layer vn-cockpit-fg-layer" id="vn-cockpit-fg-layer"></div>
+              <div class="vn-item-layer hidden" id="vn-item-layer" aria-hidden="true">
+                <img id="vn-item-img" alt="" />
+              </div>
+              <canvas id="vn-vfx-canvas" class="vn-vfx-canvas" aria-hidden="true"></canvas>
+              <div class="vn-fx-layer" id="vn-fx-layer"></div>
+              <div class="vn-curtain-layer" id="vn-curtain-layer" aria-hidden="true">
+                <div class="vn-curtain-sheet">
+                  <img class="vn-curtain-logo" src="https://assets.ggxview.cc/engine/UI/curtain_title_logo.png" alt="Muv-Luv Girls Garden" />
+                  <div class="vn-curtain-bar"></div>
+                  <img class="vn-curtain-pico" id="vn-curtain-pico" src="https://assets.ggxview.cc/engine/UI/pico_screen2.png" alt="" />
+                </div>
+              </div>
+              <div class="vn-emotion-layer" id="vn-emotion-layer"></div>
+              <div class="zartum-stage-loader hidden" aria-hidden="true">
+                <div class="zartum-loader-emblem">
+                  <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+                  <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
+                </div>
+              </div>
+
+              <div class="vn-title-banner hidden" id="vn-title-banner">
+                <div class="vn-title-ribbon">
+                  <div class="vn-title-ribbon-bg" aria-hidden="true"></div>
+                  <div class="vn-title-text-col">
+                    <div class="vn-title-sub" id="vn-title-sub"></div>
+                    <div class="vn-title-main" id="vn-title-main"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="vn-choice-overlay hidden" id="vn-choice-overlay">
+                <div class="vn-choice-container">
+                  <div class="vn-choice-caution hidden" id="vn-choice-caution">
+                    <img class="vn-caution-txt-img" src="https://assets.ggxview.cc/engine/UI/img_caution_txt.png" alt="CAUTION" />
+                    <span class="vn-caution-msg">This choice will affect the story</span>
+                  </div>
+                  <div class="vn-choice-list" id="vn-choice-list"></div>
+                </div>
+              </div>
+
+              <div class="vn-overlay-top">
+                <div class="adv-hud-actions collapsed" id="adv-hud-actions">
+                  <div class="adv-hud-tray" id="adv-hud-tray">
+                    <button class="adv-icon-btn" id="btn-vn-prev" title="Previous Line">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 6.5L8.5 12L15.5 17.5V6.5Z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="adv-icon-btn" id="btn-vn-next" title="Next Line">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5L15.5 12L8.5 17.5V6.5Z" fill="currentColor"/></svg>
+                    </button>
+                    <button class="adv-icon-btn" id="btn-vn-ff" title="Fast Forward">
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_skip.png')"></span>
+                    </button>
+                    <button class="adv-icon-btn" id="btn-vn-log" title="Dialogue Log">
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_log.png')"></span>
+                    </button>
+                    <button class="adv-icon-btn" id="btn-vn-auto" title="Auto-Play">
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_auto.png')"></span>
+                    </button>
+                    <button class="adv-icon-btn" id="btn-vn-replay" title="Replay Voice">
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_sound.png')"></span>
+                    </button>
+                    <button class="adv-icon-btn" id="btn-vn-hide-ui" title="Hide Interface">
+                      <span class="adv-ico" style="--ico: url('/engine/UI/icon_adv_uioff.png')"></span>
+                    </button>
+                    <button class="adv-icon-btn adv-fs-inner" id="btn-vn-fs-inner" title="Fullscreen">
+                      <svg class="ico-fs-enter" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                      <svg class="ico-fs-exit" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 10h6V4M10 10L4 4M20 14h-6v6M14 14l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <button class="adv-icon-btn adv-hud-toggle" id="btn-vn-hud-toggle" title="Expand menu" aria-expanded="false">
+                    <img class="ico-expand" src="https://assets.ggxview.cc/engine/UI/bt_adv_menu.png" alt="Menu" />
+                    <img class="ico-close" src="https://assets.ggxview.cc/engine/UI/bt_adv_close.png" alt="Close" />
+                  </button>
+                </div>
+              </div>
+
+              <div class="vn-adv-box" id="vn-adv-box">
+                <div class="vn-hidden-char is-off" id="vn-hidden-char-wrap" aria-hidden="true">
+                  <canvas id="vn-hidden-char-canvas"></canvas>
+                  <canvas id="vn-hidden-emo-canvas" class="vn-hidden-emo-canvas" aria-hidden="true"></canvas>
+                  <img class="vn-hidden-char-fallback hidden" id="vn-hidden-char-img" alt="" />
+                </div>
+
+                <div class="vn-dialog" id="vn-dialogue-box">
+                  <div class="adv-dialog-inner">
+                    <div class="adv-name-row" id="adv-name-row">
+                      <span class="vn-speaker" id="vn-speaker"></span>
+                      <span class="vn-team-tag hidden" id="vn-team-tag"></span>
+                    </div>
+                    <div class="adv-text-row">
+                      <div class="vn-text" id="vn-text">Select a story scene or talk scenario to begin.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="adv-log-overlay hidden" id="adv-log-overlay">
+                <button class="adv-log-close" id="btn-adv-log-close" title="Close Backlog">
+                  <img src="https://assets.ggxview.cc/engine/UI/bt_adv_close.png" alt="Close" />
+                </button>
+                <div class="adv-log-list" id="adv-log-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="scene-v-resizer" id="scene-composer-resizer" role="separator" aria-orientation="horizontal" title="Drag to resize Scene & Timeline (double-click to reset)">
+            <span></span>
+          </div>
+
+          <div class="panel composer-box mobile-collapsed" id="composer-panel">
+            <div class="panel-head composer-bar">
+              <div class="row">
+                <button type="button" class="btn tiny mobile-only" id="btn-mobile-composer-toggle" aria-expanded="false">Show Timeline</button>
+                <span>Timeline Composer</span>
+                <span class="tile-meta" id="comp-total-meta" title="No cues in timeline" aria-label="No cues in timeline">0 / 0</span>
+              </div>
+              <div class="composer-controls">
+                <label class="inline-field">
+                  <span>Spine</span>
+                  <select id="comp-spine-select" class="field compact"></select>
+                </label>
+                <label class="inline-field">
+                  <span>BG</span>
+                  <select id="comp-bg-select" class="field compact"></select>
+                </label>
+                <label class="inline-field">
+                  <span>BGM</span>
+                  <select id="comp-bgm-select" class="field compact"></select>
+                </label>
+                <label class="inline-field" title="BGM Volume">
+                  <span>Vol</span>
+                  <input type="range" id="rng-comp-bgm-vol" min="0" max="1" step="0.05" value="1" style="width:58px" />
+                </label>
+                <button class="btn tiny accent" id="btn-comp-add">+ Cue</button>
+                <button class="btn tiny" id="btn-comp-add-pause">+ Pause</button>
+                <button class="btn tiny" id="btn-comp-autopop" title="Reset Scene">Reset</button>
+                <button class="btn tiny" id="btn-comp-export" title="Download this scene's timeline as a reusable JSON file">Download Scene</button>
+                <button class="btn tiny" id="btn-comp-import" title="Upload a timeline JSON file to this scene">Upload Scene</button>
+                <input type="file" id="file-comp-import" accept=".json,application/json" class="hidden" />
+              </div>
+            </div>
+            <div class="composer-scroll">
+              <table class="cue-table">
+                <colgroup>
+                  <col class="col-idx" />
+                  <col class="col-voice" />
+                  <col class="col-sfx" />
+                  <col class="col-spine" />
+                  <col class="col-motion" />
+                  <col class="col-speed" />
+                  <col class="col-hold" />
+                  <col class="col-lip" />
+                  <col class="col-speaker" />
+                  <col class="col-subtitle" />
+                  <col class="col-actions" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Voice Audio</th>
+                    <th>Sound Effect</th>
+                    <th>Spine / BG</th>
+                    <th>Motion / Eyes</th>
+                    <th>Speed</th>
+                    <th>Hold ms</th>
+                    <th>Lip</th>
+                    <th>Speaker</th>
+                    <th>Subtitle</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="composer-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          </div> <!-- /#scene-vn-workspace -->
+        </div>
+      </section>
+
+      <!-- ==================== 2C. SMART DEVICE (IN-GAME TABLET: TALK + TWEETY) ==================== -->
+      <section class="tab-pane" id="pane-smart-device">
+        <aside class="panel sidebar sd-sidebar">
+          <div class="panel-head">
+            <span>Smart Device</span>
+          </div>
+          <div class="panel-filter">
+            <div class="chips" id="sd-app-tabs">
+              <button class="chip active" data-sdapp="talk">Talk</button>
+              <button class="chip" data-sdapp="tweety">Tweety</button>
+            </div>
+            <input type="text" id="sd-search" class="field" placeholder="Search character, call, or Tweety..." />
+          </div>
+          <div class="item-list" id="sd-list"></div>
+        </aside>
+
+        <div class="sd-workspace">
+          <div class="mobile-tab-list-row mobile-only">
+            <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span>Browse Contacts</span>
+            </button>
+          </div>
+          <div class="sd-tablet-stage" id="scene-phone-workspace">
+            <div class="sd-tablet-unit" id="talk-device-shell">
+              <img class="sd-bezel-rail left" src="https://assets.ggxview.cc/engine/UI/frm_smartdevice_left.png" alt="" aria-hidden="true" />
+
+              <!-- Left Translucent Holographic Side-Tab Column (In-Game Smart Device Style) -->
+              <div class="sd-inner-nav">
+                <div class="sd-nav-group" id="sd-nav-talk-group">
+                  <button class="sd-holo-tab active" id="btn-sd-nav-talk">TALK</button>
+                </div>
+                <div class="sd-nav-group hidden" id="sd-nav-tweety-group">
+                  <button class="sd-holo-tab active" data-twcat="main">Main</button>
+                  <button class="sd-holo-tab" data-twcat="solo">Solo</button>
+                </div>
+              </div>
+
+              <!-- Main Tablet Screen -->
+              <div class="talk-phone-screen sd-tablet-screen">
+                <!-- App 1: TALK (Directory + Call Screen) -->
+                <div class="sd-app-panel" id="sd-panel-talk">
+                  <div class="talk-green-header">
+                    <button class="talk-back-btn hidden" id="btn-talk-back" title="Back to Talk List">
+                      <img src="https://assets.ggxview.cc/engine/UI/icon_sns_arrow_back.png" alt="Back" />
+                    </button>
+                    <div class="talk-header-title">TALK</div>
+                  </div>
+
+                  <!-- Sub-view 1A: In-Game TALK Directory List (like Screenshot 3) -->
+                  <div class="sd-talk-directory hidden" id="sd-talk-directory">
+                    <div class="sd-talk-dir-list" id="sd-talk-dir-list"></div>
+                  </div>
+
+                  <!-- Sub-view 1B: In-Game TALK Call Screen (like Screenshot 1) -->
+                  <div class="sd-talk-call-view" id="sd-talk-call-view">
+                    <div class="talk-caller-bar">
+                      <div class="talk-caller-name" id="talk-caller-name">Select a Talk</div>
+                      <div class="talk-caller-status" id="talk-caller-status">Receiving</div>
+                    </div>
+
+                    <div class="talk-screen-body" id="talk-screen-body">
+                      <div class="talk-topic-row">
+                        <div class="talk-call-topic" id="talk-call-topic"></div>
+                        <div class="talk-line-meta" id="talk-call-progress"></div>
+                      </div>
+
+                      <div class="talk-avatar-stage" id="talk-avatar-stage">
+                        <canvas id="talk-visualizer-canvas" width="320" height="320"></canvas>
+                        <img id="talk-caller-avatar" class="talk-caller-avatar" alt="Caller" />
+                      </div>
+
+                      <!-- State A: Incoming Call Ringing (Later / Respond) -->
+                      <div class="talk-incoming-controls hidden" id="talk-incoming-controls">
+                        <button class="talk-call-action-btn decline" id="btn-talk-decline" title="Later">
+                          <img src="https://assets.ggxview.cc/engine/UI/bt_sns_takl_later.png" alt="Later" />
+                          <span>Later</span>
+                        </button>
+                        <button class="talk-call-action-btn answer" id="btn-talk-answer" title="Respond">
+                          <img src="https://assets.ggxview.cc/engine/UI/bt_sns_takl_answer.png" alt="Respond" />
+                          <span>Respond</span>
+                        </button>
+                      </div>
+
+                      <!-- State B & C: Active Call / Paused / Ended -->
+                      <div class="talk-active-area hidden" id="talk-active-area">
+                        <div class="talk-subtitle-box" id="talk-subtitle-box" title="Click for next line">
+                          <div class="talk-subtitle-text" id="talk-subtitle-text"></div>
+                        </div>
+
+                        <div class="talk-active-controls hidden" id="talk-active-controls">
+                          <button class="talk-ctrl-pill talk-nav-btn" id="btn-talk-prev" title="Previous Line" aria-label="Previous Line">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 6.5L8.5 12L15.5 17.5V6.5Z"/></svg>
+                          </button>
+                          <button class="talk-ctrl-pill talk-nav-btn" id="btn-talk-next" title="Next Line" aria-label="Next Line">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 6.5L15.5 12L8.5 17.5V6.5Z"/></svg>
+                          </button>
+                          <button class="talk-ctrl-pill talk-end-btn danger" id="btn-talk-end" title="End Call">End Call</button>
+                        </div>
+
+                        <div class="talk-ended-controls hidden" id="talk-ended-controls">
+                          <button class="talk-game-btn pink hidden" id="btn-talk-resume">
+                            <span>Resume</span>
+                          </button>
+                          <button class="talk-game-btn blue" id="btn-talk-redial">
+                            <span>Ring Again</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Always-visible bottom Subtitles / Voices bar (matches Screenshot 1) -->
+                      <div class="talk-toggles-row">
+                        <div class="talk-toggle-card">
+                          <span class="talk-toggle-label">Subtitles</span>
+                          <button class="talk-switch-btn" id="btn-talk-toggle-sub" data-on="true" aria-pressed="true" title="Toggle Subtitles">
+                            <img src="https://assets.ggxview.cc/engine/UI/bt_toggle_on.png" alt="ON" />
+                          </button>
+                        </div>
+                        <div class="talk-toggle-card">
+                          <span class="talk-toggle-label">Voices</span>
+                          <button class="talk-switch-btn" id="btn-talk-toggle-voice" data-on="true" aria-pressed="true" title="Toggle Voices">
+                            <img src="https://assets.ggxview.cc/engine/UI/bt_toggle_on.png" alt="ON" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- App 2: TWEETY (In-Game Social Timeline Feed like Screenshot 2) -->
+                <div class="sd-app-panel hidden" id="sd-panel-tweety">
+                  <div class="sd-tweety-header">
+                    <button class="talk-back-btn" id="btn-sd-tweety-back" title="Back to Tweety Feed">
+                      <img src="https://assets.ggxview.cc/engine/UI/icon_sns_arrow_back.png" alt="Back" />
+                    </button>
+                    <div class="sd-tweety-brand">Tweety</div>
+                  </div>
+                  <div class="sd-tweety-body" id="sd-tweety-body">
+                    <div class="hint-text" style="padding:28px;text-align:center;">Choose a Tweety thread from the list to read.</div>
+                  </div>
+                </div>
+              </div>
+
+              <img class="sd-bezel-rail right" src="https://assets.ggxview.cc/engine/UI/frm_smartdevice_right.png" alt="" aria-hidden="true" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2B. INTERACTIVE HOME LOBBY ==================== -->
+      <section class="tab-pane" id="pane-lobby">
+        <aside class="panel sidebar">
+          <div class="panel-head">
+            <span>Lobby Stage</span>
+          </div>
+          <div class="panel-filter">
+            <input type="text" id="lobby-search" class="field" placeholder="Search character or unit..." />
+            <select id="lobby-filters" class="field sidebar-filter-select" aria-label="Lobby Stage Category">
+              <option value="all">All</option>
+              <option value="sbc" selected>Animated Cards</option>
+              <option value="character">Characters</option>
+              <option value="costume">Outfits</option>
+              <option value="sbsx">Event CG</option>
+              <option value="sas">Title Screens</option>
+              <option value="memory_art">Memory Art</option>
+              <option value="hcg_art">H-CG Stills</option>
+              <option value="story_art">Story Art</option>
+            </select>
+          </div>
+          <div class="item-list" id="lobby-list"></div>
+        </aside>
+
+        <section class="viewport-col lobby-main-col">
+          <div class="mobile-tab-list-row mobile-only">
+            <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span>Browse Units</span>
+            </button>
+          </div>
+          <div class="subbar lobby-subbar">
+            <div class="subbar-title" id="lobby-active-title">Interactive Home Lobby</div>
+            <div class="subbar-actions">
+              <select id="lobby-bg-select" class="field compact" title="Background"></select>
+              <select id="lobby-bgm-select" class="field compact" title="Background Music"></select>
+              <button class="btn tiny" id="btn-lobby-bgm-toggle" title="Play / Pause Music">BGM</button>
+              <button class="btn tiny accent" id="btn-lobby-save" title="Save Setup">Set Active</button>
+              <button class="btn tiny primary" id="btn-lobby-shot" title="Save PNG">Save PNG</button>
+              <button class="btn tiny" id="btn-lobby-fs">Fullscreen</button>
+            </div>
+          </div>
+
+          <div class="theater-outer lobby-theater">
+            <div class="stage-16x9 stage-surface lobby-stage" id="lobby-stage">
+              <img id="lobby-bg-img" class="bg-layer" alt="" />
+              <canvas id="lobby-canvas"></canvas>
+              <img id="lobby-static-art" class="lobby-static-art hidden" alt="" />
+              <div class="lobby-ripple-layer" id="lobby-ripple-layer"></div>
+              <div class="zartum-stage-loader hidden" aria-hidden="true">
+                <div class="zartum-loader-emblem">
+                  <img class="zartum-zg-ring" src="https://assets.ggxview.cc/engine/UI/img_loading_txt_blue.png" alt="" />
+                  <img class="zartum-zg-core" src="https://assets.ggxview.cc/engine/UI/img_loading_blue.png" alt="" />
+                </div>
+              </div>
+              <div class="stage-error hidden" id="lobby-error"></div>
+
+              <div class="lobby-hud-top" id="lobby-hud-top">
+                <button class="adv-icon-btn" id="btn-lobby-hide-ui" title="Hide Interface">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2.5 12s3.5-6 9.5-6c2 0 3.7.6 5.1 1.4M21.5 12s-3.5 6-9.5 6c-2 0-3.7-.6-5.1-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <button class="adv-icon-btn adv-fs-inner" id="btn-lobby-fs-inner" title="Fullscreen">
+                  <svg class="ico-fs-enter" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <svg class="ico-fs-exit" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 10h6V4M10 10L4 4M20 14h-6v6M14 14l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="lobby-speech-box mode-bubble" id="lobby-speech-box">
+                <div class="lobby-speech-bg" aria-hidden="true"></div>
+                <div class="lobby-speech-text" id="lobby-speech-text"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel lobby-dock">
+            <div class="lobby-dock-head">
+              <div class="chips" id="lobby-tap-mode">
+                <button class="chip active" data-mode="all">Tap All</button>
+                <button class="chip" data-mode="motion">Special Motions</button>
+                <button class="chip" data-mode="normal">Home Lines</button>
+                <button class="chip" data-mode="seasonal">Seasonal &amp; Birthday</button>
+              </div>
+              <span class="tile-meta" id="lobby-speech-meta">Select a motion or click the live Spine stage</span>
+            </div>
+            <div class="lobby-speech-buttons" id="lobby-speech-buttons"></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 3. GALLERY & COLLECTIBLES (TWO-LAYER CATEGORIES) ==================== -->
+      <section class="tab-pane" id="pane-gallery">
+        <div class="gallery-bar panel compact-gallery-bar">
+          <div class="gallery-top-row">
+            <div class="chips gallery-l1-chips" id="gallery-filters">
+              <button class="chip active" data-group="all1080">All</button>
+              <button class="chip" data-group="story">Story &amp; Event</button>
+              <button class="chip" data-group="char">Characters</button>
+              <button class="chip" data-group="memory">Memories</button>
+              <button class="chip" data-group="cg">H-CG</button>
+              <button class="chip" data-group="bg">Backgrounds</button>
+              <button class="chip" data-group="collectibles">Collectibles</button>
+              <button class="chip" data-group="enemy">Enemies</button>
+              <button class="chip" data-group="direct">Media</button>
+            </div>
+            <div class="gallery-tools">
+              <label class="check"><input type="checkbox" id="chk-gallery-adult" checked /> R18</label>
+              <div class="field-clear-wrap">
+                <input type="text" id="gallery-search" class="field compact" placeholder="Search artwork, character..." />
+                <button type="button" class="field-clear-x hidden" id="btn-gallery-search-clear" title="Clear search" aria-label="Clear search">×</button>
+              </div>
+              <span class="count-pill" id="gallery-count">0</span>
+            </div>
+          </div>
+          <div class="gallery-sub-row hidden" id="gallery-sub-row">
+            <div class="chips sub-chips" id="gallery-subfilters"></div>
+          </div>
+        </div>
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </section>
+
+      <!-- ==================== 4. AUDIO ARCHIVE ==================== -->
+      <section class="tab-pane" id="pane-audio">
+        <div class="panel audio-bank-bar">
+          <div class="chips" id="audio-bank-chips">
+            <button class="chip active" data-bank="ALL">All Voices &amp; SFX</button>
+            <button class="chip" data-bank="ASCS">Home &amp; Lounge</button>
+            <button class="chip" data-bank="ASS">Special</button>
+            <button class="chip" data-bank="ASCB">Battle</button>
+            <button class="chip" data-bank="ASCM">Expressions</button>
+            <button class="chip" data-bank="ASTM">Talk</button>
+            <button class="chip" data-bank="ASASE">Story SFX</button>
+            <button class="chip" data-bank="SE">Battle SFX</button>
+            <button class="chip" data-bank="LocalSFX">System SFX</button>
+          </div>
+        </div>
+        <div class="audio-columns">
+          <aside class="panel audio-col-left">
+            <div class="panel-head">
+              <span>Soundtrack BGM</span>
+            </div>
+            <div class="panel-filter">
+              <input type="text" id="bgm-search" class="field" placeholder="Search BGM title or artist..." />
+              <div class="chips" id="bgm-category-chips">
+                <button class="chip active" data-cat="all">All</button>
+                <button class="chip" data-cat="instrumental">Instrumental</button>
+                <button class="chip" data-cat="vocal">Vocal</button>
+              </div>
+            </div>
+            <div class="item-list" id="bgm-list"></div>
+          </aside>
+
+          <section class="panel audio-col-right">
+            <div class="panel-head">
+              <span>Voices &amp; Sound Effects</span>
+            </div>
+            <div class="audio-mini-split" id="audio-mini-split">
+              <div class="mini-ch-card voice">
+                <span class="ch-pill voice">Voice</span>
+                <div class="ch-info">
+                  <div class="ch-title" id="voice-ch-title">Idle</div>
+                  <div class="ch-sub" id="voice-ch-sub">Click a dialogue clip below</div>
+                </div>
+                <button class="btn tiny" id="btn-voice-stop" title="Stop Voice">■</button>
+                <button class="btn tiny accent" id="btn-voice-duck" title="Lower music while speaking">Duck</button>
+                <input type="range" id="rng-voice-vol" class="ggx-vol-slider sm" min="0" max="1" step="0.02" value="0.95" title="Voice Volume" />
+              </div>
+              <div class="mini-ch-card sfx">
+                <span class="ch-pill sfx">SFX</span>
+                <div class="ch-info">
+                  <div class="ch-title" id="sfx-ch-title">One-Shot Polyphonic</div>
+                  <div class="ch-sub"><span id="sfx-ch-active">0 active</span></div>
+                </div>
+                <button class="btn tiny" id="btn-sfx-stop" title="Stop Sound Effects">Clear</button>
+                <button class="btn tiny" id="btn-sfx-mute" title="Mute / Unmute">🔊</button>
+                <input type="range" id="rng-sfx-vol" class="ggx-vol-slider sm" min="0" max="1" step="0.02" value="0.85" title="Sound Effects Volume" />
+              </div>
+            </div>
+            <div class="voice-panes">
+              <div class="voice-pane">
+                <input type="text" id="voice-group-search" class="field" placeholder="Filter character or category..." />
+                <div class="item-list" id="voice-group-list"></div>
+              </div>
+              <div class="voice-pane">
+                <div class="voice-pane-title" id="active-voice-group-title">Select a voice or SFX category</div>
+                <div class="item-list" id="voice-track-list"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="panel audio-bar ggx-audio-deck bgm-deck" id="bgm-footer-deck" title="Open Player">
+          <img id="bgm-deck-cover" class="bgm-cover-thumb hidden" title="Open Player" alt="" />
+          <div class="ggx-deck-transport">
+            <button class="ggx-deck-nav" id="btn-deck-prev" title="Previous Track">⏮</button>
+            <button class="ggx-play-btn" id="btn-deck-play" title="Play / Pause">▶</button>
+            <button class="ggx-deck-nav" id="btn-deck-next" title="Next Track">⏭</button>
+          </div>
+          <div class="ggx-eq" id="deck-eq" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="ggx-deck-center">
+            <div class="ggx-deck-meta">
+              <div class="row" style="min-width:0; gap:8px;">
+                <div class="audio-bar-title" id="deck-title">No BGM track selected</div>
+                <span class="badge hidden" id="bgm-loop-badge"></span>
+              </div>
+              <span class="ggx-time" id="deck-time">00:00 / 00:00</span>
+            </div>
+            <div class="ggx-seek-wrap" id="deck-seek-track">
+              <div class="ggx-seek-bg">
+                <div class="ggx-loop-range hidden" id="deck-loop-range"></div>
+                <div class="ggx-seek-fill" id="deck-seek-fill"></div>
+                <div class="ggx-seek-thumb" id="deck-seek-thumb"></div>
+              </div>
+            </div>
+          </div>
+          <div class="ggx-deck-right">
+            <button class="ggx-pill-toggle" id="btn-deck-loop" title="Loop Track">↻ Loop</button>
+            <button class="ggx-deck-nav" id="btn-deck-mute" title="Mute / Unmute">🔊</button>
+            <input type="range" id="rng-deck-vol" class="ggx-vol-slider" min="0" max="1" step="0.02" value="0.8" title="Music Volume" />
+            <span class="bgm-expand-chevron" aria-hidden="true" title="Expand Fullscreen Player">
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 6. ABOUT ==================== -->
+      <section class="tab-pane" id="pane-about">
+        <div class="about-scroll">
+          <div class="about-container">
+            <section class="about-hero">
+              <div class="about-hero-head">
+                <h1 class="about-title">GGXView</h1>
+                <span class="about-game-pill">Muv-Luv Girls Garden X</span>
+              </div>
+              <p class="about-lead">
+                Interactive archive and viewer for Muv-Luv Girls Garden X — browse student directories, story &amp; event episodes, 2D live ADV scenes, Smart Device Talk &amp; Tweety, Lobby, Spine models, gallery artwork, and soundtracks.
+              </p>
+            </section>
+
+            <div class="about-grid">
+              <section class="wiki-box about-importer-box" id="about-importer-card">
+                <div class="wiki-box-head">
+                  <h2>Data Importer</h2>
+                </div>
+                <p class="about-card-text">
+                  Import or update game files from your PC installation into GGXView. Unchanged files are skipped via MD5 check, and changed files are replaced directly.
+                </p>
+                <div class="about-import-meta hidden" id="about-import-meta"></div>
+                <div class="about-mobile-note hidden" id="about-mobile-import-note">
+                  Data Importer cannot access local game folders on mobile devices. Open GGXView on PC to import or update game data.
+                </div>
+                <div class="about-import-actions">
+                  <button type="button" class="btn accent" id="btn-import-data" title="Open Asset Importer">
+                    Open Asset Importer
+                  </button>
+                </div>
+              </section>
+
+              <section class="wiki-box about-info-box">
+                <div class="wiki-box-head">
+                  <h2>Modules</h2>
+                </div>
+                <div class="about-feature-list">
+                  <div class="about-feature-item">
+                    <strong>Characters &amp; Episodes</strong>
+                    <span>Student profiles, squad rosters, card stats, memories, and full Main Story &amp; Event episode browser.</span>
+                  </div>
+                  <div class="about-feature-item">
+                    <strong>Scenes &amp; Composer</strong>
+                    <span>ADV scene player with multi-actor Spine, cockpit views, reactions, VFX, voice sync, and capture.</span>
+                  </div>
+                  <div class="about-feature-item">
+                    <strong>Smart Device &amp; Lobby</strong>
+                    <span>Interactive Talk voice calls, Tweety threads, and customizable Spine or artwork Lobby stage.</span>
+                  </div>
+                  <div class="about-feature-item">
+                    <strong>Spine, Gallery &amp; Audio</strong>
+                    <span>Spine animation inspector (including MG Units &amp; H-CG), artwork gallery, and lossless audio player.</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <section class="wiki-box about-credits-box">
+              <div class="wiki-box-head">
+                <h2>Credits</h2>
+              </div>
+              <footer class="wiki-copyright-footer about-cr-inline" id="about-copyright-footer">
+                <img class="wiki-cr-logo" src="https://assets.ggxview.cc/engine/UI/curtain_logo.png" alt="Muv-Luv Girls Garden X" />
+                <div class="wiki-cr-legal">
+                  <p class="wiki-cr-notice">© Muv-Luv: The Answer / EXNOA LLC / KMS, Inc. All rights reserved.</p>
+                  <p class="wiki-cr-disclaimer">
+                    Muv-Luv Girls Garden X and all related characters, illustrations, animations, audio, names, and trademarks are the property of their respective copyright holders and publisher, Muv-Luv: The Answer. This website is an independent, non-commercial fan archive made by the community for the community and is not affiliated with or endorsed by the rights holders.
+                  </p>
+                </div>
+              </footer>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Fullscreen Music Jukebox Overlay (expands from BGM Footer) -->
+  <div class="bgm-fs-overlay hidden" id="bgm-fs-overlay" role="dialog" aria-label="Soundtrack Player">
+    <div class="bgm-fs-backdrop">
+      <img id="bgm-fs-backdrop-img" alt="" />
+    </div>
+    <div class="bgm-fs-topbar" id="bgm-fs-topbar" title="Click bar to minimize to footer">
+      <div class="bgm-fs-brand">
+        <span class="bgm-fs-now-pill">NOW PLAYING</span>
+        <span class="badge hidden" id="bgm-fs-cat-badge"></span>
+      </div>
+      <span class="bgm-min-chevron" id="btn-bgm-fs-close" aria-label="Minimize player" title="Minimize to footer">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+    </div>
+    <div class="bgm-fs-body">
+      <div class="bgm-fs-art-col">
+        <div class="bgm-fs-cover-frame" id="bgm-fs-cover-trigger" title="View Cover Art">
+          <img id="bgm-fs-cover" class="hidden" alt="OST Cover Art" />
+          <div class="bgm-fs-cover-placeholder" id="bgm-fs-cover-empty">♪</div>
+          <span class="bgm-fs-art-zoom" id="bgm-fs-art-hint" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </div>
+      </div>
+      <div class="bgm-fs-ctrl-col">
+        <div class="bgm-fs-eq ggx-eq" id="bgm-fs-eq" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <h2 class="bgm-fs-title" id="bgm-fs-title">No BGM track selected</h2>
+        <div class="bgm-fs-artist hidden" id="bgm-fs-artist"></div>
+        <div class="bgm-fs-meta-row">
+          <span class="badge hidden" id="bgm-fs-loop-badge"></span>
+          <span class="ggx-time" id="bgm-fs-time">00:00 / 00:00</span>
+        </div>
+        <div class="ggx-seek-wrap bgm-fs-seek" id="bgm-fs-seek-track">
+          <div class="ggx-seek-bg">
+            <div class="ggx-loop-range hidden" id="bgm-fs-loop-range"></div>
+            <div class="ggx-seek-fill" id="bgm-fs-seek-fill"></div>
+            <div class="ggx-seek-thumb" id="bgm-fs-seek-thumb"></div>
+          </div>
+        </div>
+        <div class="bgm-fs-controls">
+          <button class="ggx-deck-nav lg" id="btn-bgm-fs-prev" title="Previous Track">⏮</button>
+          <button class="ggx-play-btn lg" id="btn-bgm-fs-play" title="Play / Pause">▶</button>
+          <button class="ggx-deck-nav lg" id="btn-bgm-fs-next" title="Next Track">⏭</button>
+          <button class="ggx-pill-toggle" id="btn-bgm-fs-loop" title="Loop Track">↻ Loop</button>
+          <button class="ggx-deck-nav" id="btn-bgm-fs-mute" title="Mute / Unmute">🔊</button>
+          <input type="range" id="rng-bgm-fs-vol" class="ggx-vol-slider" min="0" max="1" step="0.02" value="0.8" title="Music Volume" />
+        </div>
+        <div class="bgm-fs-queue-head-row">
+          <span class="bgm-fs-queue-head">Playlist Queue</span>
+          <div class="chips" id="bgm-fs-cat-chips">
+            <button class="chip active" data-cat="all">All</button>
+            <button class="chip" data-cat="instrumental">Instrumental</button>
+            <button class="chip" data-cat="vocal">Vocal</button>
+          </div>
+        </div>
+        <div class="bgm-fs-queue" id="bgm-fs-queue"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Resolution Lightbox -->
+  <div class="modal hidden" id="lightbox-modal">
+    <div class="modal-bg" id="lightbox-close-bg"></div>
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title-row">
+            <div class="modal-title" id="lb-title">Illustration</div>
+            <span class="lb-index-pill hidden" id="lb-index-pill">1 / 1</span>
+          </div>
+          <div class="modal-sub" id="lb-sub"></div>
+        </div>
+        <div class="subbar-actions">
+          <button class="btn hidden" id="lb-jump-card">Card Info</button>
+          <button class="btn hidden" id="lb-jump-char">Open Character</button>
+          <button class="btn" id="lb-full">⛶ Fullscreen</button>
+          <a id="lb-download" class="btn accent" download>Save</a>
+          <button id="lb-close" class="btn primary">Close</button>
+        </div>
+      </div>
+      <div class="modal-viewer-wrap">
+        <button type="button" class="lb-nav-btn lb-nav-prev hidden" id="lb-prev" title="Previous (←)" aria-label="Previous image">‹</button>
+        <div class="modal-viewer" id="lb-body"></div>
+        <button type="button" class="lb-nav-btn lb-nav-next hidden" id="lb-next" title="Next (→)" aria-label="Next image">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Bank Audio Picker Modal -->
+  <div class="modal hidden" id="audio-picker-modal">
+    <div class="modal-bg" id="picker-close-bg"></div>
+    <div class="modal-sheet picker-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="picker-title">Assign Audio Clip</div>
+          <div class="modal-sub" id="picker-sub">Browse character voices &amp; sound effects with instant preview</div>
+        </div>
+        <div class="subbar-actions">
+          <button class="btn" id="btn-picker-clear">Set Silent</button>
+          <button class="btn primary" id="btn-picker-close">Close</button>
+        </div>
+      </div>
+
+      <div class="picker-bar">
+        <div class="chips" id="picker-bank-chips">
+          <button class="chip active" data-bank="SUGGESTED">Suggested</button>
+          <button class="chip" data-bank="ASA">Scene</button>
+          <button class="chip" data-bank="ASCS">Home &amp; Lounge</button>
+          <button class="chip" data-bank="ASS">Special</button>
+          <button class="chip" data-bank="ASCB">Battle</button>
+          <button class="chip" data-bank="ASCM">Expressions</button>
+          <button class="chip" data-bank="ASTM">Talk</button>
+          <button class="chip" data-bank="ASASE">Story SFX</button>
+          <button class="chip" data-bank="SE">Battle SFX</button>
+          <button class="chip" data-bank="LocalSFX">System SFX</button>
+          <button class="chip" data-bank="ALL">All</button>
+        </div>
+        <input type="text" id="picker-search" class="field" placeholder="Search character or clip title..." />
+      </div>
+
+      <div class="picker-preview-bar ggx-mini-player">
+        <audio id="picker-preview-audio" class="hidden"></audio>
+        <button class="ggx-play-btn sm" id="btn-picker-play" title="Play / Pause preview">▶</button>
+        <div class="ggx-mini-main">
+          <div class="ggx-mini-top">
+            <span class="tile-meta" id="picker-preview-label">Click any clip to preview</span>
+            <div class="row" style="gap:8px">
+              <span class="badge ok" id="picker-duration-info">—</span>
+              <span class="ggx-time" id="picker-time">00:00 / 00:00</span>
+            </div>
+          </div>
+          <div class="ggx-seek-wrap" id="picker-seek-track">
+            <div class="ggx-seek-bg">
+              <div class="ggx-seek-fill" id="picker-seek-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="picker-columns">
+        <div class="picker-col-left">
+          <div class="item-list" id="picker-group-list"></div>
+        </div>
+        <div class="picker-col-right">
+          <div class="item-list" id="picker-track-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Searchable Spine Picker Modal -->
+  <div class="modal hidden" id="spine-picker-modal">
+    <div class="modal-bg" id="spine-picker-close-bg"></div>
+    <div class="modal-sheet picker-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="spine-picker-title">Select Spine Model</div>
+          <div class="modal-sub" id="spine-picker-sub">Filter by category or search heroine/CG Spine model</div>
+        </div>
+        <div class="subbar-actions">
+          <button class="btn" id="btn-spine-picker-clear">No Spine</button>
+          <button class="btn primary" id="btn-spine-picker-close">Close</button>
+        </div>
+      </div>
+
+      <div class="picker-bar">
+        <div class="chips" id="spine-picker-chips">
+          <button class="chip active" data-prefix="ALL">All</button>
+          <button class="chip" data-prefix="SCS">Standing</button>
+          <button class="chip" data-prefix="SBSX">H-CG</button>
+          <button class="chip" data-prefix="SBCV">Cockpit</button>
+          <button class="chip" data-prefix="SCBS">Back View</button>
+          <button class="chip" data-prefix="SBES">Skill Cut-In</button>
+          <button class="chip" data-prefix="SBC">Battle</button>
+          <button class="chip" data-prefix="SBM">MG / Mecha</button>
+          <button class="chip" data-prefix="SAS">Title</button>
+        </div>
+        <input type="text" id="spine-picker-search" class="field" placeholder="Search character or model..." />
+      </div>
+
+      <div class="picker-col-right" style="padding:10px; overflow-y:auto;">
+        <div class="item-list" id="spine-picker-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Character Card & Memory Card Detail Overlay -->
+  <div class="modal hidden" id="card-detail-modal">
+    <div class="modal-bg" id="cd-close-bg"></div>
+    <div class="modal-sheet card-detail-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="cd-modal-title">Card Details</div>
+          <div class="modal-sub" id="cd-modal-sub"></div>
+        </div>
+        <div class="subbar-actions">
+          <button class="btn accent" id="cd-btn-full-art">View Full Art</button>
+          <a id="cd-btn-download" class="btn" download>Save PNG</a>
+          <button id="cd-btn-close" class="btn primary">Close</button>
+        </div>
+      </div>
+      <div class="card-detail-body">
+        <div class="card-detail-media-col" id="cd-media-stage">
+          <div class="card-detail-art-frame" id="cd-art-trigger" title="View Full Artwork">
+            <img id="cd-modal-img" alt="Card Artwork" />
+            <img id="cd-modal-rarity-img" class="cd-rarity-img hidden" alt="" />
+            <span class="char-card-rarity hidden" id="cd-modal-rarity">SSR</span>
+          </div>
+          <div class="cd-media-tabs hidden" id="cd-media-tabs"></div>
+        </div>
+        <div class="card-detail-info-col">
+          <div class="cd-info-wave-card">
+            <div class="cd-heroine-head" id="cd-heroine-head"></div>
+            <div class="cd-tags-row" id="cd-tags-row"></div>
+            <div class="cd-stats-section hidden" id="cd-stats-section"></div>
+            <div class="cd-quote-section hidden" id="cd-quote-section"></div>
+            <div class="cd-links-groups" id="cd-links-groups"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Data Importer Overlay -->
+  <div class="modal hidden" id="import-modal">
+    <div class="modal-bg" id="import-close-bg"></div>
+    <div class="modal-sheet import-sheet">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Import Data</div>
+          <div class="modal-sub" id="import-last-meta"></div>
+        </div>
+        <div class="subbar-actions">
+          <button id="btn-import-close" class="btn primary">Close</button>
+        </div>
+      </div>
+
+      <div class="import-modal-body">
+        <div class="import-example-paths">
+          <div class="import-path-title">Default Game Data Locations</div>
+          <code>%USERPROFILE%\AppData\LocalLow\Unity\KMS_マブラヴ・ガールズガーデン</code>
+          <code>%USERPROFILE%\AppData\LocalLow\KMS\マブラヴ・ガールズガーデン</code>
+        </div>
+
+        <div class="import-field-card">
+          <div class="import-field-head">
+            <label for="inp-unity-dir" class="import-field-label">Unity Data</label>
+            <span class="import-val-pill" id="val-unity-status"></span>
+          </div>
+          <div class="import-input-row">
+            <input type="text" id="inp-unity-dir" class="field" placeholder="Select folder..." autocomplete="off" />
+            <button type="button" class="btn" id="btn-browse-unity">Browse</button>
+          </div>
+        </div>
+
+        <div class="import-field-card">
+          <div class="import-field-head">
+            <label for="inp-local-dir" class="import-field-label">Local Data</label>
+            <span class="import-val-pill" id="val-local-status"></span>
+          </div>
+          <div class="import-input-row">
+            <input type="text" id="inp-local-dir" class="field" placeholder="Select folder..." autocomplete="off" />
+            <button type="button" class="btn" id="btn-browse-local">Browse</button>
+          </div>
+        </div>
+
+        <div class="import-progress-box hidden" id="import-progress-box">
+          <div class="import-prog-head">
+            <span class="import-phase-lbl" id="import-phase-lbl"></span>
+            <span class="import-pct-lbl" id="import-pct-lbl">0%</span>
+          </div>
+          <div class="import-bar-track">
+            <div class="import-bar-fill" id="import-bar-fill" style="width:0%"></div>
+          </div>
+          <div class="import-prog-sub">
+            <span class="import-cur-item" id="import-cur-item"></span>
+            <span class="import-time-meta" id="import-time-meta"></span>
+          </div>
+          <div class="import-stats-grid">
+            <div class="import-stat-tile st-new">
+              <span class="import-stat-v" id="imp-st-created">0</span>
+              <span class="import-stat-k">Added</span>
+            </div>
+            <div class="import-stat-tile st-upd">
+              <span class="import-stat-v" id="imp-st-updated">0</span>
+              <span class="import-stat-k">Updated</span>
+            </div>
+            <div class="import-stat-tile st-skip">
+              <span class="import-stat-v" id="imp-st-skipped">0</span>
+              <span class="import-stat-k">Skipped</span>
+            </div>
+            <div class="import-stat-tile st-err">
+              <span class="import-stat-v" id="imp-st-errors">0</span>
+              <span class="import-stat-k">Errors</span>
+            </div>
+          </div>
+          <div class="import-error-msg hidden" id="import-error-msg"></div>
+        </div>
+      </div>
+
+      <div class="import-modal-foot">
+        <div class="import-foot-left">
+          <button type="button" class="btn danger hidden" id="btn-import-cancel">Cancel</button>
+        </div>
+        <div class="import-foot-right">
+          <button type="button" class="btn accent" id="btn-import-start" disabled>Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="floating-top-btn hidden" id="btn-scroll-top" title="Back to top" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+
+  <script src="./config.js"></script>
+  <script src="./cloud_adapter.js"></script>
+  <script src="./vfx_engine.js?v=6"></script>
+  <script src="./app.js?v=76"></script>
+</body>
+</html>

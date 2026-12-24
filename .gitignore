@@ -1,0 +1,26 @@
+# Local game data & extracted assets (NEVER commit to public GitHub repo)
+data/
+data_old/
+unity_data/
+local_data/
+engine_assets/StreamingAssets/aa/StandaloneWindows64/*.bundle
+engine_assets/UI/
+engine_assets/VFX/textures/
+engine_assets/Fonts/
+
+# Secrets & local env
+.env
+.env.cloud
+.dev.vars
+*.pem
+*.key
+
+# Python & Node artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.wrangler/
+.DS_Store
+Thumbs.db

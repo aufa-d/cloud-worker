@@ -1,0 +1,13 @@
+# Unity / Asset / Audio / MasterData Extraction (GitHub Actions windows-latest & Initial Seeding)
+UnityPy>=1.10.18
+Pillow>=10.4.0
+lz4>=4.3.3
+msgpack>=1.1.0
+fmod-toolkit>=1.0.0
+pyogg>=0.6.14a1
+python-fsb5>=1.0.0
+soundfile>=0.12.1
+mutagen>=1.47.0
+
+# S3-Agnostic Cloud Storage (Backblaze B2 & Cloudflare R2)
+boto3>=1.35.0
