@@ -1819,44 +1819,14 @@
 
       this.cockpitMonitorRect = null;
       if (isCockpitSpine && mode === "cockpit") {
-        // Assembled CockpitView Monitor (518x518 single-pilot or wide 680x540 tandem duo cockpit with face_locator_2)
+        // Exact Unity Scenario.prefab CockpitView (520x520) — identical to Episode Scenes cockpit logic
         const monScale = 1.32;
-        const fl1 = this.skeleton.findBone("face_locator");
-        const fl2 = this.skeleton.findBone("face_locator_2");
-        if (fl1 && fl2 && isFinite(fl1.worldX) && isFinite(fl2.worldX)) {
-          const dx = Math.abs(fl2.worldX - fl1.worldX);
-          const dy = Math.abs(fl2.worldY - fl1.worldY);
-          const midX = (fl1.worldX + fl2.worldX) * 0.5;
-          const midY = (fl1.worldY + fl2.worldY) * 0.5;
-          const baseW = 680;
-          const baseH = 540;
-          const skelScale = Math.min(0.68, Math.min(540 / (dx + 440), 430 / (dy + 380)));
-          this.cockpitMonitorRect = {
-            cx: 0,
-            cy: 0,
-            size: baseW * monScale,
-            sizeW: baseW * monScale,
-            sizeH: baseH * monScale,
-            monScale,
-            isDuo: true,
-            skelScale,
-            skelOffX: -midX * skelScale,
-            skelOffY: -(midY - 35) * skelScale,
-          };
-        } else {
-          this.cockpitMonitorRect = {
-            cx: 0,
-            cy: 0,
-            size: 518 * monScale,
-            sizeW: 518 * monScale,
-            sizeH: 518 * monScale,
-            monScale,
-            isDuo: false,
-            skelScale: 0.90,
-            skelOffX: 0,
-            skelOffY: -700,
-          };
-        }
+        this.cockpitMonitorRect = {
+          cx: 0,
+          cy: 0,
+          size: 520 * monScale,
+          monScale,
+        };
         cam.zoom = Math.min(1920 / cam.viewportWidth, 1080 / cam.viewportHeight);
         cam.position.set(0, 0, 0);
       } else if (mode === "full") {
@@ -2579,15 +2549,11 @@
           }
         }
         if (this.cockpitMonitorRect && this.frameMode === "cockpit") {
-          const cr = this.cockpitMonitorRect;
-          const ms = cr.monScale || 1.32;
-          const sc = cr.skelScale ?? 0.90;
-          const offX = cr.skelOffX ?? 0;
-          const offY = cr.skelOffY ?? -700;
-          this.skeleton.scaleX = (this.flipX ? -1 : 1) * sc * ms;
-          this.skeleton.scaleY = sc * ms;
-          this.skeleton.x = (cr.cx || 0) + (this.flipX ? -offX : offX) * ms;
-          this.skeleton.y = (cr.cy || 0) + offY * ms;
+          // Exact Eps Scene CockpitView skeleton pose (decoupled from monScale so Spine physics stay authentic)
+          this.skeleton.scaleX = (this.flipX ? -1 : 1) * 0.90;
+          this.skeleton.scaleY = 0.90;
+          this.skeleton.x = 0;
+          this.skeleton.y = -700;
         } else {
           this.skeleton.scaleX = this.flipX ? -1 : 1;
           this.skeleton.scaleY = 1;
@@ -2623,22 +2589,29 @@
         const cam = this.renderer.camera;
         if (this.cockpitMonitorRect && this.frameMode === "cockpit" && cam && cam.viewportWidth && cam.viewportHeight) {
           const cr = this.cockpitMonitorRect;
-          const crW = cr.sizeW ?? cr.size;
-          const crH = cr.sizeH ?? cr.size;
-          const viewW = cam.viewportWidth * cam.zoom;
-          const viewH = cam.viewportHeight * cam.zoom;
-          const sxRaw = Math.round((0.5 + ((cr.cx - crW * 0.5 - cam.position.x) / viewW)) * this.canvas.width);
-          const syRaw = Math.round((0.5 + ((cr.cy - crH * 0.5 - cam.position.y) / viewH)) * this.canvas.height);
-          const swRaw = Math.round((crW / viewW) * this.canvas.width);
-          const shRaw = Math.round((crH / viewH) * this.canvas.height);
-          const pad = Math.max(1, Math.round(Math.min(swRaw, shRaw) * 0.012));
-          const sx = Math.max(0, sxRaw + pad);
-          const sy = Math.max(0, syRaw + pad);
-          const sw = Math.max(1, Math.min(this.canvas.width - sx, swRaw - pad * 2));
-          const sh = Math.max(1, Math.min(this.canvas.height - sy, shRaw - pad * 2));
+          const baseZoom = cam.zoom;
+          const baseX = cam.position.x;
+          const baseY = cam.position.y;
+          const viewW = cam.viewportWidth * baseZoom;
+          const viewH = cam.viewportHeight * baseZoom;
+          const sxPct = 0.5 + ((cr.cx - cr.size * 0.5 - baseX) / viewW);
+          const syBotPct = 0.5 + ((cr.cy - cr.size * 0.5 - baseY) / viewH);
+          const swPct = cr.size / viewW;
+          const shPct = cr.size / viewH;
+          const fullW = Math.round(swPct * this.canvas.width);
+          const fullH = Math.round(shPct * this.canvas.height);
+          const ins = Math.max(2, Math.round(Math.min(fullW, fullH) * 0.012));
+          const sx = Math.max(0, Math.round(sxPct * this.canvas.width) + ins);
+          const sy = Math.max(0, Math.round(syBotPct * this.canvas.height) + ins);
+          const sw = Math.max(1, Math.min(this.canvas.width - sx, fullW - ins * 2));
+          const sh = Math.max(1, Math.min(this.canvas.height - sy, fullH - ins * 2));
+          const cornerRad = Math.min(sw, sh) * (20 / 520);
+          cam.zoom = baseZoom / cr.monScale;
+          cam.position.set((baseX - cr.cx) / cr.monScale, (baseY - cr.cy) / cr.monScale, 0);
           if (useSingleFbo) {
             const fboRes = this._ensureFadeFbo(this.canvas.width, this.canvas.height);
             gl.disable(gl.SCISSOR_TEST);
+            gl.disable(gl.STENCIL_TEST);
             gl.bindFramebuffer(gl.FRAMEBUFFER, fboRes.fbo);
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
@@ -2646,18 +2619,25 @@
             this.renderer.drawSkeleton(this.skeleton, this.pma);
             this.renderer.end();
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            const usedStencil = this._beginCockpitRoundedStencil(sx, sy, sw, sh, cornerRad);
             gl.enable(gl.SCISSOR_TEST);
             gl.scissor(sx, sy, sw, sh);
             this._drawFadeFboQuad(fboRes, singleAlpha);
             gl.disable(gl.SCISSOR_TEST);
+            if (usedStencil) gl.disable(gl.STENCIL_TEST);
           } else {
+            const usedStencil = this._beginCockpitRoundedStencil(sx, sy, sw, sh, cornerRad);
             gl.enable(gl.SCISSOR_TEST);
             gl.scissor(sx, sy, sw, sh);
             this.renderer.begin();
             this.renderer.drawSkeleton(this.skeleton, this.pma);
             this.renderer.end();
             gl.disable(gl.SCISSOR_TEST);
+            if (usedStencil) gl.disable(gl.STENCIL_TEST);
           }
+          cam.zoom = baseZoom;
+          cam.position.set(baseX, baseY, 0);
+          if (typeof cam.update === "function") cam.update();
         } else if (useSingleFbo) {
           const fboRes = this._ensureFadeFbo(this.canvas.width, this.canvas.height);
           gl.bindFramebuffer(gl.FRAMEBUFFER, fboRes.fbo);
@@ -7757,15 +7737,19 @@
     const viewH = cam.viewportHeight * cam.zoom;
     const leftPct = 50 + ((cr.cx - cam.position.x) / viewW) * 100;
     const topPct = 50 - ((cr.cy - cam.position.y) / viewH) * 100;
-    const wPct = ((cr.sizeW ?? cr.size) / viewW) * 100;
-    const hPct = ((cr.sizeH ?? cr.size) / viewH) * 100;
+    const wPct = (cr.size / viewW) * 100;
+    const hPct = (cr.size / viewH) * 100;
+    const bgWPct = ((cr.size * 0.980) / viewW) * 100;
+    const bgHPct = ((cr.size * 0.980) / viewH) * 100;
+    const cpScale = Number(((cr.monScale || 1) * (1920 / viewW)).toFixed(4));
 
     const bgBox = document.createElement("div");
     bgBox.className = "vn-cockpit-box";
     bgBox.style.left = `${leftPct.toFixed(3)}%`;
     bgBox.style.top = `${topPct.toFixed(3)}%`;
-    bgBox.style.width = `${wPct.toFixed(3)}%`;
-    bgBox.style.height = `${hPct.toFixed(3)}%`;
+    bgBox.style.width = `${bgWPct.toFixed(3)}%`;
+    bgBox.style.height = `${bgHPct.toFixed(3)}%`;
+    bgBox.style.setProperty("--cp-scale", String(cpScale));
     bgLayer.appendChild(bgBox);
 
     const fgBox = document.createElement("div");
@@ -7774,6 +7758,7 @@
     fgBox.style.top = `${topPct.toFixed(3)}%`;
     fgBox.style.width = `${wPct.toFixed(3)}%`;
     fgBox.style.height = `${hPct.toFixed(3)}%`;
+    fgBox.style.setProperty("--cp-scale", String(cpScale));
     const bezel = document.createElement("div");
     bezel.className = "vn-cockpit-bezel";
     fgBox.appendChild(bezel);
