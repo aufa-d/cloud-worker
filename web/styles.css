@@ -12026,3 +12026,99 @@ html[data-device="mobile"] #btn-import-data {
 .modal.hidden .modal-sheet {
   transform: scale(0.97) translateY(6px);
 }
+
+
+/* ==================== COMPLETE FLUID FADE-IN & FADE-OUT TRANSITIONS ==================== */
+/* 1. Custom Select Dropdown & Mobile Bottom Sheet close transitions */
+.ggx-select-menu.is-closing {
+  pointer-events: none !important;
+  animation: ggxSelectOut 0.14s ease-out forwards !important;
+}
+.ggx-select-menu.is-sheet.is-closing {
+  pointer-events: none !important;
+  animation: ggxSheetDown 0.16s ease-out forwards !important;
+}
+.ggx-select-backdrop.is-closing {
+  pointer-events: none !important;
+  animation: ggxFadeOut 0.15s ease-out forwards !important;
+}
+@keyframes ggxSelectOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-4px) scale(0.985); }
+}
+@keyframes ggxSheetDown {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(28px); }
+}
+@keyframes ggxFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 2. App Loader & Stage Loaders smooth fade-in / fade-out */
+.zartum-app-loader,
+.zartum-stage-loader {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.22s ease, visibility 0s linear 0s;
+}
+.zartum-app-loader.hidden,
+.zartum-stage-loader.hidden {
+  display: flex !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.22s ease-out, visibility 0s linear 0.22s;
+}
+
+/* 3. Global Search Results Dropdown smooth glide-in & fade-out */
+.global-search-results {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+.global-search-results.hidden {
+  display: flex !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(-6px) scale(0.985);
+  transition: opacity 0.14s ease-out, transform 0.14s ease-out, visibility 0s linear 0.14s;
+}
+
+/* 4. Floating Back-to-Top Button smooth pop-in & fade-out */
+.floating-top-btn {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, box-shadow 0.15s ease, visibility 0s linear 0s;
+}
+.floating-top-btn.hidden {
+  display: inline-flex !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(10px) scale(0.88);
+  transition: opacity 0.18s ease-out, transform 0.18s ease-out, visibility 0s linear 0.18s;
+}
+
+/* 5. Stage Error Toast smooth fade-in & fade-out */
+.stage-error {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.18s ease, visibility 0s linear 0s;
+}
+.stage-error.hidden {
+  display: block !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.16s ease-out, visibility 0s linear 0.16s;
+}
+
+/* 6. Smart Device App Panel & Gallery Sub-Filter gentle fade-in */
+.sd-app-panel:not(.hidden),
+.gallery-sub-row:not(.hidden) {
+  animation: ggxFadeIn 0.18s ease-out;
+}
