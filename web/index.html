@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>GGXView</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='14' y='14' width='36' height='36' rx='7' transform='rotate(45 32 32)' fill='%23fa3c8c' stroke='%23ffffff' stroke-width='5'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css?v=80" />
+  <link rel="stylesheet" href="./styles.css?v=81" />
   <script src="./vendor/spine-webgl.min.js"></script>
 </head>
 <body>
@@ -230,12 +230,11 @@
             <div class="subbar-title" id="active-spine-title">Select a Spine model</div>
             <div class="subbar-actions">
               <select id="studio-bg-select" class="field compact">
-                <option value="zartum-card" selected>Zartum Studio</option>
-                <option value="TAB/30012">Hiiragi Classroom</option>
-                <option value="grid">Checkered</option>
-                <option value="navy">Dark Stage</option>
-                <option value="green">Green Screen</option>
-              </select>
+                      <option value="zartum-card" selected>Default</option>
+                      <option value="navy">Stage</option>
+                      <option value="grid">Checkered</option>
+                      <option value="green">Green Screen</option>
+                    </select>
               <button class="btn accent" id="btn-spine-fit">Fit</button>
               <button class="btn" id="btn-spine-free">Free Cam</button>
               <button class="btn" id="btn-spine-set-lobby" title="Open in Lobby">Set as Lobby</button>
@@ -1454,6 +1453,6 @@
   <script src="./config.js"></script>
   <script src="./cloud_adapter.js?v=78"></script>
   <script src="./vfx_engine.js?v=6"></script>
-  <script src="./app.js?v=82"></script>
+  <script src="./app.js?v=83"></script>
 </body>
 </html>

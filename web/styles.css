@@ -2507,7 +2507,7 @@ body:has(#app-zartum-loader:not(.hidden)) .zartum-stage-loader { display: none !
   display: block;
 }
 #studio-canvas { cursor: default; }
-#studio-canvas.free-cam { cursor: grab; }
+#studio-canvas.free-cam { cursor: grab; touch-action: none; }
 #studio-canvas.free-cam:active { cursor: grabbing; }
 
 .stage-error {
@@ -2950,7 +2950,6 @@ input[type="range"]:hover::-moz-range-thumb {
   outline: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  background: #000 !important;
 }
 #vn-stage:-webkit-full-screen,
 #studio-stage:-webkit-full-screen,
@@ -2971,7 +2970,6 @@ input[type="range"]:hover::-moz-range-thumb {
   outline: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  background: #000 !important;
 }
 #vn-stage.stage-fs,
 #studio-stage.stage-fs,
@@ -2992,6 +2990,16 @@ input[type="range"]:hover::-moz-range-thumb {
   outline: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+#vn-stage:fullscreen,
+#lobby-stage:fullscreen,
+#lb-body:fullscreen,
+#vn-stage:-webkit-full-screen,
+#lobby-stage:-webkit-full-screen,
+#lb-body:-webkit-full-screen,
+#vn-stage.stage-fs,
+#lobby-stage.stage-fs,
+#lb-body.stage-fs {
   background: #000 !important;
 }
 html.fs-cursor-hidden,

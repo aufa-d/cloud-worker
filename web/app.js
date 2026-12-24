@@ -550,6 +550,102 @@
         },
         { passive: false }
       );
+
+      // Mobile touch support for Free Cam (1-finger pan + 2-finger pinch-to-zoom & pan)
+      let touchMode = "none"; // "none" | "pan" | "pinch"
+      let tLastX = 0;
+      let tLastY = 0;
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1;
+      let pinchLastMidX = 0;
+      let pinchLastMidY = 0;
+
+      const touchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const touchMid = (t1, t2) => ({ x: (t1.clientX + t2.clientX) * 0.5, y: (t1.clientY + t2.clientY) * 0.5 });
+
+      this.canvas.addEventListener(
+        "touchstart",
+        (e) => {
+          if (this.cameraLocked) return;
+          if (e.touches.length === 1) {
+            e.preventDefault();
+            touchMode = "pan";
+            tLastX = e.touches[0].clientX;
+            tLastY = e.touches[0].clientY;
+          } else if (e.touches.length >= 2) {
+            e.preventDefault();
+            touchMode = "pinch";
+            pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
+            pinchStartZoom = this.renderer.camera.zoom;
+            const mid = touchMid(e.touches[0], e.touches[1]);
+            pinchLastMidX = mid.x;
+            pinchLastMidY = mid.y;
+          }
+        },
+        { passive: false }
+      );
+
+      this.canvas.addEventListener(
+        "touchmove",
+        (e) => {
+          if (this.cameraLocked || touchMode === "none") return;
+          const cam = this.renderer.camera;
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          if (touchMode === "pan" && e.touches.length === 1) {
+            e.preventDefault();
+            const dx = e.touches[0].clientX - tLastX;
+            const dy = e.touches[0].clientY - tLastY;
+            tLastX = e.touches[0].clientX;
+            tLastY = e.touches[0].clientY;
+            cam.position.x -= dx * cam.zoom * dpr;
+            cam.position.y += dy * cam.zoom * dpr;
+          } else if (e.touches.length >= 2) {
+            e.preventDefault();
+            if (touchMode !== "pinch") {
+              touchMode = "pinch";
+              pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
+              pinchStartZoom = cam.zoom;
+              const midInit = touchMid(e.touches[0], e.touches[1]);
+              pinchLastMidX = midInit.x;
+              pinchLastMidY = midInit.y;
+              return;
+            }
+            const dist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
+            cam.zoom = Math.max(0.12, Math.min(8.0, pinchStartZoom * (pinchStartDist / dist)));
+            const mid = touchMid(e.touches[0], e.touches[1]);
+            const mdx = mid.x - pinchLastMidX;
+            const mdy = mid.y - pinchLastMidY;
+            pinchLastMidX = mid.x;
+            pinchLastMidY = mid.y;
+            cam.position.x -= mdx * cam.zoom * dpr;
+            cam.position.y += mdy * cam.zoom * dpr;
+          }
+        },
+        { passive: false }
+      );
+
+      const handleTouchEnd = (e) => {
+        if (this.cameraLocked) {
+          touchMode = "none";
+          return;
+        }
+        if (e.touches.length === 1) {
+          touchMode = "pan";
+          tLastX = e.touches[0].clientX;
+          tLastY = e.touches[0].clientY;
+        } else if (e.touches.length >= 2) {
+          touchMode = "pinch";
+          pinchStartDist = Math.max(10, touchDist(e.touches[0], e.touches[1]));
+          pinchStartZoom = this.renderer.camera.zoom;
+          const mid = touchMid(e.touches[0], e.touches[1]);
+          pinchLastMidX = mid.x;
+          pinchLastMidY = mid.y;
+        } else {
+          touchMode = "none";
+        }
+      };
+      this.canvas.addEventListener("touchend", handleTouchEnd, { passive: true });
+      this.canvas.addEventListener("touchcancel", handleTouchEnd, { passive: true });
     }
 
     resize() {
@@ -3683,7 +3779,6 @@
 
   function _captureHistorySnapshot() {
     const activeTab = $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "home";
-    const lbOpen = !$("#lightbox-modal")?.classList.contains("hidden");
     return {
       __ggx: 1,
       tab: activeTab,
@@ -3713,13 +3808,12 @@
             tweetyView: smartDevice.tweetyView || "feed",
           }
         : null,
-      lightbox: lbOpen,
     };
   }
 
   function _historyKeyFor(snap) {
     if (!snap) return "";
-    const parts = [snap.tab || "home", snap.lightbox ? "lb1" : "lb0"];
+    const parts = [snap.tab || "home"];
     if (snap.tab === "characters" && snap.charView) {
       parts.push(
         snap.charView.kind || "",
@@ -3764,7 +3858,7 @@
     _isRestoringHistory = true;
     try {
       const lbEl = $("#lightbox-modal");
-      if (!snap.lightbox && lbEl && !lbEl.classList.contains("hidden")) {
+      if (lbEl && !lbEl.classList.contains("hidden")) {
         _closeLightbox();
       }
       if (snap.ep && typeof epPageState !== "undefined") {
@@ -4008,23 +4102,108 @@
 
     const bgs = state.index.illustrations.filter((i) => i.prefix === "TAB");
     const studioSel = $("#studio-bg-select");
-    const curatedSchoolKeys = [
+    const curatedLabelMap = new Map([
       ["TAB/30012", "Hiiragi Classroom"],
       ["TAB/30022", "Hiiragi Hallway"],
       ["TAB/30032", "Hiiragi Cafeteria"],
       ["TAB/30042", "Hiiragi Courtyard"],
       ["TAB/30052", "Hiiragi Rooftop"],
-    ];
-    const availBgSet = new Set(bgs.map((b) => b.key));
+    ]);
+
+    // Build canonical school order matching team/squad order (then districts order)
+    const schoolOrder = [];
+    const seenSchools = new Set();
+    const pushSchool = (rawName) => {
+      const clean = String(rawName || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seenSchools.has(key)) return;
+      seenSchools.add(key);
+      schoolOrder.push(clean);
+    };
+    const hubsByTeam = new Map();
+    (state.index.characterHubs || []).forEach((h) => {
+      if (!h?.teamName) return;
+      if (!hubsByTeam.has(h.teamName)) hubsByTeam.set(h.teamName, []);
+      hubsByTeam.get(h.teamName).push(h);
+    });
+    (state.index.namedCategories?.teams || []).forEach((tm) => {
+      const mems = hubsByTeam.get(tm.name) || [];
+      const sch = mems.find((m) => m.schoolName)?.schoolName || "";
+      if (sch) pushSchool(sch);
+    });
+    (state.index.characterHubs || []).forEach((h) => {
+      if (h?.schoolName) pushSchool(h.schoolName);
+    });
+    (state.index.namedCategories?.districts || []).forEach((d) => {
+      if (d?.name) pushSchool(d.name);
+    });
+
+    // Helper: extract primary searchable token for each school/district (e.g. "Zorya School District" -> "zorya")
+    const schoolMatchers = schoolOrder.map((schName) => {
+      const baseTok = schName
+        .replace(/\b(school|district|academy|campus|branch|division)\b/gi, "")
+        .trim();
+      return {
+        label: schName,
+        tokens: Array.from(new Set([schName.toLowerCase(), baseTok.toLowerCase()].filter((t) => t.length >= 3))),
+      };
+    });
+
+    const groupedSchoolBgs = new Map();
+    schoolOrder.forEach((s) => groupedSchoolBgs.set(s, []));
+    const otherBgs = [];
+    const seenBgKeys = new Set();
+
+    bgs.forEach((bg) => {
+      if (!bg?.key || seenBgKeys.has(bg.key)) return;
+      seenBgKeys.add(bg.key);
+      const label = curatedLabelMap.get(bg.key) || bg.title || bg.stem || bg.key;
+      const hay = `${label} ${bg.title || ""}`.toLowerCase();
+      let matchedSchool = null;
+      for (const sm of schoolMatchers) {
+        if (sm.tokens.some((tok) => hay.includes(tok))) {
+          matchedSchool = sm.label;
+          break;
+        }
+      }
+      if (matchedSchool) {
+        groupedSchoolBgs.get(matchedSchool).push({ key: bg.key, label, stem: bg.stem || "" });
+      } else {
+        otherBgs.push({ key: bg.key, label, stem: bg.stem || "" });
+      }
+    });
+
+    const sortBgItems = (arr) =>
+      arr.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: "base" }));
+
+    const schoolGroupsHtml = schoolOrder
+      .map((sch) => {
+        const list = sortBgItems(groupedSchoolBgs.get(sch) || []);
+        if (!list.length) return "";
+        const opts = list
+          .map((it) => `<option value="${escapeHtml(it.key)}">${escapeHtml(it.label)}</option>`)
+          .join("");
+        return `<optgroup label="${escapeHtml(sch)}">${opts}</optgroup>`;
+      })
+      .filter(Boolean)
+      .join("");
+
+    const otherGroupHtml = otherBgs.length
+      ? `<optgroup label="Other Locations">${sortBgItems(otherBgs)
+          .map((it) => `<option value="${escapeHtml(it.key)}">${escapeHtml(it.label)}</option>`)
+          .join("")}</optgroup>`
+      : "";
+
     studioSel.innerHTML = `
-      <option value="zartum-card" selected>Zartum Studio (Default)</option>
-      ${curatedSchoolKeys
-        .filter(([k]) => availBgSet.has(k))
-        .map(([k, lbl]) => `<option value="${escapeHtml(k)}">${escapeHtml(lbl)}</option>`)
-        .join("")}
-      <option value="grid">Checkered</option>
-      <option value="navy">Dark Stage</option>
-      <option value="green">Green Screen</option>
+      <optgroup label="Studio">
+        <option value="zartum-card" selected>Default</option>
+        <option value="navy">Stage</option>
+        <option value="grid">Checkered</option>
+        <option value="green">Green Screen</option>
+      </optgroup>
+      ${schoolGroupsHtml}
+      ${otherGroupHtml}
     `;
     applyStudioBackground("zartum-card");
 
@@ -13805,9 +13984,6 @@
     $("#lightbox-modal").classList.add("hidden");
     _lbList = [];
     _lbIndex = -1;
-    if (_historyReady && !_isRestoringHistory && history.state?.__ggx === 1 && history.state?.lightbox) {
-      history.back();
-    }
   }
 
   function openLightbox(item, list = null, index = -1) {
@@ -13937,7 +14113,6 @@
       if (!img.complete) body.appendChild(loader);
     }
     $("#lightbox-modal").classList.remove("hidden");
-    _scheduleHistoryPush();
   }
 
   function _stepLightbox(delta) {
