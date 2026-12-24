@@ -9293,6 +9293,14 @@
 
   function openHomeTalkCall(hs, opts = {}) {
     if (!hs) return;
+    if (Array.isArray(hs.lines) && hs.lines.length > 1) {
+      hs.lines.sort((a, b) => {
+        const oa = Number(a?.order ?? (Array.isArray(a?.raw) ? a.raw[2] : 0)) || 999999;
+        const ob = Number(b?.order ?? (Array.isArray(b?.raw) ? b.raw[2] : 0)) || 999999;
+        if (oa !== ob) return oa - ob;
+        return Number(a?.id || 0) - Number(b?.id || 0);
+      });
+    }
     stopPhoneCall(true);
     phoneCall.activeHs = hs;
     phoneCall.phase = "incoming";

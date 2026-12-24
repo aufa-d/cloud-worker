@@ -938,9 +938,11 @@ def parse_master_and_scenes(
                 text.replace("%usernameusernameuserna%", "Commander")
                 .replace("%username%", "Commander")
             )
+            line_order = _safe_int(r[2], 0) if len(r) > 2 else 0
             result["home_scenario_lines"].setdefault(scen_id, []).append(
                 {
                     "id": line_id,
+                    "order": line_order,
                     "scenarioId": scen_id,
                     "text": text,
                     "audioFile": audio,
@@ -948,7 +950,7 @@ def parse_master_and_scenes(
                 }
             )
     for lines in result["home_scenario_lines"].values():
-        lines.sort(key=lambda x: x["id"])
+        lines.sort(key=lambda x: (x.get("order") or 999999, x["id"]))
 
     # tag=183: Adult CG & Event Story CG mapping (c100201, s200017, s300004, 30054_ep)
     for r in by_tag.get(183, []):
