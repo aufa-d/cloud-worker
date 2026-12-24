@@ -139,7 +139,8 @@ def _validate_staged_files(
     aa_dir = local_dir / "com.unity.addressables"
     if aa_dir.is_dir():
         bins = [p for p in aa_dir.rglob("*.bin") if p.is_file()]
-        for bf in bins:
+        staged_bins = [p for p in bins if p.name != "baseline_catalog.bin"]
+        for bf in staged_bins:
             if not _validate_catalog_header(bf):
                 raise ValueError(f"Corrupt or forged Addressables catalog header: {bf.name}")
         if bins:
@@ -150,33 +151,39 @@ def _validate_staged_files(
                 virtual_unity_bundles=state.virtual_bundles,
                 mtime_overrides=mtime_overrides,
             )
+            if not locs:
+                raise ValueError("Addressables catalog parsed 0 asset keys.")
+
+            has_main_catalog = any(p.stat().st_size >= 500_000 for p in bins)
             new_key_count = len(locs)
             old_key_count = int(state.baseline_meta.get("catalogKeyCount") or 0)
-            if old_key_count > 0 and not is_admin:
+            if staged_bins and has_main_catalog and old_key_count > 0 and not is_admin:
                 min_allowed = int(old_key_count * (1.0 - MAX_CATALOG_KEY_DROP_RATIO))
                 if new_key_count < min_allowed:
                     raise ValueError(
                         f"Catalog key count dropped too sharply ({new_key_count} < {min_allowed}; baseline {old_key_count})."
                     )
-            for pref in CORE_CATALOG_PREFIXES:
-                if not any(k.startswith(pref) for k in locs):
-                    raise ValueError(f"Catalog missing mandatory core asset prefix: {pref}")
+            if staged_bins and has_main_catalog and not is_admin:
+                for pref in CORE_CATALOG_PREFIXES:
+                    if not any(k.startswith(pref) for k in locs):
+                        raise ValueError(f"Catalog missing mandatory core asset prefix: {pref}")
 
-            # Verify every uploaded unity bundle is actually referenced by catalog.bin
-            referenced_bundle_names: Set[str] = set()
-            for loc in locs.values():
-                if loc.bundle_name:
-                    referenced_bundle_names.add(loc.bundle_name)
-                if loc.bundle_hash:
-                    referenced_bundle_names.add(loc.bundle_hash)
-            for ub in unity_bundles:
-                rel_parts = ub.relative_to(unity_dir).parts
-                if len(rel_parts) >= 3:
-                    bname, h128 = rel_parts[0], rel_parts[1]
-                    if bname not in referenced_bundle_names and h128 not in referenced_bundle_names:
-                        raise ValueError(
-                            f"Uploaded Unity bundle is not referenced by catalog.bin: {bname}/{h128}"
-                        )
+            # Verify uploaded unity bundles against catalog when a full main catalog is available
+            if unity_bundles and has_main_catalog and not is_admin:
+                referenced_bundle_names: Set[str] = set()
+                for loc in locs.values():
+                    if loc.bundle_name:
+                        referenced_bundle_names.add(loc.bundle_name)
+                    if loc.bundle_hash:
+                        referenced_bundle_names.add(loc.bundle_hash)
+                for ub in unity_bundles:
+                    rel_parts = ub.relative_to(unity_dir).parts
+                    if len(rel_parts) >= 3:
+                        bname, h128 = rel_parts[0], rel_parts[1]
+                        if bname not in referenced_bundle_names and h128 not in referenced_bundle_names:
+                            raise ValueError(
+                                f"Uploaded Unity bundle is not referenced by catalog.bin: {bname}/{h128}"
+                            )
 
     # 3. Validate Best.HTTP.v3 MasterData if uploaded
     http_dir = local_dir / "com.Tivadar.Best.HTTP.v3" / "LocalCache" / "Content"
@@ -481,7 +488,8 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             if aa_dir.is_dir():
                 cands = [p for p in aa_dir.rglob("*.bin") if p.name != "baseline_catalog.bin"]
                 if cands:
-                    newest_cat = max(cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))
+                    main_cands = [p for p in cands if p.stat().st_size >= 500_000] or cands
+                    newest_cat = max(main_cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))
                     s3.put_file(s3.private_bucket, "state/baseline_catalog.bin", newest_cat, cache_control="no-cache")
             http_dir = local_dir / "com.Tivadar.Best.HTTP.v3" / "LocalCache" / "Content"
             if http_dir.is_dir():
