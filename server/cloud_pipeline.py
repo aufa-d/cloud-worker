@@ -443,12 +443,32 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 if fp.is_file():
                     state.source_md5_index[rel_p] = md5_file(fp)
 
+        # Safety guard: refuse to publish a degraded release if baseline catalog/MasterData/virtual_bundles were missing
+        old_key_count = int(state.baseline_meta.get("catalogKeyCount") or 0)
+        if old_key_count > 0 and len(snap.resolved_keys) < int(old_key_count * 0.5):
+            raise RuntimeError(
+                f"Refusing to publish degraded release: resolved keys dropped from {old_key_count} to "
+                f"{len(snap.resolved_keys)}. Re-run seed_initial.py with --unity-dir and --local-dir so "
+                f"ggx-private/state/baseline_catalog.bin and virtual_bundles.json are populated."
+            )
+        if not (snap.master_data.get("characters_base") or snap.master_data.get("scenes")):
+            raise RuntimeError(
+                "Refusing to publish degraded release: MasterData is empty. Ensure "
+                "ggx-private/state/baseline_masterdata.cache exists (re-run seed_initial.py with --local-dir)."
+            )
+
+        # Merge existing cloud_registry keys into resolved_keys so previously seeded assets never vanish from scenes/talks
+        merged_resolved_keys = dict(snap.resolved_keys)
+        for bucket_name in ("images", "spine", "audio"):
+            for k in (cloud_reg.get(bucket_name) or {}).keys():
+                merged_resolved_keys.setdefault(k, f"virtual://{bucket_name}/{k}")
+
         # Build compact static release & content-addressed scene/talk JSON blobs
         _write_job_status(s3, job_id, {"status": "running", "phase": "Building static release & pre-baked scenes/talks"})
         release_files, json_blobs, referenced_blobs = build_compact_release(
             ui_payload=ui_payload,
             master_data=snap.master_data,
-            resolved_keys=snap.resolved_keys,
+            resolved_keys=merged_resolved_keys,
             cloud_registry=cloud_reg,
         )
 
