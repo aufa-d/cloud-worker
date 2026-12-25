@@ -4217,6 +4217,7 @@
       lobbyStage.resize();
       lobbyStage.fitCamera();
     });
+    if (typeof _homeSliderSyncPause === "function") _homeSliderSyncPause();
     _scheduleHistoryPush();
   }
 
@@ -4492,6 +4493,7 @@
   }
 
   let _homeSquadSliderCleanup = null;
+  let _homeSliderSyncPause = null;
   function _renderHomeSquadSlider(byTeam, teamMetaMap) {
     const slider = $("#home-squad-slider");
     const track = $("#home-squad-slider-track");
@@ -4512,8 +4514,8 @@
     let colorIdx = 0;
 
     const pickAvatarKey = (m) => {
-      const ics = (m.illustrations || []).find((i) => i.prefix === "ICS");
-      return (ics && ics.key) || m.coverImage || "";
+      const ics = (m?.illustrations || []).find((i) => i && i.prefix === "ICS");
+      return (ics && ics.key) || m?.avatarKey || m?.coverImage || "";
     };
     const pickHeroVisual = (m) => {
       if (!m) return { key: "", mode: "framed" };
@@ -4559,6 +4561,23 @@
 
     const SLIDE_MS = 6800;
     slider.style.setProperty("--slide-dur", `${SLIDE_MS}ms`);
+    slider.style.setProperty("--slide-dir", "1");
+
+    const preloadSlideMedia = (idx) => {
+      const sd = slidesData[idx];
+      if (!sd || !window.GGXCloud) return;
+      const keys = [];
+      if (sd.emblemKey) keys.push(sd.emblemKey);
+      if (sd.logoKey) keys.push(sd.logoKey);
+      for (const m of sd.members) {
+        const av = pickAvatarKey(m);
+        if (av) keys.push(av);
+        const hv = pickHeroVisual(m);
+        if (hv.key) keys.push(hv.key);
+        if (m?.nameplateKey) keys.push(m.nameplateKey);
+      }
+      if (keys.length) window.GGXCloud.preloadImages(keys);
+    };
 
     const slideEls = [];
     const dotEls = [];
@@ -4568,6 +4587,7 @@
       const slide = document.createElement("div");
       slide.className = `squad-slide${sIdx === 0 ? " is-active" : ""}`;
       slide.setAttribute("aria-hidden", sIdx === 0 ? "false" : "true");
+      slide.inert = sIdx !== 0;
 
       const firstMember = sd.members[0];
       const initColor = firstMember?.charColor || sd.squadColor;
@@ -4633,7 +4653,7 @@
           </div>
           <div class="squad-hero-figure">
             <div class="squad-hero-frame">
-              ${initHero.key ? `<img class="squad-hero-sprite" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(initHero.key)}" alt="${escapeHtml(firstMember?.name || "")}" />` : ""}
+              <img class="squad-hero-sprite${initHero.key ? "" : " hidden"}" crossorigin="anonymous"${initHero.key ? ` src="${window.GGXCloud.imgUrl(initHero.key)}"` : ""} alt="${escapeHtml(firstMember?.name || "")}" />
             </div>
           </div>
           <div class="squad-stage-caption">
@@ -4679,20 +4699,29 @@
           stageEl.classList.toggle("is-mode-keyart", nextHero.mode === "keyart");
           stageEl.classList.toggle("is-mode-framed", nextHero.mode !== "keyart");
         }
-        if (spriteEl && nextHero.key) {
-          const nextSrc = window.GGXCloud.imgUrl(nextHero.key);
-          if (figWrap) {
-            figWrap.classList.remove("is-swapping");
-            void figWrap.offsetWidth;
-            figWrap.classList.add("is-swapping");
+        if (spriteEl) {
+          if (nextHero.key) {
+            const nextSrc = window.GGXCloud.imgUrl(nextHero.key);
+            if (figWrap) {
+              figWrap.classList.remove("is-swapping");
+              void figWrap.offsetWidth;
+              figWrap.classList.add("is-swapping");
+            }
+            spriteEl.classList.remove("hidden");
+            spriteEl.src = nextSrc;
+            spriteEl.alt = m.name || "";
+          } else {
+            spriteEl.classList.add("hidden");
+            spriteEl.removeAttribute("src");
+            spriteEl.alt = "";
           }
-          spriteEl.src = nextSrc;
-          spriteEl.alt = m.name || "";
         }
       };
 
       avBtns.forEach((b, i) => {
-        b.addEventListener("mouseenter", () => selectMember(i));
+        b.addEventListener("pointerenter", (ev) => {
+          if (ev.pointerType === "mouse") selectMember(i);
+        });
         b.addEventListener("focus", () => selectMember(i));
         b.addEventListener("click", () => {
           if (activeMemberIdx === i) {
@@ -4739,14 +4768,23 @@
       dot.setAttribute("aria-label", sd.teamName);
       dot.title = sd.teamName;
       dot.innerHTML = `<span class="squad-dot-fill"></span>`;
-      dot.addEventListener("click", () => goTo(sIdx));
+      dot.addEventListener("click", () => goTo(sIdx, sIdx >= cur ? 1 : -1));
       dotsWrap.appendChild(dot);
       dotEls.push(dot);
     });
 
     let cur = 0;
     let timer = null;
-    let paused = false;
+    let remainingMs = SLIDE_MS;
+    let timerStartedAt = 0;
+    let hoverPaused = false;
+    let touchPaused = false;
+    let effectivePaused = false;
+
+    const isHomeActive = () => {
+      const homePane = $("#pane-home");
+      return !document.hidden && Boolean(homePane && homePane.classList.contains("active"));
+    };
 
     const updateCounter = () => {
       if (counterEl) {
@@ -4754,22 +4792,46 @@
       }
     };
 
-    const restartAuto = () => {
+    const scheduleAuto = () => {
       if (timer) {
         clearTimeout(timer);
         timer = null;
       }
-      if (paused || slidesData.length <= 1) return;
-      timer = setTimeout(() => goTo((cur + 1) % slidesData.length), SLIDE_MS);
+      if (effectivePaused || slidesData.length <= 1) return;
+      timerStartedAt = performance.now();
+      timer = setTimeout(() => goTo(cur + 1, 1), Math.max(120, remainingMs));
     };
 
-    const goTo = (nextIdx) => {
+    const syncPauseState = () => {
+      const nextPaused = hoverPaused || touchPaused || !isHomeActive();
+      if (nextPaused === effectivePaused) return;
+      effectivePaused = nextPaused;
+      slider.classList.toggle("is-paused", effectivePaused);
+      if (effectivePaused) {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+          if (timerStartedAt > 0) {
+            remainingMs = Math.max(200, remainingMs - (performance.now() - timerStartedAt));
+          }
+        }
+      } else {
+        scheduleAuto();
+      }
+    };
+    _homeSliderSyncPause = syncPauseState;
+
+    const goTo = (nextIdx, dir = 1) => {
       const target = ((nextIdx % slidesData.length) + slidesData.length) % slidesData.length;
+      if (target === cur && timer !== null) return;
+      slider.style.setProperty("--slide-dir", dir < 0 ? "-1" : "1");
       cur = target;
+      remainingMs = SLIDE_MS;
       slideEls.forEach((el, i) => {
         const active = i === cur;
         el.classList.toggle("is-active", active);
         el.setAttribute("aria-hidden", active ? "false" : "true");
+        el.inert = !active;
       });
       dotEls.forEach((d, i) => {
         const active = i === cur;
@@ -4782,32 +4844,30 @@
       });
       slider.style.setProperty("--squad-color", slidesData[cur].squadColor);
       updateCounter();
-      restartAuto();
+      preloadSlideMedia(cur);
+      if (slidesData.length > 1) preloadSlideMedia((cur + 1) % slidesData.length);
+      scheduleAuto();
     };
 
     slider.style.setProperty("--squad-color", slidesData[0].squadColor);
     updateCounter();
+    preloadSlideMedia(0);
+    if (slidesData.length > 1) preloadSlideMedia(1);
 
-    const onPrev = () => goTo(cur - 1);
-    const onNext = () => goTo(cur + 1);
+    const onPrev = () => goTo(cur - 1, -1);
+    const onNext = () => goTo(cur + 1, 1);
     prevBtn?.addEventListener("click", onPrev);
     nextBtn?.addEventListener("click", onNext);
 
-    const setPaused = (flag) => {
-      paused = flag;
-      slider.classList.toggle("is-paused", paused);
-      if (paused) {
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
-      } else {
-        restartAuto();
-      }
+    const onEnter = () => {
+      hoverPaused = true;
+      syncPauseState();
     };
-    const onEnter = () => setPaused(true);
-    const onLeave = () => setPaused(false);
-    const onVis = () => setPaused(document.hidden);
+    const onLeave = () => {
+      hoverPaused = false;
+      syncPauseState();
+    };
+    const onVis = () => syncPauseState();
     slider.addEventListener("mouseenter", onEnter);
     slider.addEventListener("mouseleave", onLeave);
     document.addEventListener("visibilitychange", onVis);
@@ -4818,24 +4878,34 @@
       if (!e.touches || !e.touches.length) return;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
-      setPaused(true);
+      touchPaused = true;
+      syncPauseState();
     };
     const onTouchEnd = (e) => {
-      setPaused(false);
+      touchPaused = false;
+      syncPauseState();
       if (!e.changedTouches || !e.changedTouches.length) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
       if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        goTo(dx < 0 ? cur + 1 : cur - 1);
+        goTo(dx < 0 ? cur + 1 : cur - 1, dx < 0 ? 1 : -1);
       }
+    };
+    const onTouchCancel = () => {
+      touchPaused = false;
+      syncPauseState();
     };
     slider.addEventListener("touchstart", onTouchStart, { passive: true });
     slider.addEventListener("touchend", onTouchEnd, { passive: true });
+    slider.addEventListener("touchcancel", onTouchCancel, { passive: true });
 
-    restartAuto();
+    effectivePaused = !isHomeActive();
+    slider.classList.toggle("is-paused", effectivePaused);
+    scheduleAuto();
 
     _homeSquadSliderCleanup = () => {
       if (timer) clearTimeout(timer);
+      if (_homeSliderSyncPause === syncPauseState) _homeSliderSyncPause = null;
       prevBtn?.removeEventListener("click", onPrev);
       nextBtn?.removeEventListener("click", onNext);
       slider.removeEventListener("mouseenter", onEnter);
@@ -4843,6 +4913,7 @@
       document.removeEventListener("visibilitychange", onVis);
       slider.removeEventListener("touchstart", onTouchStart);
       slider.removeEventListener("touchend", onTouchEnd);
+      slider.removeEventListener("touchcancel", onTouchCancel);
     };
   }
 

@@ -510,6 +510,11 @@
       if (h?.nameplateKey) keys.push(h.nameplateKey);
       if (h?.emblemKey) keys.push(h.emblemKey);
       if (h?.logoKey) keys.push(h.logoKey);
+      const ics = (h?.illustrations || []).find((i) => i && i.prefix === "ICS");
+      if (ics?.key) keys.push(ics.key);
+      const wide = (h?.variants || []).find((v) => v && v.keyArtKey) || (h?.illustrations || []).find((i) => i && (i.prefix === "TCBX" || i.prefix === "TSTX"));
+      if (wide?.keyArtKey) keys.push(wide.keyArtKey);
+      else if (wide?.key) keys.push(wide.key);
     }
     return keys;
   }

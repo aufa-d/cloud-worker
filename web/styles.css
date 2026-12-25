@@ -11581,32 +11581,34 @@ html[data-device="mobile"] #btn-import-data {
 }
 .squad-slider-track {
   position: relative;
+  display: grid;
   width: 100%;
   min-height: 316px;
   z-index: 2;
 }
 .squad-slide {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  position: relative;
   display: grid;
   grid-template-columns: minmax(320px, 53%) minmax(0, 47%);
   align-items: stretch;
   min-height: 316px;
   opacity: 0;
   visibility: hidden;
-  transform: translateX(12px);
+  transform: translateX(calc(var(--slide-dir, 1) * 14px));
   pointer-events: none;
+  z-index: 1;
   background:
     repeating-linear-gradient(-45deg, rgba(0, 146, 248, 0.022) 0 1px, transparent 1px 14px),
     #ffffff;
   transition: opacity 0.34s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.34s;
 }
 .squad-slide.is-active {
-  position: relative;
   opacity: 1;
   visibility: visible;
   transform: translateX(0);
   pointer-events: auto;
+  z-index: 2;
   transition: opacity 0.34s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 .squad-slide-info {
@@ -11616,7 +11618,7 @@ html[data-device="mobile"] #btn-import-data {
   flex-direction: column;
   justify-content: center;
   gap: 11px;
-  padding: 24px 20px 52px 30px;
+  padding: 24px 20px 56px 30px;
   min-width: 0;
 }
 .squad-slide-meta {
@@ -11703,7 +11705,7 @@ html[data-device="mobile"] #btn-import-data {
   font-family: "GGXDisplay", "GGXBody", sans-serif;
   font-size: 13px;
   font-weight: 700;
-  color: var(--char-color, var(--blue));
+  color: color-mix(in srgb, var(--char-color, var(--blue)) 84%, #0c1d36);
   cursor: pointer;
 }
 .squad-featured-link:hover {
@@ -12566,10 +12568,28 @@ html[data-theme="dark"] .squad-slider-arrow:hover {
   color: #071426;
 }
 html[data-theme="dark"] .squad-slider-dot {
-  background: rgba(142, 167, 203, 0.35);
+  background: rgba(142, 167, 203, 0.28);
+}
+html[data-theme="dark"] .squad-slider-dot:hover {
+  background: rgba(142, 167, 203, 0.52);
 }
 html[data-theme="dark"] .squad-slider-dot.is-active {
-  background: var(--cyan);
+  background: rgba(142, 167, 203, 0.28);
+}
+html[data-theme="dark"] .squad-featured-link {
+  color: color-mix(in srgb, var(--char-color, var(--cyan)) 74%, #ffffff);
+}
+html[data-theme="dark"] .squad-roster-lbl {
+  color: #8ea7cb;
+}
+html[data-theme="dark"] .squad-slide-emblem {
+  filter: drop-shadow(0 1px 6px rgba(170, 220, 255, 0.22));
+}
+html[data-theme="dark"] .squad-stage-watermark {
+  opacity: 0.14;
+}
+html[data-theme="dark"] .squad-stage-index {
+  color: color-mix(in srgb, var(--char-color, var(--cyan)) 22%, transparent);
 }
 html[data-theme="dark"] .btn.hero-lobby {
   background: linear-gradient(180deg, #1d355a 0%, #142746 100%);
@@ -13248,10 +13268,14 @@ html[data-theme="dark"] .tw-stat-reply {
 html[data-theme="dark"] .talk-ctrl-pill.talk-nav-btn {
   color: #dcebff;
 }
+html[data-theme="dark"] .talk-toggle-card {
+  background: rgba(16, 26, 46, 0.88);
+  border: 1px solid rgba(255, 130, 185, 0.24);
+  box-shadow: 0 3px 12px rgba(2, 8, 22, 0.42);
+}
 html[data-theme="dark"] .sd-talk-contact-card,
 html[data-theme="dark"] .tw-overview-card,
-html[data-theme="dark"] .tw-post,
-html[data-theme="dark"] .talk-toggle-card {
+html[data-theme="dark"] .tw-post {
   background: linear-gradient(180deg, #162642 0%, #122036 100%);
   border-color: #2a446c;
   box-shadow: 0 3px 10px rgba(2, 8, 22, 0.32);
@@ -13303,9 +13327,10 @@ html[data-theme="dark"] .talk-ctrl-pill:hover {
   color: #ffffff;
 }
 html[data-theme="dark"] .talk-subtitle-text {
-  background: rgba(14, 24, 42, 0.92);
-  border-color: #2a446d;
-  color: #e6f0ff;
+  background: transparent;
+  border: none;
+  color: #f3f6ff;
+  text-shadow: 0 1px 6px rgba(6, 10, 22, 0.82);
 }
 
 /* Interactive Lobby, Gallery, Collectibles & Audio Archive */
