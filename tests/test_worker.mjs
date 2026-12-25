@@ -648,7 +648,7 @@ test("Indonesian UI localization has 100% key, placeholder, HTML, and JS parity 
 
   assert.equal(htmlSrc.includes('<option value="id">Bahasa Indonesia</option>'), true, "id option must be present in language dropdown");
   assert.equal(headersSrc.includes("/locales/*"), true, "_headers must include /locales/* cache rule");
-  assert.equal(appSrc.includes('fetch("./locales/id.json?v=1")'), true, "app.js must lazy-load ./locales/id.json?v=1");
+  assert.equal(appSrc.includes('fetch("./locales/id.json?v=2")'), true, "app.js must lazy-load ./locales/id.json?v=2");
 
   // Extract en.ui object literal from web/app.js
   const enUiMatch = appSrc.match(/code:\s*"en",\s*label:\s*"English",\s*ui:\s*(\{[\s\S]*?\n\s*\}),\s*strings:\s*null/);
@@ -782,5 +782,37 @@ test("Home Banner avatar/hero consistency, safe non-adult visuals, and multi-own
   assert.ok(mcModalBlock.length > 200, "openMemoryCardDetail block must exist");
   assert.equal(mcModalBlock.includes("isMultiOwner"), true, "openMemoryCardDetail must detect multi-owner / duo cards");
   assert.equal(mcModalBlock.includes("mc.duoLabel"), true, "openMemoryCardDetail must honor mc.duoLabel");
-  assert.equal(mcModalBlock.includes("Duo Memory"), true, "openMemoryCardDetail must tag multi-owner duo cards cleanly");
+  assert.equal(mcModalBlock.includes("card.duoMemory"), true, "openMemoryCardDetail must tag multi-owner duo cards cleanly");
+});
+
+test("Dark Mode active states, softened borders, music fullscreen transitions, and natural Indonesian UI labels", () => {
+  const cssSrc = fs.readFileSync(new URL("../web/styles.css", import.meta.url), "utf8");
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+  const idPack = JSON.parse(fs.readFileSync(new URL("../web/locales/id.json", import.meta.url), "utf8"));
+
+  // Dark Mode active/selected states & softened divider borders
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .anim-btn.active'), true, "Spine anim-btn active dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .sub-chips .chip.active'), true, "Gallery sub-chip active dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .ep-part-btn.active'), true, "Episodes part active dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .sd-holo-tab.active'), true, "Smart Device tab active dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .about-legal-points'), true, "About divider border dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .wiki-cr-legal'), true, "Copyright divider border dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .tile-head'), true, "Spine tile divider dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .gallery-sub-row'), true, "Gallery sub-row divider dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .picker-track-row'), true, "Picker track border dark style expected");
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .adv-log-actions'), true, "ADV log actions dark style expected");
+
+  // Music Player fullscreen open/close transition
+  assert.equal(appSrc.includes("_bgmFsCloseTimer"), true, "cancellable close timer expected");
+  assert.equal(appSrc.includes("void ov.offsetWidth"), true, "forced reflow before open transition expected");
+  assert.equal(appSrc.includes('ov.addEventListener("transitionend"'), true, "transitionend cleanup on close expected");
+
+  // Indonesian translation naturalness (no Sblm/Bktnya abbreviations, Save PNG localized)
+  assert.equal(idPack.ui["scene.prevTop"], "◀ Sebelumnya");
+  assert.equal(idPack.ui["scene.nextTop"], "Berikutnya ▶");
+  assert.equal(idPack.ui["spine.savePng"], "Simpan PNG");
+  assert.equal(idPack.ui["scene.savePng"], "Simpan PNG");
+  for (const [k, v] of Object.entries(idPack.ui)) {
+    assert.equal(/\b(sblm|bktnya|sblmnya|brkt)\b/i.test(v), false, `Abbreviated nav term found in id.json[${k}]: ${v}`);
+  }
 });

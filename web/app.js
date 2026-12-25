@@ -6425,7 +6425,7 @@
         if (lobbyUnit) {
           const lbBtn = document.createElement("button");
           lbBtn.className = "btn small hero-lobby";
-          lbBtn.textContent = "Open in Lobby";
+          lbBtn.textContent = _uiText("spine.openInLobby", "Open in Lobby");
           lbBtn.addEventListener("click", () => {
             closeCardDetailModal();
             openLobbyForCard(dataObj, hub);
@@ -6535,14 +6535,16 @@
               ? ownerHubs.map((h) => h.name).join(" & ")
               : (ownerHubs[0]?.name || hub?.name || "")));
       const rar = (mc.rarityLabel || ({ 1: "SR", 2: "SSR", 3: "SSR" }[Number(mc.rarity)] || "SR")).toUpperCase();
-      $("#cd-modal-title").textContent = isGroup ? `${mc.title} — Squad Memory` : `${mc.title} — Memory Card`;
+      const squadMemLbl = _uiText("card.squadMemory", "Squad Memory");
+      const memCardLbl = _uiText("card.memoryCard", "Memory Card");
+      $("#cd-modal-title").textContent = isGroup ? `${mc.title} — ${squadMemLbl}` : `${mc.title} — ${memCardLbl}`;
       $("#cd-modal-sub").textContent = ownerDisplayName
         ? `${ownerDisplayName} · ${rar}`
-        : `Memory Card · ${rar}`;
+        : `${memCardLbl} · ${rar}`;
 
       const mediaItems = [];
       const ownerPrefix = ownerDisplayName;
-      if (mc.artKey) mediaItems.push({ label: "Memory Art", key: mc.artKey, checker: true, lightboxTitle: ownerPrefix ? `${ownerPrefix} — ${mc.title}` : mc.title, lightboxSub: safeHub.teamName || "" });
+      if (mc.artKey) mediaItems.push({ label: _uiText("card.memoryArt", "Memory Art"), key: mc.artKey, checker: true, lightboxTitle: ownerPrefix ? `${ownerPrefix} — ${mc.title}` : mc.title, lightboxSub: safeHub.teamName || "" });
       if (mc.adultCgKey) mediaItems.push({ label: "H-CG", key: mc.adultCgKey, checker: true, lightboxTitle: ownerPrefix ? `${ownerPrefix} — ${mc.title} (H-CG)` : `${mc.title} (H-CG)`, lightboxSub: mc.storyTitle || safeHub.teamName || "" });
       _setupCardDetailMedia({ hub: safeHub, mediaItems, rar, isMemory: true });
 
@@ -6551,28 +6553,28 @@
         ? `<img class="cd-rarity-inline-img" src="${window.GGXCloud.engineUrl(`/engine/UI/rarity_${escapeHtml(mcRarLow)}_horizontal.png`)}" alt="${escapeHtml(rar)}" />`
         : `<span class="cd-badge-rar rar-${escapeHtml(mcRarLow)}">${escapeHtml(rar)}</span>`;
       $("#cd-heroine-head").innerHTML = `
-        <span class="cd-badge-story">${isGroup ? "Squad Memory" : "Memory Card"}</span>
+        <span class="cd-badge-story">${escapeHtml(isGroup ? squadMemLbl : memCardLbl)}</span>
         ${mcRarBadge}
         <strong style="font-size:17px;color:var(--navy);">${escapeHtml(mc.title)}</strong>
       `;
       const tags = [];
       if (isGroup) {
         tags.push(`<span class="cd-tag">${escapeHtml(mc.groupTeamName)}</span>`);
-        tags.push(`<span class="cd-tag">Squad Memory</span>`);
+        tags.push(`<span class="cd-tag">${escapeHtml(squadMemLbl)}</span>`);
       } else if (isMultiOwner) {
         if (ownerHubs.length) {
           ownerHubs.forEach((oh) => tags.push(`<span class="cd-tag">${escapeHtml(oh.name)}</span>`));
         } else if (mc.duoLabel) {
           tags.push(`<span class="cd-tag">${escapeHtml(mc.duoLabel)}</span>`);
         }
-        tags.push(`<span class="cd-tag">Duo Memory</span>`);
+        tags.push(`<span class="cd-tag">${escapeHtml(_uiText("card.duoMemory", "Duo Memory"))}</span>`);
       } else if (ownerHubs[0] || hub) {
         tags.push(`<span class="cd-tag">${escapeHtml((ownerHubs[0] || hub).name)}</span>`);
       } else {
-        tags.push(`<span class="cd-tag">Character: —</span>`);
+        tags.push(`<span class="cd-tag">${escapeHtml(_uiText("card.charNone", "Character: —"))}</span>`);
       }
       if (mc.id) tags.push(`<span class="cd-tag">ID ${escapeHtml(String(mc.id))}</span>`);
-      if (mc.isCharBondMemory) tags.push(`<span class="cd-tag">Character Bond</span>`);
+      if (mc.isCharBondMemory) tags.push(`<span class="cd-tag">${escapeHtml(_uiText("card.charBond", "Character Bond"))}</span>`);
       $("#cd-tags-row").innerHTML = tags.join("");
 
       const stSec = $("#cd-stats-section");
@@ -6580,13 +6582,13 @@
       const traits = Array.isArray(mc.traits) ? mc.traits : [];
       if (stSec && (skills.length || traits.length)) {
         stSec.classList.remove("hidden");
-        const parts = [`<div class="cd-section-label">Memory Skills &amp; Effects</div><div class="cd-mc-skills-list">`];
+        const parts = [`<div class="cd-section-label">${escapeHtml(_uiText("card.memorySkills", "Memory Skills & Effects"))}</div><div class="cd-mc-skills-list">`];
         skills.forEach((sk, i) => {
           parts.push(`
             <div class="cd-mc-skill-card">
               <div class="cd-mc-skill-head">
-                <span class="cd-mc-skill-slot">Skill ${escapeHtml(String(sk.slot || i + 1))}</span>
-                <span class="cd-mc-skill-name">${escapeHtml(sk.name || "Memory Skill")}</span>
+                <span class="cd-mc-skill-slot">${escapeHtml(_uiText("card.skillSlot", "Skill {num}", { num: String(sk.slot || i + 1) }))}</span>
+                <span class="cd-mc-skill-name">${escapeHtml(sk.name || _uiText("card.memorySkill", "Memory Skill"))}</span>
               </div>
               <p class="cd-mc-skill-desc">${escapeHtml(sk.description || "")}</p>
             </div>
@@ -6594,13 +6596,13 @@
         });
         traits.forEach((tr) => {
           const desc = tr.descriptionMax
-            ? `${tr.description}\nMax: ${tr.descriptionMax}`
+            ? `${tr.description}\n${_uiText("card.maxPrefix", "Max")}: ${tr.descriptionMax}`
             : (tr.description || "");
           parts.push(`
             <div class="cd-mc-skill-card trait">
               <div class="cd-mc-skill-head">
-                <span class="cd-mc-skill-slot">Field Effect</span>
-                <span class="cd-mc-skill-name">${escapeHtml(tr.name || "Effect")}</span>
+                <span class="cd-mc-skill-slot">${escapeHtml(_uiText("card.fieldEffect", "Field Effect"))}</span>
+                <span class="cd-mc-skill-name">${escapeHtml(tr.name || _uiText("card.effect", "Effect"))}</span>
               </div>
               <p class="cd-mc-skill-desc">${escapeHtml(desc)}</p>
             </div>
@@ -6615,7 +6617,7 @@
       const qSec = $("#cd-quote-section");
       if (mc.quote) {
         qSec.classList.remove("hidden");
-        qSec.innerHTML = `<div class="cd-section-label">Memory Quote</div><p class="cd-quote-text">${escapeHtml(mc.quote)}</p>`;
+        qSec.innerHTML = `<div class="cd-section-label">${escapeHtml(_uiText("card.memoryQuote", "Memory Quote"))}</div><p class="cd-quote-text">${escapeHtml(mc.quote)}</p>`;
       } else {
         qSec.classList.add("hidden");
       }
@@ -6916,7 +6918,7 @@
     if (mcWrap && memCards.length) {
       const sh = document.createElement("div");
       sh.className = "wiki-subhead";
-      sh.textContent = "Memory Cards";
+      sh.textContent = _uiText("ep.memoryCards", "Memory Cards");
       mcWrap.appendChild(sh);
       const mcGrid = document.createElement("div");
       mcGrid.className = "hub-art-grid";
@@ -6938,11 +6940,11 @@
             <div class="gal-title">${escapeHtml(mc.title)}</div>
             ${mc.quote ? `<div class="mem-card-quote">${escapeHtml(mc.quote)}</div>` : ""}
             <div class="mem-card-foot">
-              <span class="tile-meta">Click for details</span>
+              <span class="tile-meta">${escapeHtml(_uiText("card.clickDetails", "Click for details"))}</span>
               <span class="row" style="gap:4px">
                 ${mc.hcgSpineKey || mc.adultCgKey ? `<span class="badge r18">H-CG</span>` : ""}
                 ${mc.spineCardKey || mc.hcgSpineKey ? `<span class="badge accent">Spine</span>` : ""}
-                ${mc.isGroupCard ? `<span class="badge accent">${escapeHtml(mc.groupTeamName || "Squad")}</span><span class="badge pink">Squad Memory</span>` : `<span class="badge pink">Memory</span>`}
+                ${mc.isGroupCard ? `<span class="badge accent">${escapeHtml(mc.groupTeamName || _uiText("chars.bio.team", "Squad"))}</span><span class="badge pink">${escapeHtml(_uiText("card.squadMemory", "Squad Memory"))}</span>` : `<span class="badge pink">${escapeHtml(_uiText("chars.media.memory", "Memory"))}</span>`}
               </span>
             </div>
           </div>
@@ -6967,7 +6969,7 @@
         </div>
         <div class="hub-card-sub">${escapeHtml(cleanSub || sp.label)}${sp.duoLabel ? ` · ${escapeHtml(sp.duoLabel)}` : ""}</div>
         <div class="hub-card-actions">
-          <button class="btn tiny accent">Open in Spine Studio</button>
+          <button class="btn tiny accent">${escapeHtml(_uiText("chars.openSpineStudio", "Open in Spine Studio"))}</button>
         </div>
       `;
       card.addEventListener("click", () => {
@@ -7073,7 +7075,7 @@
               <span class="hub-card-title">${escapeHtml(tk.title)}</span>
             </div>
             <div class="hub-card-sub">${escapeHtml(tk.preview)}</div>
-            <div class="hub-card-actions"><button class="btn tiny accent">Open in Tweety</button></div>
+            <div class="hub-card-actions"><button class="btn tiny accent">${escapeHtml(_uiText("chars.openTweety", "Open in Tweety"))}</button></div>
           `;
           card.querySelector("button").addEventListener("click", () =>
             openSmartDevice({ app: "tweety", talkId: tk.id })
@@ -7187,17 +7189,17 @@
           ${squadBrandHtml}
           <div>
             <h1 class="wiki-h1">${escapeHtml(teamName)}</h1>
-            <div class="wiki-ruby">Tactical Squad</div>
+            <div class="wiki-ruby">${escapeHtml(_uiText("chars.tacticalSquad", "Tactical Squad"))}</div>
           </div>
         </div>
       </div>
       ${teamMeta?.description ? `<p class="hub-bio">${escapeHtml(teamMeta.description)}</p>` : ""}
       <div>
-        <h3 class="hub-section-title"><span>Squad Members</span></h3>
+        <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.squadMembers", "Squad Members"))}</span></h3>
         <div class="roster-grid" id="squad-members-cards"></div>
       </div>
       <div>
-        <h3 class="hub-section-title"><span>Member Comparison Table</span></h3>
+        <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.memberCompare", "Member Comparison Table"))}</span></h3>
         <div class="wiki-table-wrap">
           <table class="wiki-table hub-equal-table" id="squad-comp-table">
             <colgroup>
@@ -7210,7 +7212,7 @@
               <col style="width:78px" />
               <col style="width:74px" />
             </colgroup>
-            <thead><tr><th>Character</th><th>Academy</th><th>Birthday</th><th class="num">Height</th><th>Hobby</th><th class="num">Spines</th><th class="num">Artwork</th><th class="num">Audio</th></tr></thead>
+            <thead><tr><th>${escapeHtml(_uiText("chars.col.char", "Character"))}</th><th>${escapeHtml(_uiText("chars.col.academy", "Academy"))}</th><th>${escapeHtml(_uiText("chars.bio.birthday", "Birthday"))}</th><th class="num">${escapeHtml(_uiText("chars.bio.height", "Height"))}</th><th>${escapeHtml(_uiText("chars.bio.hobbies", "Hobbies"))}</th><th class="num">Spine</th><th class="num">${escapeHtml(_uiText("chars.col.artwork", "Artwork"))}</th><th class="num">${escapeHtml(_uiText("nav.audio", "Audio"))}</th></tr></thead>
             <tbody id="squad-comp-tbody"></tbody>
           </table>
         </div>
@@ -7529,7 +7531,7 @@
     npc.spines.forEach((sk) => {
       const card = document.createElement("div");
       card.className = "hub-card";
-      card.innerHTML = `<div class="hub-card-title">${escapeHtml(sk)}</div><div class="hub-card-actions"><button class="btn tiny accent">Open in Spine Studio</button></div>`;
+      card.innerHTML = `<div class="hub-card-title">${escapeHtml(sk)}</div><div class="hub-card-actions"><button class="btn tiny accent">${escapeHtml(_uiText("chars.openSpineStudio", "Open in Spine Studio"))}</button></div>`;
       card.querySelector("button").addEventListener("click", () => {
         switchTab("spine");
         selectSpine(sk);
@@ -7567,11 +7569,11 @@
     root.innerHTML = `
       <div class="wiki-article-header"><h1 class="wiki-h1">Enemy &amp; Shadow Units</h1><div class="wiki-ruby">Enemy portraits &amp; battle models</div></div>
       <div>
-        <h3 class="hub-section-title"><span>Enemy Spine Models (Showing ${eSpines.length})</span><button class="btn tiny accent" id="btn-jump-enemy-studio">Browse All in Spine Studio</button></h3>
+        <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.enemySpines", "Enemy Spine Models (Showing {count})", { count: eSpines.length }))}</span><button class="btn tiny accent" id="btn-jump-enemy-studio">${escapeHtml(_uiText("chars.browseSpineStudio", "Browse All in Spine Studio"))}</button></h3>
         <div class="hub-cards" id="enemy-spines-grid"></div>
       </div>
       <div>
-        <h3 class="hub-section-title"><span>Enemy Portraits (Showing ${eImgs.length})</span><button class="btn tiny accent" id="btn-jump-enemy-gallery">Browse All in Gallery</button></h3>
+        <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.enemyPortraits", "Enemy Portraits (Showing {count})", { count: eImgs.length }))}</span><button class="btn tiny accent" id="btn-jump-enemy-gallery">${escapeHtml(_uiText("chars.browseGallery", "Browse All in Gallery"))}</button></h3>
         <div class="hub-art-grid" id="enemy-art-grid"></div>
       </div>
     `;
@@ -8571,7 +8573,7 @@
     const prevTxt = btn?.textContent || "Browse...";
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "Opening...";
+      btn.textContent = _uiText("modal.opening", "Opening...");
     }
     try {
       const r = await fetch("/api/import/browse", {
@@ -10439,7 +10441,7 @@
           ? `No results found for "<strong>${safeQ}</strong>" in this section.`
           : `There are currently no entries available in this section.`
       }</p>
-      ${safeQ ? `<button class="btn primary tiny" type="button">Reset Search</button>` : ""}
+      ${safeQ ? `<button class="btn primary tiny" type="button">${escapeHtml(_uiText("ep.resetSearch", "Reset Search"))}</button>` : ""}
     `;
     box.querySelector("button")?.addEventListener("click", () => {
       epPageState.search = "";
@@ -10732,7 +10734,7 @@
       if (!evParts.length) {
         const empRail = document.createElement("div");
         empRail.className = "ep-rail-empty";
-        empRail.textContent = "No matching events";
+        empRail.textContent = _uiText("ep.noMatchingEvents", "No matching events");
         chStrip.appendChild(empRail);
       }
       const _fmtEvDate = (iso) => {
@@ -12689,7 +12691,7 @@
     } else {
       $("#adv-name-row")?.classList.add("nameless");
       $("#vn-speaker").textContent = "";
-      $("#vn-text").textContent = "No dialogue frames available for this scene.";
+      $("#vn-text").textContent = _uiText("scene.noFrames", "No dialogue frames available for this scene.");
       _syncAdvTailVisibility(null);
     }
   }
@@ -13533,7 +13535,7 @@
     $("#picker-title").textContent = field === "seKey" ? `Cue #${cueIndex + 1} — Assign Sound Effect (SE)` : `Cue #${cueIndex + 1} — Assign Voice Audio`;
     $$("#picker-bank-chips .chip").forEach((c) => c.classList.toggle("active", c.dataset.bank === state.picker.bank));
     $("#picker-duration-info").textContent = "—";
-    $("#picker-preview-label").textContent = "Select a track to preview";
+    $("#picker-preview-label").textContent = _uiText("modal.selectTrackPreview", "Select a track to preview");
     $("#audio-picker-modal").classList.remove("hidden");
     renderPickerColumns();
   }
@@ -13810,13 +13812,13 @@
           <div class="adv-log-bubble">
             <div class="adv-log-bubble-text">${escapeHtml(textVal)}</div>
             <div class="adv-log-actions">
-              <button class="adv-log-btn voice" title="Replay Voice"${cVoices.length ? "" : " disabled"}>
+              <button class="adv-log-btn voice" title="${escapeHtml(_uiText("scene.replayVoice", "Replay Voice"))}"${cVoices.length ? "" : " disabled"}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 9.5v5h4l5 4.5V5L8 9.5H4z" fill="currentColor"/>
                   <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
               </button>
-              <button class="adv-log-btn jump" title="Jump to this line">
+              <button class="adv-log-btn jump" title="${escapeHtml(_uiText("scene.jumpLine", "Jump to this line"))}">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 6v12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
                   <path d="M18 6.5L9.5 12L18 17.5V6.5Z" fill="currentColor"/>
@@ -14395,9 +14397,9 @@
     const box = document.createElement("div");
     box.className = "gal-empty-state";
     box.innerHTML = `
-      <div class="gal-empty-title">${q ? `No artwork matched "${escapeHtml(q)}"` : "No items in this category"}</div>
-      <div class="gal-empty-sub">Try another keyword or clear your active filters.</div>
-      <button type="button" class="btn accent" id="btn-gal-reset-filters">Reset Filters</button>
+      <div class="gal-empty-title">${q ? escapeHtml(_uiText("gal.emptyMatch", 'No artwork matched "{q}"', { q })) : escapeHtml(_uiText("gal.emptyCategory", "No items in this category"))}</div>
+      <div class="gal-empty-sub">${escapeHtml(_uiText("gal.emptySub", "Try another keyword or clear your active filters."))}</div>
+      <button type="button" class="btn accent" id="btn-gal-reset-filters">${escapeHtml(_uiText("gal.resetFilters", "Reset Filters"))}</button>
     `;
     box.querySelector("#btn-gal-reset-filters")?.addEventListener("click", () => {
       state.gallerySearch = "";
@@ -15043,7 +15045,7 @@
         }
       }
       if (matchedMc) {
-        cardBtn.textContent = "Memory Card Info";
+        cardBtn.textContent = _uiText("modal.memoryCardInfo", "Memory Card Info");
         cardBtn.classList.remove("hidden");
         cardBtn.onclick = () => {
           _closeLightbox();
@@ -15056,7 +15058,7 @@
           }
         };
       } else if (matchedVar && matchedVarHub) {
-        cardBtn.textContent = "Character Card Info";
+        cardBtn.textContent = _uiText("modal.charCardInfo", "Character Card Info");
         cardBtn.classList.remove("hidden");
         cardBtn.onclick = () => {
           _closeLightbox();
@@ -15942,8 +15944,8 @@
         })
       );
       const btn = $("#btn-lobby-save");
-      btn.textContent = "Saved!";
-      setTimeout(() => (btn.textContent = "Set Active"), 1200);
+      btn.textContent = _uiText("lobby.saved", "Saved!");
+      setTimeout(() => (btn.textContent = _uiText("lobby.setActive", "Set Active")), 1200);
     } catch (_) {}
   });
   $("#btn-lobby-hide-ui").addEventListener("click", () => {
@@ -16280,25 +16282,68 @@
     qWrap.appendChild(frag);
   }
 
+  let _bgmFsCloseTimer = null;
+  let _bgmFsOpenRaf = 0;
+
   function openBgmFullscreen() {
     const ov = $("#bgm-fs-overlay");
     if (!ov) return;
+    if (_bgmFsCloseTimer) {
+      clearTimeout(_bgmFsCloseTimer);
+      _bgmFsCloseTimer = null;
+    }
+    if (_bgmFsOpenRaf) {
+      cancelAnimationFrame(_bgmFsOpenRaf);
+      _bgmFsOpenRaf = 0;
+    }
     if (!gameBgmPlayer._track && state.index?.bgm?.length) {
       gameBgmPlayer.playTrack(state.index.bgm[0], state.index.bgm, 0);
     }
-    ov.classList.remove("hidden");
-    requestAnimationFrame(() => ov.classList.add("open"));
     _renderBgmFsQueue();
     _updateBgmDeckUi();
+    const wasHidden = ov.classList.contains("hidden");
+    if (wasHidden) {
+      ov.classList.remove("open");
+      ov.classList.remove("hidden");
+      void ov.offsetWidth;
+    }
+    _bgmFsOpenRaf = requestAnimationFrame(() => {
+      _bgmFsOpenRaf = requestAnimationFrame(() => {
+        _bgmFsOpenRaf = 0;
+        if (!ov.classList.contains("hidden")) ov.classList.add("open");
+      });
+    });
   }
 
   function closeBgmFullscreen() {
     const ov = $("#bgm-fs-overlay");
     if (!ov || ov.classList.contains("hidden")) return;
+    if (_bgmFsOpenRaf) {
+      cancelAnimationFrame(_bgmFsOpenRaf);
+      _bgmFsOpenRaf = 0;
+    }
+    if (_bgmFsCloseTimer) {
+      clearTimeout(_bgmFsCloseTimer);
+      _bgmFsCloseTimer = null;
+    }
     ov.classList.remove("open");
-    setTimeout(() => {
+    const finishClose = () => {
+      if (_bgmFsCloseTimer) {
+        clearTimeout(_bgmFsCloseTimer);
+        _bgmFsCloseTimer = null;
+      }
       if (!ov.classList.contains("open")) ov.classList.add("hidden");
-    }, 220);
+    };
+    const onEnd = (ev) => {
+      if (ev.target !== ov || (ev.propertyName !== "opacity" && ev.propertyName !== "transform")) return;
+      ov.removeEventListener("transitionend", onEnd);
+      finishClose();
+    };
+    ov.addEventListener("transitionend", onEnd);
+    _bgmFsCloseTimer = setTimeout(() => {
+      ov.removeEventListener("transitionend", onEnd);
+      finishClose();
+    }, 340);
   }
 
   let _bgmDomCache = null;
@@ -17153,6 +17198,49 @@
           "modal.errors": "Errors",
           "modal.cancel": "Cancel",
           "modal.importBtn": "Import",
+          "modal.opening": "Opening...",
+          "modal.memoryCardInfo": "Memory Card Info",
+          "modal.charCardInfo": "Character Card Info",
+          "modal.selectTrackPreview": "Select a track to preview",
+
+          "card.squadMemory": "Squad Memory",
+          "card.memoryCard": "Memory Card",
+          "card.memoryArt": "Memory Art",
+          "card.duoMemory": "Duo Memory",
+          "card.charNone": "Character: —",
+          "card.charBond": "Character Bond",
+          "card.memorySkills": "Memory Skills & Effects",
+          "card.skillSlot": "Skill {num}",
+          "card.memorySkill": "Memory Skill",
+          "card.maxPrefix": "Max",
+          "card.fieldEffect": "Field Effect",
+          "card.effect": "Effect",
+          "card.memoryQuote": "Memory Quote",
+          "card.clickDetails": "Click for details",
+
+          "chars.openSpineStudio": "Open in Spine Studio",
+          "chars.openTweety": "Open in Tweety",
+          "chars.tacticalSquad": "Tactical Squad",
+          "chars.squadMembers": "Squad Members",
+          "chars.memberCompare": "Member Comparison Table",
+          "chars.col.char": "Character",
+          "chars.col.academy": "Academy",
+          "chars.col.artwork": "Artwork",
+          "chars.enemySpines": "Enemy Spine Models (Showing {count})",
+          "chars.browseSpineStudio": "Browse All in Spine Studio",
+          "chars.enemyPortraits": "Enemy Portraits (Showing {count})",
+          "chars.browseGallery": "Browse All in Gallery",
+          "ep.resetSearch": "Reset Search",
+          "ep.noMatchingEvents": "No matching events",
+          "scene.noFrames": "No dialogue frames available for this scene.",
+          "scene.replayVoice": "Replay Voice",
+          "scene.jumpLine": "Jump to this line",
+          "gal.emptyMatch": "No artwork matched \"{q}\"",
+          "gal.emptyCategory": "No items in this category",
+          "gal.emptySub": "Try another keyword or clear your active filters.",
+          "gal.resetFilters": "Reset Filters",
+          "lobby.saved": "Saved!",
+          "lobby.setActive": "Set Active",
 
           "cloud.turnstile.title": "Verification Required",
           "cloud.turnstile.sub": "Please complete verification to continue saving files.",
@@ -17250,7 +17338,7 @@
     async (lang) => {
       if (lang !== "id") return null;
       const [uiRes, dataOverlay] = await Promise.all([
-        fetch("./locales/id.json?v=1").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("./locales/id.json?v=2").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         window.GGXCloud?.fetchLocaleIndex ? window.GGXCloud.fetchLocaleIndex(lang).catch(() => null) : null,
       ]);
       if (!uiRes && !dataOverlay) return null;
