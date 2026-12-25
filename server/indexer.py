@@ -18,7 +18,7 @@ import logging
 import re
 import threading
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from catalog_parser import AssetLocation, load_all_catalogs
 from extractor import extract_image, media_type_for_path, native_filename_for_key, write_bytes_if_changed
@@ -145,7 +145,7 @@ RE_MEMORY_STEM = re.compile(r"^\d{5}$")
 
 
 def _natural_sort_key(text: str) -> List[Any]:
-    return [int(tok) if tok.isdigit() else tok.lower() for tok in re.split(r"(\d+)", text)]
+    return [int(tok) if (tok.isascii() and tok.isdigit()) else tok.lower() for tok in re.split(r"(\d+)", str(text or ""))]
 
 
 def _extract_char_digits(stem: str, prefix: str = "") -> str:
@@ -2224,18 +2224,31 @@ class GGXIndex:
             fb_soft = "#eef6ff"
             if not np_key or np_key not in resolved_keys:
                 return fb_acc, fb_soft
+
+            def _cached_pair() -> Optional[Tuple[str, str]]:
+                if tcnp_palette_cache and np_key in tcnp_palette_cache:
+                    cached_p = tcnp_palette_cache[np_key]
+                    if (
+                        isinstance(cached_p, (list, tuple))
+                        and len(cached_p) == 2
+                        and isinstance(cached_p[0], str)
+                        and isinstance(cached_p[1], str)
+                        and cached_p[0].strip()
+                        and cached_p[1].strip()
+                    ):
+                        return cached_p[0].strip(), cached_p[1].strip()
+                return None
+
+            bundle_path_str = resolved_keys.get(np_key)
+            bp = Path(bundle_path_str) if bundle_path_str and not str(bundle_path_str).startswith("virtual://") else None
+            if not bp or not bp.is_file():
+                hit = _cached_pair()
+                return hit if hit else (fb_acc, fb_soft)
             try:
                 from PIL import Image
-                bundle_path_str = resolved_keys.get(np_key)
-                bp = Path(bundle_path_str) if bundle_path_str and not str(bundle_path_str).startswith("virtual://") else None
-                if not bp or not bp.is_file():
-                    if tcnp_palette_cache and np_key in tcnp_palette_cache:
-                        cached_p = tcnp_palette_cache[np_key]
-                        if isinstance(cached_p, (list, tuple)) and len(cached_p) == 2:
-                            return str(cached_p[0]), str(cached_p[1])
-                    return fb_acc, fb_soft
                 img_path = extract_image(np_key, bp, self.data_dir)
-                im = Image.open(img_path).convert("RGBA")
+                with Image.open(img_path) as raw_im:
+                    im = raw_im.convert("RGBA")
                 w, h = im.size
                 im_s = im.resize((min(120, max(1, w)), min(120, max(1, h))), Image.Resampling.BILINEAR)
                 buckets: Dict[Tuple[int, int, int], List[float]] = {}
@@ -2308,7 +2321,8 @@ class GGXIndex:
                     tcnp_palette_cache[np_key] = [res_pair[0], res_pair[1]]
                 return res_pair
             except Exception:
-                return fb_acc, fb_soft
+                hit = _cached_pair()
+                return hit if hit else (fb_acc, fb_soft)
 
         for hub in hubs_map.values():
             _check_cancel()
@@ -2552,6 +2566,8 @@ class GGXIndex:
                     "emblemKey": team801_theme.get("emblemKey", "") or duo501.get("emblemKey", ""),
                     "logoKey": team801_theme.get("logoKey", "") or duo501.get("logoKey", ""),
                     "themeColor": team801_theme.get("themeColor", "") or "#dc3545",
+                    "charColor": duo501.get("charColor") or team801_theme.get("themeColor", "") or "#dc3545",
+                    "charColorSoft": duo501.get("charColorSoft") or "#eef6ff",
                     "nameplateKey": duo501.get("nameplateKey", ""),
                     "avatarKey": own_avatar,
                     "schoolName": duo501.get("schoolName", ""),
@@ -2715,22 +2731,24 @@ class GGXIndex:
                 _merge_list_unique(thub["talks"], duo_hub["talks"], lambda t: t.get("id"), duo_label)
                 _merge_list_unique(thub["sfxKeys"], duo_hub["sfxKeys"], lambda x: x)
             if duo_bid == "500":
+                h143 = hubs_map.get("143")
+                h144 = hubs_map.get("144")
                 for sp_item in spines:
                     sk_s = str(sp_item.get("key") or "")
-                    if sp_item.get("prefix") == "SCS" and "500302" in sk_s:
+                    if sp_item.get("prefix") == "SCS" and "500302" in sk_s and h143:
                         sp_item["baseId"] = "143"
-                        sp_item["label"] = hubs_map["143"]["name"]
-                    elif sp_item.get("prefix") == "SCS" and "500303" in sk_s:
+                        sp_item["label"] = h143["name"]
+                    elif sp_item.get("prefix") == "SCS" and "500303" in sk_s and h144:
                         sp_item["baseId"] = "144"
-                        sp_item["label"] = hubs_map["144"]["name"]
+                        sp_item["label"] = h144["name"]
                 for ill_item in illustrations:
                     ik_s = str(ill_item.get("key") or "")
-                    if ill_item.get("prefix") == "ICV" and "500302" in ik_s:
+                    if ill_item.get("prefix") == "ICV" and "500302" in ik_s and h143:
                         ill_item["baseId"] = "143"
-                        ill_item["title"] = str(ill_item.get("title") or "").replace(duo_label, hubs_map["143"]["name"])
-                    elif ill_item.get("prefix") == "ICV" and "500303" in ik_s:
+                        ill_item["title"] = str(ill_item.get("title") or "").replace(duo_label, h143["name"])
+                    elif ill_item.get("prefix") == "ICV" and "500303" in ik_s and h144:
                         ill_item["baseId"] = "144"
-                        ill_item["title"] = str(ill_item.get("title") or "").replace(duo_label, hubs_map["144"]["name"])
+                        ill_item["title"] = str(ill_item.get("title") or "").replace(duo_label, h144["name"])
             merged_duo_sources.add(duo_bid)
 
         if merged_duo_sources:
@@ -2743,6 +2761,13 @@ class GGXIndex:
                 thub["spines"].sort(key=lambda s: (prefix_order.get(s["prefix"], 9), _natural_sort_key(s["key"])))
                 thub["voiceBanks"].sort(key=lambda b: (b["bucket"], _natural_sort_key(b["groupId"])))
             character_hubs = [h for h in character_hubs if h["baseId"] not in merged_duo_sources]
+            character_hubs.sort(
+                key=lambda h: (
+                    int(h["teamId"]) if str(h.get("teamId") or "").isascii() and str(h.get("teamId") or "").isdigit() else 999999,
+                    int(h["baseId"]) if str(h.get("baseId") or "").isascii() and str(h.get("baseId") or "").isdigit() else 999999,
+                    h.get("name") or "",
+                )
+            )
 
         for hub in character_hubs:
             hub["talks"].sort(key=lambda x: _natural_sort_key(x["id"]))
@@ -3284,11 +3309,17 @@ class GGXIndex:
         direct_by_rel: Dict[str, dict] = {}
         for prev_df in existing_direct_files or []:
             if isinstance(prev_df, dict) and prev_df.get("rel"):
-                direct_by_rel[str(prev_df["rel"])] = dict(prev_df)
+                norm_rel = str(prev_df["rel"]).replace("\\", "/").lstrip("/")
+                if not norm_rel or ".." in norm_rel.split("/"):
+                    continue
+                entry_copy = dict(prev_df)
+                entry_copy["rel"] = norm_rel
+                entry_copy["kind"] = str(entry_copy.get("kind") or "other")
+                direct_by_rel[norm_rel] = entry_copy
         if self.direct_cache_dir.is_dir():
             for p in self.direct_cache_dir.rglob("*"):
                 _check_cancel()
-                if not p.is_file() or p.name.endswith(".etag.txt"):
+                if not p.is_file() or p.name.lower().endswith(".etag.txt"):
                     continue
                 rel = p.relative_to(self.direct_cache_dir).as_posix()
                 ext = p.suffix.lower()
@@ -3297,8 +3328,12 @@ class GGXIndex:
                     if ext in (".mp4", ".webm")
                     else ("image" if ext in (".dds", ".png", ".jpg", ".jpeg", ".webp") else "other")
                 )
-                direct_by_rel[rel] = {"rel": rel, "name": p.name, "ext": ext, "kind": kind, "size": p.stat().st_size}
-        direct_files: List[dict] = sorted(direct_by_rel.values(), key=lambda f: (f["kind"], f["rel"]))
+                try:
+                    fsize = p.stat().st_size
+                except OSError:
+                    continue
+                direct_by_rel[rel] = {"rel": rel, "name": p.name, "ext": ext, "kind": kind, "size": fsize}
+        direct_files: List[dict] = sorted(direct_by_rel.values(), key=lambda f: (str(f.get("kind") or "other"), str(f.get("rel") or "")))
 
         # Named non-character category tree for browsing (including NPCs & Enemies)
         npcs_grouped: Dict[str, dict] = {}
@@ -3902,11 +3937,20 @@ class GGXIndex:
                 # Populate resolved_keys from persistent registry so scene/talk key existence checks work offline
                 rkeys: Dict[str, str] = {}
                 for k, v in registry["spine"].items():
-                    rkeys[k] = v if isinstance(v, str) else v.get("path", "")
+                    if isinstance(v, str):
+                        rkeys[k] = v
+                    elif isinstance(v, dict):
+                        rkeys[k] = v.get("manifest") or v.get("path", "")
                 for k, v in registry["images"].items():
-                    rkeys[k] = v if isinstance(v, str) else v.get("path", "")
+                    if isinstance(v, str):
+                        rkeys[k] = v
+                    elif isinstance(v, dict):
+                        rkeys[k] = v.get("path", "")
                 for k, v in registry["audio"].items():
-                    rkeys[k] = v if isinstance(v, str) else v.get("path", "")
+                    if isinstance(v, str):
+                        rkeys[k] = v
+                    elif isinstance(v, dict):
+                        rkeys[k] = v.get("path", "")
                 self.publish(
                     ui_payload=payload,
                     master_data=md,

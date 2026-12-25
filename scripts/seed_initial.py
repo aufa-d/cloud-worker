@@ -52,7 +52,7 @@ def _load_dotenv(env_path: Path) -> None:
 
 
 from cloud_state import CloudState, save_cloud_state
-from release_builder import build_compact_release
+from release_builder import SHARD_COUNTS, build_compact_release, build_private_release_shards
 from s3_client import S3Storage
 
 
@@ -397,13 +397,37 @@ def _scan_source_baseline(
 
         http_dir = local_dir / "com.Tivadar.Best.HTTP.v3" / "LocalCache" / "Content"
         if http_dir.is_dir():
-            caches = [p for p in http_dir.rglob("content.cache") if p.is_file()]
-            big_caches = [p for p in caches if p.stat().st_size > 500_000]
-            if big_caches:
-                newest_md = max(big_caches, key=lambda p: (p.stat().st_mtime, p.stat().st_size))
+            caches = [
+                p
+                for p in http_dir.rglob("*")
+                if p.is_file()
+                and p.name != "headers.cache"
+                and not p.name.endswith((".headers", ".meta", ".tmp"))
+            ]
+            # Validate >500KB candidates via decode_msgpack_lz4 so non-MasterData HTTP caches are never picked
+            from masterdata_parser import decode_msgpack_lz4, _natural_sort_key as _md_sort_key
+
+            best_md_key: Tuple[List[Any], float, int] = ([], 0.0, 0)
             for cf in caches:
                 rel = cf.relative_to(local_dir).as_posix()
                 to_hash.append((f"local_data/{rel}", cf))
+                try:
+                    sz = cf.stat().st_size
+                    if sz > 500_000:
+                        decoded = decode_msgpack_lz4(cf.read_bytes())
+                        if (
+                            isinstance(decoded, list)
+                            and len(decoded) == 2
+                            and isinstance(decoded[0], list)
+                            and isinstance(decoded[1], str)
+                            and len(decoded[0]) > 100
+                        ):
+                            cur_k = (_md_sort_key(decoded[1]), cf.stat().st_mtime, sz)
+                            if cur_k > best_md_key:
+                                best_md_key = cur_k
+                                newest_md = cf
+                except Exception:
+                    continue
 
         dc_dir = local_dir / "DirectCache"
         if dc_dir.is_dir():
@@ -582,19 +606,21 @@ def main() -> int:
     s3.upload_many_files(s3.public_bucket, engine_uploads, max_workers=args.workers, progress_cb=_prog("engine"))
 
     release_ver = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "_seed"
-    rel_uploads = [(f"releases/{release_ver}/{fname}", raw) for fname, raw in release_files.items()]
-    s3.upload_many_bytes(s3.public_bucket, rel_uploads, max_workers=args.workers)
+    private_shards = build_private_release_shards(release_files)
+    priv_rel_uploads = [(f"releases/{release_ver}/{rel_k}", raw) for rel_k, raw in private_shards.items()]
+    s3.upload_many_bytes(s3.private_bucket, priv_rel_uploads, max_workers=args.workers)
 
-    # Atomic pointer flip
+    # Atomic pointer flip in ggx-private (blobs stay directly accessible on ggx-public; manifests stay private)
     latest_pointer = {
         "version": release_ver,
         "masterVersion": master_data.get("master_version", ""),
         "publishedAt": _now_iso(),
         "stats": ui_payload.get("stats", {}),
+        "shards": SHARD_COUNTS,
     }
     s3.put_json(
-        s3.public_bucket,
-        "latest.json",
+        s3.private_bucket,
+        "state/latest_release.json",
         latest_pointer,
         cache_control="no-cache, max-age=0, must-revalidate",
     )

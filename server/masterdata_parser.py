@@ -41,9 +41,14 @@ def _extract_msgpack_ts(val: Any) -> Tuple[int, str]:
     return 0, ""
 
 
+MAX_LZ4_CHUNK_BYTES = 64 * 1024 * 1024  # 64 MiB per block
+MAX_LZ4_TOTAL_BYTES = 256 * 1024 * 1024  # 256 MiB total decompressed cap
+
+
 def decode_msgpack_lz4(raw: bytes) -> Any:
     """
     Decode raw MessagePack payload or [Ext(98, sizes), chunk1, chunk2, ...] LZ4BlockArray.
+    Enforces strict uncompressed size limits to prevent decompression bombs.
     """
     obj = msgpack.unpackb(raw, raw=False, strict_map_key=False)
     if (
@@ -53,10 +58,18 @@ def decode_msgpack_lz4(raw: bytes) -> Any:
         and obj[0].code == LZ4_BLOCK_ARRAY_EXT
     ):
         sizes = list(msgpack.Unpacker(io.BytesIO(obj[0].data), raw=False))
-        chunks = [
-            lz4.block.decompress(chunk, uncompressed_size=sz)
-            for chunk, sz in zip(obj[1:], sizes)
-        ]
+        raw_chunks = obj[1:]
+        if len(sizes) != len(raw_chunks):
+            raise ValueError(f"LZ4BlockArray size count mismatch ({len(sizes)} != {len(raw_chunks)})")
+        total_uncompressed = 0
+        chunks: List[bytes] = []
+        for chunk, sz in zip(raw_chunks, sizes):
+            if not isinstance(sz, int) or sz < 0 or sz > MAX_LZ4_CHUNK_BYTES:
+                raise ValueError(f"LZ4BlockArray chunk uncompressed_size out of bounds: {sz}")
+            total_uncompressed += sz
+            if total_uncompressed > MAX_LZ4_TOTAL_BYTES:
+                raise ValueError(f"LZ4BlockArray total uncompressed size exceeds cap ({total_uncompressed})")
+            chunks.append(lz4.block.decompress(chunk, uncompressed_size=sz))
         decompressed = b"".join(chunks)
         return msgpack.unpackb(decompressed, raw=False, strict_map_key=False)
     return obj
@@ -71,7 +84,7 @@ def _safe_str(val: Any) -> str:
 
 
 def _natural_sort_key(s: str) -> List[Any]:
-    return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", str(s or ""))]
+    return [int(p) if (p.isascii() and p.isdigit()) else p.lower() for p in re.split(r"(\d+)", str(s or ""))]
 
 
 def _safe_int(val: Any, default: int = 0) -> int:

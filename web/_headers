@@ -1,7 +1,14 @@
 /*
   X-Robots-Tag: noindex, nofollow, noarchive
   X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
 
-/web/*
+/*.js
   Cache-Control: public, max-age=3600
+
+/*.css
+  Cache-Control: public, max-age=3600
+
+/vendor/*
+  Cache-Control: public, max-age=86400

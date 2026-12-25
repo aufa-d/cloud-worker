@@ -198,6 +198,10 @@
         img.onload = () => {
           entry.loaded = true;
         };
+        img.onerror = () => {
+          // Evict failed texture entry so transient network/CORS errors can recover
+          if (this.images.get(url) === entry) this.images.delete(url);
+        };
         img.src = (window.GGXCloud && window.GGXCloud.engineUrl) ? window.GGXCloud.engineUrl(url) : url;
         this.images.set(url, entry);
       }
@@ -220,7 +224,11 @@
       const tick = (now) => {
         const dt = Math.min(0.05, Math.max(0.001, (now - this._lastMs) / 1000));
         this._lastMs = now;
-        this.renderFrame(dt, now);
+        try {
+          this.renderFrame(dt, now);
+        } catch (err) {
+          console.warn("[GGXVfxEngine] renderFrame error:", err);
+        }
         if (
           this.activeEmotions.length ||
           this.activeHiddenEmotions.length ||

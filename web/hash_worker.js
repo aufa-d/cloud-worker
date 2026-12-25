@@ -85,14 +85,19 @@ function md5BytesPure(bytes) {
 
 async function hashFile(file) {
   if (wasmCreateMD5) {
-    const hasher = await wasmCreateMD5();
-    hasher.init();
-    const chunkSize = 4 * 1024 * 1024;
-    for (let off = 0; off < file.size; off += chunkSize) {
-      const buf = await file.slice(off, off + chunkSize).arrayBuffer();
-      hasher.update(new Uint8Array(buf));
+    try {
+      const hasher = await wasmCreateMD5();
+      hasher.init();
+      const chunkSize = 4 * 1024 * 1024;
+      for (let off = 0; off < file.size; off += chunkSize) {
+        const buf = await file.slice(off, off + chunkSize).arrayBuffer();
+        hasher.update(new Uint8Array(buf));
+      }
+      return hasher.digest("hex");
+    } catch (_) {
+      // Runtime WASM failure (e.g. CSP or OOM) -> seamlessly fall back to pure-JS MD5
+      wasmCreateMD5 = null;
     }
-    return hasher.digest("hex");
   }
   const buf = await file.arrayBuffer();
   return md5BytesPure(new Uint8Array(buf));

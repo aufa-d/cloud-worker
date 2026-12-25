@@ -40,6 +40,7 @@ def main() -> int:
     gh_branch = env.get("GITHUB_BRANCH", "main").strip()
     s3_endpoint = env.get("S3_ENDPOINT_URL", "").strip()
     s3_region = env.get("S3_REGION", "auto").strip()
+    s3_public = env.get("S3_PUBLIC_BUCKET", "ggx-public").strip()
     s3_private = env.get("S3_PRIVATE_BUCKET", "ggx-private").strip()
     max_files = env.get("MAX_DELTA_FILES", "300").strip()
     max_bytes = env.get("MAX_DELTA_BYTES", "524288000").strip()
@@ -62,6 +63,7 @@ window.GGX_CONFIG = {{
         "ALLOWED_ORIGIN": origin_url,
         "S3_ENDPOINT_URL": s3_endpoint,
         "S3_REGION": s3_region,
+        "S3_PUBLIC_BUCKET": s3_public,
         "S3_PRIVATE_BUCKET": s3_private,
         "GITHUB_REPO": gh_repo,
         "GITHUB_BRANCH": gh_branch,
@@ -69,9 +71,10 @@ window.GGX_CONFIG = {{
         "MAX_DELTA_BYTES": max_bytes,
     }
     for key, val in replacements.items():
+        safe_line = f'{key} = {json.dumps(val)}'
         toml = re.sub(
             rf'^{key}\s*=\s*".*"$',
-            f'{key} = "{val}"',
+            lambda _m, line=safe_line: line,
             toml,
             flags=re.MULTILINE,
         )
@@ -82,7 +85,7 @@ window.GGX_CONFIG = {{
         wp = ROOT_DIR / rel_web
         if wp.is_file():
             wtxt = wp.read_text(encoding="utf-8")
-            wtxt = re.sub(r"https?://[^\"\'\s)]+/engine/", f"{assets_url}/engine/", wtxt)
+            wtxt = re.sub(r"https?://[^\"\'\s)]+/engine/", lambda _m: f"{assets_url}/engine/", wtxt)
             wtxt = wtxt.replace('url("/engine/', f'url("{assets_url}/engine/')
             wtxt = wtxt.replace("url('/engine/", f"url('{assets_url}/engine/")
             wtxt = wtxt.replace("url(/engine/", f"url({assets_url}/engine/")

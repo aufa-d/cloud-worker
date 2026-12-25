@@ -48,8 +48,10 @@ def content_type_for_key(key: str) -> str:
 def cache_control_for_key(key: str) -> str:
     if key == "latest.json" or key.startswith("jobs/"):
         return "no-cache, max-age=0, must-revalidate"
-    if key.startswith(("blobs/", "releases/", "engine/")):
+    if key.startswith(("blobs/", "releases/")):
         return "public, max-age=31536000, immutable"
+    if key.startswith("engine/"):
+        return "public, max-age=3600, must-revalidate"
     return "public, max-age=300"
 
 
@@ -174,15 +176,24 @@ class S3Storage:
         dest.write_bytes(raw)
         return True
 
-    def delete_keys(self, bucket: str, keys: Iterable[str]) -> int:
+    def delete_keys_detailed(self, bucket: str, keys: Iterable[str]) -> Tuple[int, Set[str]]:
         key_list = [k for k in keys if k]
         if not key_list:
-            return 0
+            return 0, set()
         deleted = 0
+        failed: Set[str] = set()
         for i in range(0, len(key_list), 1000):
-            batch = [{"Key": k} for k in key_list[i : i + 1000]]
-            self.client.delete_objects(Bucket=bucket, Delete={"Objects": batch, "Quiet": True})
-            deleted += len(batch)
+            batch_keys = key_list[i : i + 1000]
+            batch = [{"Key": k} for k in batch_keys]
+            resp = self.client.delete_objects(Bucket=bucket, Delete={"Objects": batch, "Quiet": True}) or {}
+            errs = resp.get("Errors") or []
+            err_keys = {str(e.get("Key") or "") for e in errs if e.get("Key")}
+            failed.update(err_keys)
+            deleted += max(0, len(batch_keys) - len(err_keys))
+        return deleted, failed
+
+    def delete_keys(self, bucket: str, keys: Iterable[str]) -> int:
+        deleted, _ = self.delete_keys_detailed(bucket, keys)
         return deleted
 
     def upload_many_bytes(

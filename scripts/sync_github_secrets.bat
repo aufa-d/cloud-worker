@@ -1,9 +1,9 @@
 @echo off
-setlocal EnableDelayedExpansion
+setlocal
 cd /d "%~dp0\.."
 
 if not exist ".env.cloud" (
-  echo [ERROR] .env.cloud tidak ditemukan!
+  echo [ERROR] .env.cloud tidak ditemukan! Salin .env.cloud.example menjadi .env.cloud dulu.
   pause
   exit /b 1
 )
@@ -15,26 +15,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
-set "REPO="
-for /f "usebackq tokens=1,* delims==" %%A in (".env.cloud") do (
-  if "%%A"=="GITHUB_REPO" set "REPO=%%B"
-)
-if "!REPO!"=="" (
-  echo [ERROR] GITHUB_REPO kosong di .env.cloud
+python -c "import subprocess, sys; keys=['S3_ENDPOINT_URL','S3_ACCESS_KEY_ID','S3_SECRET_ACCESS_KEY','S3_REGION','S3_PUBLIC_BUCKET','S3_PRIVATE_BUCKET']; env={}; [env.__setitem__(l.split('=',1)[0].strip(), l.split('=',1)[1].strip().strip('\"').strip(\"'\")) for l in open('.env.cloud', encoding='utf-8', errors='ignore') if l.strip() and not l.strip().startswith('#') and '=' in l]; repo=env.get('GITHUB_REPO','').strip(); (print('[ERROR] GITHUB_REPO kosong di .env.cloud') or sys.exit(1)) if not repo else print(f'Mengatur GitHub Actions Secrets untuk {repo}...'); [sys.exit(1) for k in keys if env.get(k) and (print(f'  Setting {k}...') or subprocess.run(['gh','secret','set',k,'--repo',repo], input=env[k].encode('utf-8')).returncode != 0)]"
+if errorlevel 1 (
+  echo [ERROR] Gagal menyinkronkan salah satu GitHub Actions Secret.
   pause
   exit /b 1
-)
-
-echo Mengatur GitHub Actions Secrets untuk !REPO!...
-for /f "usebackq tokens=1,* delims==" %%A in (".env.cloud") do (
-  set "K=%%A"
-  set "V=%%B"
-  for %%S in (S3_ENDPOINT_URL S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY S3_REGION S3_PUBLIC_BUCKET S3_PRIVATE_BUCKET) do (
-    if "!K!"=="%%S" (
-      echo   Setting %%S...
-      gh secret set %%S --repo "!REPO!" --body "!V!"
-    )
-  )
 )
 
 echo.

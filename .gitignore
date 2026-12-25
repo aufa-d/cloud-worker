@@ -8,10 +8,13 @@ engine_assets/UI/
 engine_assets/VFX/textures/
 engine_assets/Fonts/
 
-# Secrets & local env
+# Secrets, local caches & build staging
 .env
 .env.cloud
 .dev.vars
+.seed_md5_cache.json
+.seed_md5_cache.json.tmp
+.pages_dist/
 *.pem
 *.key
 

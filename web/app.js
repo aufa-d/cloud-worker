@@ -451,7 +451,7 @@
         stencil: true,
         preserveDrawingBuffer: true,
       });
-      this.renderer = new spine.SceneRenderer(canvasEl, this.gl, true);
+      this.renderer = this.gl ? new spine.SceneRenderer(canvasEl, this.gl, true) : null;
       this._stencilMaskRes = null;
       this._fadeFbo = null;
       this._isChoiceFrame = false;
@@ -562,10 +562,17 @@
 
       const touchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
       const touchMid = (t1, t2) => ({ x: (t1.clientX + t2.clientX) * 0.5, y: (t1.clientY + t2.clientY) * 0.5 });
+      const isStudioFrame = this.canvas?.id === "studio-canvas";
+      const touchTarget = (isStudioFrame && this.canvas.parentElement) ? this.canvas.parentElement : this.canvas;
 
-      this.canvas.addEventListener(
+      touchTarget.addEventListener(
         "touchstart",
         (e) => {
+          if (e.target && e.target.closest && e.target.closest("button, select, input, a")) return;
+          if (isStudioFrame) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
           if (this.cameraLocked) return;
           if (e.touches.length === 1) {
             e.preventDefault();
@@ -585,9 +592,14 @@
         { passive: false }
       );
 
-      this.canvas.addEventListener(
+      touchTarget.addEventListener(
         "touchmove",
         (e) => {
+          if (e.target && e.target.closest && e.target.closest("button, select, input, a")) return;
+          if (isStudioFrame) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
           if (this.cameraLocked || touchMode === "none") return;
           const cam = this.renderer.camera;
           const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -644,11 +656,12 @@
           touchMode = "none";
         }
       };
-      this.canvas.addEventListener("touchend", handleTouchEnd, { passive: true });
-      this.canvas.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+      touchTarget.addEventListener("touchend", handleTouchEnd, { passive: true });
+      touchTarget.addEventListener("touchcancel", handleTouchEnd, { passive: true });
     }
 
     resize() {
+      if (!this.gl || !this.renderer) return;
       const w = this.canvas.clientWidth;
       const h = this.canvas.clientHeight;
       if (w <= 0 || h <= 0) return;
@@ -916,8 +929,19 @@
         const oldestKey = this._actorCache.keys().next().value;
         const oldest = this._actorCache.get(oldestKey);
         this._actorCache.delete(oldestKey);
-        if (oldest && oldest.assetManager && !this.multiActors.some((a) => a.assetManager === oldest.assetManager)) {
-          try { oldest.assetManager.dispose(); } catch (_) {}
+        if (oldest && oldest.assetManager) {
+          const inMulti = this.multiActors.some((a) => a.assetManager === oldest.assetManager);
+          const inDying = this.dyingActors.some((a) => a.assetManager === oldest.assetManager);
+          if (!inMulti && !inDying && this.assetManager !== oldest.assetManager) {
+            try { oldest.assetManager.dispose(); } catch (_) {}
+          } else {
+            for (const a of this.multiActors) {
+              if (a.assetManager === oldest.assetManager) a._ownsAssetManager = true;
+            }
+            for (const a of this.dyingActors) {
+              if (a.assetManager === oldest.assetManager) a._ownsAssetManager = true;
+            }
+          }
         }
       }
       const entry = {
@@ -2756,6 +2780,10 @@
 
     _loopFrame() {
       if (!this._loopRunning) return;
+      if (!this.gl || !this.renderer) {
+        this._loopRunning = false;
+        return;
+      }
       const now = performance.now() / 1000;
       const dt = Math.min(0.05, Math.max(0, now - this.lastTime));
       this.lastTime = now;
@@ -2765,8 +2793,12 @@
         return;
       }
 
-      this.resize();
-      this._drawFrameToGL(dt, true);
+      try {
+        this.resize();
+        this._drawFrameToGL(dt, true);
+      } catch (err) {
+        console.warn("[Spine42Stage] render loop error:", err);
+      }
       if (this._loopRunning) requestAnimationFrame(this._loopFrame);
     }
 
@@ -2889,8 +2921,10 @@
     }
     async _loadBuffer(key) {
       if (this._bufCache.has(key)) return this._bufCache.get(key);
+      const audioSrcUrl = window.GGXCloud.audioUrl(key);
+      if (!audioSrcUrl) throw new Error(`Audio unavailable: ${key}`);
       const ctx = this._ensureNodes();
-      const res = await fetch(`${window.GGXCloud.audioUrl(key)}`);
+      const res = await fetch(audioSrcUrl);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const arr = await res.arrayBuffer();
       const buf = await ctx.decodeAudioData(arr);
@@ -3077,7 +3111,9 @@
       try {
         let buf = this._bufCache.get(key);
         if (!buf) {
-          const res = await fetch(`${window.GGXCloud.audioUrl(key)}`);
+          const seSrcUrl = window.GGXCloud.audioUrl(key);
+          if (!seSrcUrl) return;
+          const res = await fetch(seSrcUrl);
           if (!res.ok) return;
           buf = await ctx.decodeAudioData(await res.arrayBuffer());
           if (this._bufCache.size >= 48) {
@@ -3745,6 +3781,15 @@
       }
     }
 
+    if (window.GGXCloud && typeof window.GGXCloud.requestProtectedDownload === "function") {
+      const gate = await window.GGXCloud.requestProtectedDownload({
+        key: `capture/${filename}`,
+        kind: "capture",
+        filename,
+      });
+      if (!gate || !gate.allowed) return;
+    }
+
     const triggerDownload = (href, revokeAfter = false) => {
       const a = document.createElement("a");
       a.href = href;
@@ -3757,16 +3802,24 @@
         if (revokeAfter) URL.revokeObjectURL(href);
       }, 1500);
     };
-    if (typeof out.toBlob === "function") {
-      out.toBlob((blob) => {
-        if (blob) {
-          triggerDownload(URL.createObjectURL(blob), true);
-        } else {
-          triggerDownload(out.toDataURL("image/png"), false);
-        }
-      }, "image/png");
-    } else {
-      triggerDownload(out.toDataURL("image/png"), false);
+    try {
+      if (typeof out.toBlob === "function") {
+        out.toBlob((blob) => {
+          try {
+            if (blob) {
+              triggerDownload(URL.createObjectURL(blob), true);
+            } else {
+              triggerDownload(out.toDataURL("image/png"), false);
+            }
+          } catch (err) {
+            console.warn("[Capture] PNG export failed:", err);
+          }
+        }, "image/png");
+      } else {
+        triggerDownload(out.toDataURL("image/png"), false);
+      }
+    } catch (err) {
+      console.warn("[Capture] Canvas export blocked:", err);
     }
   }
 
@@ -3871,10 +3924,10 @@
         );
       }
       if (snap.gallery && snap.tab === "gallery") {
-        state.galleryGroup = snap.gallery.group || "ALL";
+        state.galleryGroup = snap.gallery.group || "all1080";
         state.gallerySubGroup = snap.gallery.subGroup || "ALL";
         $$("#gallery-filters .chip").forEach((c) =>
-          c.classList.toggle("active", (c.dataset.group || "ALL") === state.galleryGroup)
+          c.classList.toggle("active", (c.dataset.group || "all1080") === state.galleryGroup)
         );
       }
       switchTab(snap.tab || "home");
@@ -3929,6 +3982,51 @@
     _restoreHistorySnapshot(snap);
   });
 
+  const _lazyTabsReady = {
+    characters: false,
+    episodes: false,
+    gallery: false,
+    audio: false,
+    spine: false,
+    lobby: false,
+    smartDevice: false,
+  };
+
+  function _collectEpisodeImageKeys(mode) {
+    const cat = state.index?.episodeCatalog;
+    if (!cat) return [];
+    const keys = [];
+    const push = (k) => { if (k) keys.push(k); };
+    if (mode === "main" || !mode) {
+      for (const ch of cat.chapters || []) {
+        push(ch?.thumbKey);
+        for (const pt of ch?.parts || []) push(pt?.coverKey);
+      }
+    } else if (mode === "events") {
+      for (const ev of cat.events || []) {
+        push(ev?.thumbKey);
+        push(ev?.bannerKey);
+        push(ev?.coverKey);
+      }
+    } else {
+      const src =
+        mode === "char"
+          ? cat.characterEpisodes || []
+          : mode === "date"
+            ? cat.dateEpisodes || (cat.memoryEpisodes || []).filter((e) => e.category === "date" || e.category === "memory")
+            : mode === "memory"
+              ? cat.memoryCardEpisodes || (cat.memoryEpisodes || []).filter((e) => e.category === "memory_card" || e.category === "special_memory")
+              : cat.otherEpisodes || [];
+      push(cat.chapters?.[0]?.thumbKey);
+      for (const ep of src.slice(0, 120)) {
+        push(ep?.emblemKey);
+        push(ep?.portraitKey);
+        push(ep?.thumbKey);
+      }
+    }
+    return keys;
+  }
+
   function switchTab(tab) {
     const prevTab = $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "";
     if (tab === "collectibles") {
@@ -3944,6 +4042,38 @@
     $$(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `pane-${tab}`));
     if (typeof _closeMobileOverlays === "function") _closeMobileOverlays();
     if (tab === "about" && typeof renderAboutPage === "function") renderAboutPage();
+    if (tab === "characters" && !_lazyTabsReady.characters && state.index) {
+      _lazyTabsReady.characters = true;
+      renderHubSidebar();
+      if (!state.activeHubBaseId && state.index.characterHubs?.[0]) {
+        openCharacterHub(state.index.characterHubs[0].baseId, false);
+      }
+    }
+    if (tab === "spine" && !_lazyTabsReady.spine && state.index) {
+      _lazyTabsReady.spine = true;
+      if (!state.activeSpineKey) {
+        const defSpine =
+          state.index.spines?.find((s) => s.key === "SCS/100201") ||
+          state.index.spines?.find((s) => s.prefix === "SCS") ||
+          state.index.spines?.find((s) => s.prefix !== "SBSX") ||
+          state.index.spines?.[0];
+        if (defSpine) selectSpine(defSpine.key);
+      }
+    }
+    if (tab === "audio" && state.index) {
+      const bgmKeys = (state.index.bgm || []).map((b) => b.key).filter(Boolean);
+      const coverKeys = (state.index.bgm || []).map((b) => b.coverKey).filter(Boolean);
+      if (window.GGXCloud) {
+        window.GGXCloud.preloadAudio(bgmKeys);
+        window.GGXCloud.preloadImages(coverKeys).finally(() => {
+          _lazyTabsReady.audio = true;
+          renderAudioArchive();
+        });
+      } else if (!_lazyTabsReady.audio) {
+        _lazyTabsReady.audio = true;
+        renderAudioArchive();
+      }
+    }
     if (tab !== "scene") {
       stopScenePlayback(true);
     } else {
@@ -3974,13 +4104,44 @@
     if (tab !== "smart-device") {
       if (typeof suspendPhoneCallOnLeave === "function") suspendPhoneCallOnLeave();
     } else if (typeof initSmartDeviceIfNeeded === "function") {
-      initSmartDeviceIfNeeded();
+      if (window.GGXCloud && state.index && !_lazyTabsReady.smartDevice) {
+        const sdKeys = [];
+        for (const hs of (state.index.homeScenarios || []).slice(0, 80)) {
+          const k = typeof _resolveHomeTalkPortrait === "function" ? _resolveHomeTalkPortrait(hs) : "";
+          if (k) sdKeys.push(k);
+        }
+        window.GGXCloud.preloadImages(sdKeys).finally(() => {
+          _lazyTabsReady.smartDevice = true;
+          if ($("#pane-smart-device")?.classList.contains("active")) initSmartDeviceIfNeeded();
+        });
+      } else {
+        initSmartDeviceIfNeeded();
+      }
     }
     if (tab === "episodes" && typeof renderEpisodesPage === "function") {
-      renderEpisodesPage();
+      if (window.GGXCloud && state.index) {
+        window.GGXCloud.preloadImages(_collectEpisodeImageKeys(epPageState.mode)).finally(() => {
+          _lazyTabsReady.episodes = true;
+          if ($("#pane-episodes")?.classList.contains("active")) renderEpisodesPage();
+        });
+      } else {
+        renderEpisodesPage();
+      }
     }
     if (tab === "gallery" && typeof renderGallery === "function") {
-      renderGallery();
+      if (window.GGXCloud && state.index) {
+        const dirKeys = (state.index.directCache || []).map((d) => d.rel).filter(Boolean);
+        const galKeys = (state.index.illustrations || []).slice(0, state.galleryLimit).map((i) => i.key).filter(Boolean);
+        Promise.all([
+          window.GGXCloud.preloadDirect(dirKeys),
+          window.GGXCloud.preloadImages(galKeys),
+        ]).finally(() => {
+          _lazyTabsReady.gallery = true;
+          if ($("#pane-gallery")?.classList.contains("active")) renderGallery();
+        });
+      } else {
+        renderGallery();
+      }
     }
     if (tab !== "lobby") {
       lobbyAudio.stop();
@@ -3988,7 +4149,23 @@
       if (typeof _hideLobbySpeechBox === "function") _hideLobbySpeechBox(true);
     } else {
       gameVoicePlayer.stop();
-      if (typeof initLobbyStageIfNeeded === "function") initLobbyStageIfNeeded();
+      if (window.GGXCloud && state.index && !_lazyTabsReady.lobby) {
+        const lKeys = (state.index.lobbyUnits || []).slice(0, 120).map((u) => u.thumbKey).filter(Boolean);
+        for (const bg of (state.index.homeBackgrounds || []).slice(0, 24)) {
+          if (bg?.key) lKeys.push(bg.key);
+        }
+        window.GGXCloud.preloadImages(lKeys).finally(() => {
+          _lazyTabsReady.lobby = true;
+          if (typeof renderLobbyList === "function") renderLobbyList();
+          if (typeof initLobbyStageIfNeeded === "function") initLobbyStageIfNeeded();
+        });
+      } else {
+        if (!_lazyTabsReady.lobby && typeof renderLobbyList === "function") {
+          _lazyTabsReady.lobby = true;
+          renderLobbyList();
+        }
+        if (typeof initLobbyStageIfNeeded === "function") initLobbyStageIfNeeded();
+      }
     }
     if (tab !== "spine") {
       studioAudio.stop();
@@ -4020,31 +4197,10 @@
 
       populateSelectors();
       renderWikiHome();
-      renderHubSidebar();
       renderSpineList();
-      if (typeof renderEpisodesPage === "function") renderEpisodesPage();
       renderSceneList();
-      if (typeof renderSmartDeviceList === "function") renderSmartDeviceList();
-      if (typeof renderLobbyList === "function") {
-        populateLobbySelectors();
-        renderLobbyList();
-      }
-      renderGallery();
-      renderAudioArchive();
+      if (typeof populateLobbySelectors === "function") populateLobbySelectors();
       if (typeof renderAboutPage === "function") renderAboutPage();
-
-      // Pre-select first Character Hub in Encyclopedia & default Spine in Studio
-      const firstHub = state.index.characterHubs?.[0];
-      if (firstHub) openCharacterHub(firstHub.baseId, false);
-
-      const defSpine =
-        state.index.spines?.find((s) => s.key === "SCS/100201") ||
-        state.index.spines?.find((s) => s.prefix === "SCS") ||
-        state.index.spines?.find((s) => s.prefix !== "SBSX") ||
-        state.index.spines?.[0];
-      if (defSpine) {
-        selectSpine(defSpine.key);
-      }
 
       if (typeof _checkImportStartupState === "function") {
         _checkImportStartupState(Boolean(state.index?.needsImport));
@@ -5293,7 +5449,7 @@
       rows.forEach(([t, mems]) => {
         const div = document.createElement("div");
         div.className = "list-row";
-        div.innerHTML = `<div class="lr-top"><span class="lr-title">${escapeHtml(t)}</span></div><div class="lr-sub">${mems.map((m) => m.name).slice(0, 3).join(", ")}</div>`;
+        div.innerHTML = `<div class="lr-top"><span class="lr-title">${escapeHtml(t)}</span></div><div class="lr-sub">${mems.map((m) => escapeHtml(m.name)).slice(0, 3).join(", ")}</div>`;
         div.addEventListener("click", () => renderSquadDetailView(t, mems));
         frag.appendChild(div);
       });
@@ -5468,7 +5624,7 @@
             dl.download = dlFile;
             dl.onclick = (ev) => {
               ev.preventDefault();
-              downloadCachedAsset(rawUrl, dlFile);
+              downloadCachedAsset(rawUrl, dlFile, { key: cur.key, kind: "image" });
             };
             dl.classList.remove("hidden");
           } else {
@@ -5938,6 +6094,17 @@
     renderHubSidebar();
     const hub = state.index.characterHubs.find((h) => h.baseId === baseId);
     if (!hub) return;
+    if (window.GGXCloud && typeof window.GGXCloud.preloadImages === "function") {
+      const hubKeys = [];
+      for (const i of hub.illustrations || []) if (i?.key) hubKeys.push(i.key);
+      for (const v of hub.variants || []) {
+        if (v?.avatarKey) hubKeys.push(v.avatarKey);
+        if (v?.keyArtKey) hubKeys.push(v.keyArtKey);
+        if (v?.adultCgKey) hubKeys.push(v.adultCgKey);
+      }
+      for (const m of hub.memoryCards || []) if (m?.imageKey) hubKeys.push(m.imageKey);
+      window.GGXCloud.preloadImages(hubKeys);
+    }
 
     const squadMembers = state.index.characterHubs.filter((h) => h.teamName === hub.teamName);
     setBreadcrumbs([
@@ -7163,13 +7330,22 @@
   const _themedSelectEntries = [];
   let _openThemedMenu = null;
 
-  function _closeThemedSelectMenu() {
+  function _closeThemedSelectMenu(immediate = false) {
     if (!_openThemedMenu) return;
     const { menu, trigger, backdrop } = _openThemedMenu;
-    menu.remove();
-    if (backdrop) backdrop.remove();
     trigger.setAttribute("aria-expanded", "false");
     _openThemedMenu = null;
+    if (immediate) {
+      menu.remove();
+      if (backdrop) backdrop.remove();
+      return;
+    }
+    menu.classList.add("is-closing");
+    if (backdrop) backdrop.classList.add("is-closing");
+    setTimeout(() => {
+      menu.remove();
+      if (backdrop) backdrop.remove();
+    }, 165);
   }
 
   function _syncThemedSelectEntry(entry) {
@@ -7768,6 +7944,12 @@
       const r = await fetch("/api/import/config");
       if (!r.ok) return;
       const cfg = await r.json();
+      if (cfg.cloudMode) {
+        if (window.GGXCloud && typeof window.GGXCloud.syncImportButton === "function") {
+          window.GGXCloud.syncImportButton();
+        }
+        return;
+      }
       const uInp = $("#inp-unity-dir");
       const lInp = $("#inp-local-dir");
       if (uInp && !uInp.value && cfg.unityDataDir) uInp.value = cfg.unityDataDir;
@@ -10179,7 +10361,13 @@
     const chip = e.target.closest(".chip");
     if (!chip) return;
     epPageState.mode = chip.dataset.epmode || "main";
-    renderEpisodesPage();
+    if (window.GGXCloud && state.index) {
+      window.GGXCloud.preloadImages(_collectEpisodeImageKeys(epPageState.mode)).finally(() => {
+        renderEpisodesPage();
+      });
+    } else {
+      renderEpisodesPage();
+    }
     _scheduleHistoryPush();
   });
   $("#ep-main-arc-select")?.addEventListener("change", (e) => {
@@ -10951,10 +11139,14 @@
       }
       return;
     }
-    if (typeof gameBgmPlayer !== "undefined" && gameBgmPlayer.isPlaying) {
-      gameBgmPlayer.pause();
+    if (typeof gameBgmPlayer !== "undefined" && gameBgmPlayer._isPlaying) {
+      gameBgmPlayer.stop();
     }
     const url = `${window.GGXCloud.audioUrl(bgmKey)}`;
+    if (!url) {
+      state.pendingSceneBgmKey = "";
+      return;
+    }
     if (!state.bgmAudio) {
       state.bgmAudio = new Audio();
       state.bgmAudio.loop = true;
@@ -11258,6 +11450,7 @@
       }
       const ft = Number(cue?.bgFadeType || cue?.fadeType || 0);
       const nextUrl = `${window.GGXCloud.imgUrl(bgKey)}`;
+      if (!nextUrl) return;
 
       // Hard Cut or immediate swap (used inside Veil transitions & instant swaps)
       if (ft === 0 || instant) {
@@ -12454,8 +12647,8 @@
             <select class="c-eye">${eyeOpts}</select>
           </div>
         </td>
-        <td><input type="number" class="c-speed" min="0.2" max="2.5" step="0.1" value="${cue.speed || 1.0}"></td>
-        <td><input type="number" class="c-pause" min="0" max="15000" step="100" value="${cue.pauseMs ?? 360}"></td>
+        <td><input type="number" class="c-speed" min="0.2" max="2.5" step="0.1" value="${Math.max(0.2, Math.min(2.5, Number(cue.speed) || 1.0))}"></td>
+        <td><input type="number" class="c-pause" min="0" max="15000" step="100" value="${Math.max(0, Math.min(15000, Math.round(Number(cue.pauseMs ?? 360) || 0)))}"></td>
         <td style="text-align:center"><input type="checkbox" class="c-lip" ${cue.lipSync !== false ? "checked" : ""}></td>
         <td><input type="text" class="c-spk" value="${escapeHtml(cue.speaker || "")}"></td>
         <td><input type="text" class="c-sub" value="${escapeHtml(cue.subtitle || "")}"></td>
@@ -13583,7 +13776,11 @@
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
             const img = entry.target;
-            if (img.dataset.src) {
+            const gk = img.dataset.ggxKey;
+            if (gk && window.GGXCloud && typeof window.GGXCloud.imgUrl === "function") {
+              img.src = window.GGXCloud.imgUrl(gk);
+              delete img.dataset.src;
+            } else if (img.dataset.src) {
               img.src = img.dataset.src;
               delete img.dataset.src;
             }
@@ -13604,15 +13801,18 @@
       }));
       const frag = document.createDocumentFragment();
       const visible = colItems.slice(0, state.galleryLimit);
+      if (window.GGXCloud && typeof window.GGXCloud.preloadImages === "function") {
+        window.GGXCloud.preloadImages(visible.map((c) => c.key).filter(Boolean));
+      }
       visible.forEach((col, idx) => {
         const url = `${window.GGXCloud.imgUrl(col.key)}`;
         const card = document.createElement("div");
         const isTiny = col.prefix === "TTS";
         card.className = `col-card${col.wide ? " wide" : ""}${isTiny ? " tiny-icon" : ""}`;
-        const eagerAttr = idx < 36 ? `src="${escapeHtml(url)}"` : `data-src="${escapeHtml(url)}"`;
+        const eagerAttr = idx < 36 ? `src="${escapeHtml(url)}"` : `data-src="${escapeHtml(url)}" data-ggx-key="${escapeHtml(col.key || "")}"`;
         card.innerHTML = `
           <div class="col-media">
-            <img alt="${escapeHtml(col.title)}" ${eagerAttr} loading="lazy" />
+            <img crossorigin="anonymous" alt="${escapeHtml(col.title)}" ${eagerAttr} loading="lazy" />
             <span class="col-badge-tag">${escapeHtml(col.subLabel)}</span>
           </div>
           <div class="col-info">
@@ -13621,7 +13821,11 @@
           </div>
         `;
         if (idx >= 36) galleryObserver.observe(card.querySelector("img"));
-        card.addEventListener("click", () => openLightbox(lbColList[idx], lbColList, idx));
+        card.addEventListener("click", () => {
+          const itemObj = lbColList[idx];
+          if (itemObj && itemObj.key) itemObj.url = window.GGXCloud.imgUrl(itemObj.key);
+          openLightbox(itemObj, lbColList, idx);
+        });
         frag.appendChild(card);
       });
       if (colItems.length > visible.length) {
@@ -13630,7 +13834,11 @@
         const moreBtn = document.createElement("button");
         moreBtn.className = "btn accent";
         moreBtn.textContent = `Show More (${colItems.length - visible.length} remaining)`;
-        moreBtn.addEventListener("click", () => {
+        moreBtn.addEventListener("click", async () => {
+          const nextSlice = colItems.slice(state.galleryLimit, state.galleryLimit + 120);
+          if (window.GGXCloud && typeof window.GGXCloud.preloadImages === "function") {
+            await window.GGXCloud.preloadImages(nextSlice.map((c) => c.key).filter(Boolean));
+          }
           state.galleryLimit += 120;
           renderGallery();
         });
@@ -13706,7 +13914,11 @@
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
           const img = entry.target;
-          if (img.dataset.src) {
+          const gk = img.dataset.ggxKey;
+          if (gk && window.GGXCloud && typeof window.GGXCloud.imgUrl === "function") {
+            img.src = window.GGXCloud.imgUrl(gk);
+            delete img.dataset.src;
+          } else if (img.dataset.src) {
             img.src = img.dataset.src;
             delete img.dataset.src;
           }
@@ -13718,6 +13930,13 @@
 
     const frag = document.createDocumentFragment();
     const visibleItems = items.slice(0, state.galleryLimit);
+    if (window.GGXCloud) {
+      if (grp === "direct" && typeof window.GGXCloud.preloadDirect === "function") {
+        window.GGXCloud.preloadDirect(visibleItems.map((i) => i.rawRel).filter(Boolean));
+      } else if (typeof window.GGXCloud.preloadImages === "function") {
+        window.GGXCloud.preloadImages(visibleItems.map((i) => i.key).filter(Boolean));
+      }
+    }
     visibleItems.forEach((item, idx) => {
       const card = document.createElement("div");
       card.className = "gal-card";
@@ -13731,10 +13950,10 @@
           </div>
         `;
       } else {
-        const eagerAttr = idx < 24 ? `src="${escapeHtml(item.url)}"` : `data-src="${escapeHtml(item.url)}"`;
+        const eagerAttr = idx < 24 ? `src="${escapeHtml(item.url)}"` : `data-src="${escapeHtml(item.url)}" data-ggx-key="${escapeHtml(item.key || "")}"`;
         card.innerHTML = `
           <div class="gal-media">
-            <img alt="${escapeHtml(item.title)}" ${eagerAttr} loading="lazy" />
+            <img crossorigin="anonymous" alt="${escapeHtml(item.title)}" ${eagerAttr} loading="lazy" />
             ${tagHtml}
           </div>
           <div class="gal-info">
@@ -13744,7 +13963,11 @@
         `;
         if (idx >= 24) galleryObserver.observe(card.querySelector("img"));
       }
-      card.addEventListener("click", () => openLightbox(item, items, idx));
+      card.addEventListener("click", () => {
+        if (item.key && window.GGXCloud?.imgUrl) item.url = window.GGXCloud.imgUrl(item.key);
+        else if (item.rawRel && window.GGXCloud?.directUrl) item.url = window.GGXCloud.directUrl(item.rawRel);
+        openLightbox(item, items, idx);
+      });
       frag.appendChild(card);
     });
     if (items.length > visibleItems.length) {
@@ -13753,7 +13976,12 @@
       const moreBtn = document.createElement("button");
       moreBtn.className = "btn accent";
       moreBtn.textContent = `Show More (${items.length - visibleItems.length} remaining)`;
-      moreBtn.addEventListener("click", () => {
+      moreBtn.addEventListener("click", async () => {
+        const nextSlice = items.slice(state.galleryLimit, state.galleryLimit + 120);
+        if (window.GGXCloud) {
+          if (grp === "direct") await window.GGXCloud.preloadDirect(nextSlice.map((i) => i.rawRel).filter(Boolean));
+          else await window.GGXCloud.preloadImages(nextSlice.map((i) => i.key).filter(Boolean));
+        }
         state.galleryLimit += 120;
         renderGallery();
       });
@@ -13763,10 +13991,22 @@
     grid.appendChild(frag);
   }
 
-  async function downloadCachedAsset(url, filename) {
-    // Reuse the exact lossless original bytes already in browser HTTP cache (zero server re-fetch, zero canvas re-encode)
-    try {
-      const res = await fetch(url, { cache: "force-cache" });
+  async function downloadCachedAsset(url, filename, meta = {}) {
+    if (!url) return;
+    if (window.GGXCloud && typeof window.GGXCloud.requestProtectedDownload === "function") {
+      const gate = await window.GGXCloud.requestProtectedDownload({
+        key: meta.key || filename || "",
+        kind: meta.kind || "image",
+        filename: filename || "asset.png",
+        dwellMs: Number(meta.dwellMs || 0),
+        listIdx: typeof meta.listIdx === "number" ? meta.listIdx : -1,
+      });
+      if (!gate || !gate.allowed) return;
+    }
+    // Reuse cached bytes cleanly; if non-CORS cache entry causes TypeError, retry once with CORS reload
+    // Never navigate the SPA tab away to a cross-origin raw asset URL
+    const doBlobDownload = async (cacheMode) => {
+      const res = await fetch(url, { cache: cacheMode, mode: "cors" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
       const objUrl = URL.createObjectURL(blob);
@@ -13777,11 +14017,15 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+    };
+    try {
+      await doBlobDownload("force-cache");
     } catch (_) {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename || "asset.png";
-      a.click();
+      try {
+        await doBlobDownload("reload");
+      } catch (err2) {
+        console.warn("[Download] Failed to download asset:", err2);
+      }
     }
   }
 
@@ -14019,15 +14263,31 @@
       if (hasNav) idxPill.textContent = `${_lbIndex + 1} / ${_lbList.length}`;
     }
 
+    const lbOpenedAt = Date.now();
+    if (window.GGXCloud) {
+      if (item.key && typeof window.GGXCloud.imgUrl === "function") {
+        item.url = window.GGXCloud.imgUrl(item.key) || item.url;
+      } else if (item.rawRel && typeof window.GGXCloud.directUrl === "function") {
+        item.url = window.GGXCloud.directUrl(item.rawRel) || item.url;
+      }
+      if (typeof window.GGXCloud.trackAssetView === "function" && (item.key || item.rawRel)) {
+        window.GGXCloud.trackAssetView("lightbox", item.key || item.rawRel, _lbIndex);
+      }
+    }
     const dlName = item.nativeName || nativeNameFromKey(item.key || item.rawRel || "asset", item.kind === "image" ? ".png" : "");
     $("#lb-title").textContent = item.title;
     $("#lb-sub").textContent = `${item.key || item.rawRel || item.subtitle} · File: ${dlName}`;
     const lbDl = $("#lb-download");
-    lbDl.href = item.url;
+    lbDl.href = item.url || "#";
     lbDl.setAttribute("download", dlName);
     lbDl.onclick = (ev) => {
       ev.preventDefault();
-      downloadCachedAsset(item.url, dlName);
+      downloadCachedAsset(item.url, dlName, {
+        key: item.key || item.rawRel || dlName,
+        kind: item.kind || "image",
+        dwellMs: Math.max(0, Date.now() - lbOpenedAt),
+        listIdx: _lbIndex,
+      });
     };
     const cardBtn = $("#lb-jump-card");
     if (cardBtn) {
@@ -14120,13 +14380,18 @@
       loader.innerHTML = `<div class="zartum-loader-emblem"><img class="zartum-zg-ring" src="${window.GGXCloud.engineUrl(`/engine/UI/img_loading_txt_blue.png`)}" alt="" /><img class="zartum-zg-core" src="${window.GGXCloud.engineUrl(`/engine/UI/img_loading_blue.png`)}" alt="" /></div>`;
       const img = document.createElement("img");
       img.id = "lb-img";
+      img.crossOrigin = "anonymous";
       img.draggable = false;
       const clearLoader = () => loader.remove();
       img.addEventListener("load", clearLoader, { once: true });
       img.addEventListener("error", clearLoader, { once: true });
-      img.src = item.url;
+      if (item.url) {
+        img.src = item.url;
+      } else {
+        clearLoader();
+      }
       body.appendChild(img);
-      if (!img.complete) body.appendChild(loader);
+      if (item.url && !img.complete) body.appendChild(loader);
     }
     $("#lightbox-modal").classList.remove("hidden");
   }
@@ -14920,7 +15185,10 @@
     const activeUnit = _findLobbyUnit(state.lobbyActiveId);
     if (activeUnit?.isStaticArt && (activeUnit.imageKey || activeUnit.spineKey)) {
       const imgKey = activeUnit.imageKey || activeUnit.spineKey;
-      downloadCachedAsset(`${window.GGXCloud.imgUrl(imgKey)}`, nativeNameFromKey(imgKey, ".png"));
+      downloadCachedAsset(`${window.GGXCloud.imgUrl(imgKey)}`, nativeNameFromKey(imgKey, ".png"), {
+        key: imgKey,
+        kind: "image",
+      });
       return;
     }
     const clean = (state.lobbyActiveId || "lobby").replace(/[^A-Za-z0-9_-]+/g, "_");
@@ -15522,7 +15790,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   window.addEventListener("resize", () => {

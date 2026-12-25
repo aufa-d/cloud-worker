@@ -25,6 +25,7 @@ import re
 import shutil
 import struct
 import threading
+import time
 import wave
 import zlib
 from pathlib import Path, PurePosixPath
@@ -162,8 +163,15 @@ def _remove_part(part: Path) -> None:
 
 
 def _finalize_part_file(part: Path, dest: Path, existed: bool) -> None:
-    """Atomically replace dest in place with the fully written sibling part file."""
-    os.replace(str(part), str(dest))
+    """Atomically replace dest in place with transient Windows WinError 5/32 retry."""
+    for attempt in range(5):
+        try:
+            os.replace(str(part), str(dest))
+            return
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 def cleanup_part_files(root: Path, recursive: bool = True) -> int:
@@ -305,24 +313,44 @@ def _safe_slug(asset_key: str) -> str:
     return f"{clean}__{digest}"
 
 
+_KNOWN_MEDIA_EXTS = frozenset({
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".dds", ".tga", ".tif", ".tiff",
+    ".ogg", ".wav", ".m4a", ".mp3", ".mp4", ".webm", ".json", ".txt", ".atlas", ".skel",
+    ".prefab", ".asset", ".bytes", ".mat",
+})
+_WIN_RESERVED_NAMES = frozenset({
+    "CON", "PRN", "AUX", "NUL",
+    *(f"COM{i}" for i in range(1, 10)),
+    *(f"LPT{i}" for i in range(1, 10)),
+})
+
+
 def _mirrored_path(base_dir: Path, asset_key: str, ext: str = "") -> Path:
     """
     Build a mirrored relative path inside base_dir preserving original Addressables
     directory hierarchy and native filename (without hashes).
     """
-    parts = [p for p in PurePosixPath(asset_key.replace("\\", "/")).parts if p not in ("", ".", "..", "/")]
-    if not parts:
-        parts = [_safe_slug(asset_key)]
-    clean_parts = [re.sub(r'[<>:"|?*]+', "_", seg).strip() or "_" for seg in parts]
+    raw_parts = PurePosixPath(asset_key.replace("\\", "/")).parts
+    clean_parts: List[str] = []
+    for seg in raw_parts:
+        s = re.sub(r'[\x00-\x1f<>:"|?*]+', "_", seg).strip().rstrip(".")
+        if s in ("", ".", "..", "/"):
+            continue
+        stem_upper = s.split(".", 1)[0].upper()
+        if stem_upper in _WIN_RESERVED_NAMES:
+            s = f"_{s}"
+        clean_parts.append(s)
+    if not clean_parts:
+        clean_parts = [_safe_slug(asset_key)]
     rel = Path(*clean_parts)
     if ext and rel.suffix.lower() != ext.lower():
-        if rel.suffix:
+        if rel.suffix and rel.suffix.lower() in _KNOWN_MEDIA_EXTS:
             rel = rel.with_suffix(ext)
         else:
             rel = Path(f"{rel.as_posix()}{ext}")
     resolved_base = base_dir.resolve()
     target = (resolved_base / rel).resolve()
-    if resolved_base not in target.parents and target != resolved_base:
+    if resolved_base not in target.parents:
         raise PermissionError(f"Unsafe asset path: {asset_key}")
     return target
 
@@ -359,9 +387,7 @@ def _detect_pma_from_material(obj: object) -> Optional[bool]:
     except Exception:
         return None
 
-    keywords = " ".join(
-        str(k) for k in (tree.get("m_ValidKeywords") or []) + (tree.get("m_InvalidKeywords") or [])
-    )
+    keywords = " ".join(str(k) for k in (tree.get("m_ValidKeywords") or []))
     if "_STRAIGHT_ALPHA_INPUT" in keywords:
         return False
 
@@ -437,8 +463,11 @@ def extract_spine_persistent(
     outputs: Dict[str, str] = {}
 
     with _get_lock(f"spine:{slug}"):
+        if not bundle_path.is_file():
+            raise FileNotFoundError(f"Spine bundle not found: {bundle_path}")
         env = UnityPy.load(str(bundle_path))
 
+        png_blobs: List[Tuple[str, bytes]] = []
         png_files: List[str] = []
         atlas_raw: Optional[Tuple[str, str]] = None
         skeleton_raw: Optional[Tuple[str, bytes, bool, str]] = None
@@ -447,18 +476,21 @@ def extract_spine_persistent(
         for obj in env.objects:
             tname = obj.type.name
             if tname == "Texture2D":
-                rd = obj.read()
-                img = rd.image
-                name = getattr(rd, "m_Name", "") or f"tex_{obj.path_id}"
-                safe_png = re.sub(r'[<>:"/\\|?*]+', "_", name)
-                if not safe_png.lower().endswith(".png"):
-                    safe_png += ".png"
-                png_bytes = _pil_to_png_bytes(img)
-                st, digest = write_bytes_if_changed(out_dir / safe_png, png_bytes)
-                counts[st] += 1
-                outputs[(out_dir / safe_png).relative_to(data_dir).as_posix()] = digest
-                if safe_png not in png_files:
-                    png_files.append(safe_png)
+                try:
+                    rd = obj.read()
+                    img = rd.image
+                    if img is None or getattr(img, "width", 0) <= 0 or getattr(img, "height", 0) <= 0:
+                        continue
+                    name = getattr(rd, "m_Name", "") or f"tex_{obj.path_id}"
+                    safe_png = re.sub(r'[<>:"/\\|?*]+', "_", name)
+                    if not safe_png.lower().endswith(".png"):
+                        safe_png += ".png"
+                    png_bytes = _pil_to_png_bytes(img)
+                    if safe_png not in png_files:
+                        png_files.append(safe_png)
+                        png_blobs.append((safe_png, png_bytes))
+                except Exception:
+                    continue
 
             elif tname == "Material":
                 vote = _detect_pma_from_material(obj)
@@ -466,18 +498,21 @@ def extract_spine_persistent(
                     pma_votes.append(vote)
 
             elif tname == "TextAsset":
-                rd = obj.read()
+                try:
+                    rd = obj.read()
+                except Exception:
+                    continue
                 name = getattr(rd, "m_Name", "") or f"text_{obj.path_id}"
                 raw = _text_asset_bytes(rd)
                 if not raw:
                     continue
                 lower_name = name.lower()
 
-                head_text = raw[:512].decode("utf-8", "ignore").lstrip()
+                head_text = raw[:512].decode("utf-8-sig", "ignore").lstrip()
                 if lower_name.endswith(".atlas") or (
                     "size:" in head_text and ("format:" in head_text or "filter:" in head_text)
                 ):
-                    atlas_text = raw.decode("utf-8", "replace")
+                    atlas_text = raw.decode("utf-8-sig", "replace")
                     atlas_name = re.sub(r'[<>:"/\\|?*]+', "_", name)
                     if not atlas_name.lower().endswith(".atlas"):
                         atlas_name += ".atlas"
@@ -485,13 +520,15 @@ def extract_spine_persistent(
                 elif head_text.startswith("{") and '"skeleton"' in head_text:
                     spine_ver = ""
                     try:
-                        j_meta = json.loads(raw.decode("utf-8", "replace"))
+                        j_meta = json.loads(raw.decode("utf-8-sig", "replace"))
                         spine_ver = str((j_meta.get("skeleton") or {}).get("spine") or "")
                     except Exception:
                         pass
                     skel_name = re.sub(r'[<>:"/\\|?*]+', "_", name)
                     if not skel_name.lower().endswith(".json"):
                         skel_name += ".json"
+                    if skel_name.lower() == "manifest.json":
+                        skel_name = "skeleton.json"
                     skeleton_raw = (skel_name, raw, False, spine_ver)
                 else:
                     if b"4." in raw[:64] and len(raw) > 128:
@@ -501,9 +538,14 @@ def extract_spine_persistent(
                         skeleton_raw = (skel_name, raw, True, "4.x-bin")
 
         if not atlas_raw or not skeleton_raw:
-            # Non-Spine helper bundle (e.g. particle/shader bundle under SBM/) -> skip cleanly
+            # Non-Spine helper bundle (e.g. particle/shader bundle under SBM/) -> skip cleanly without orphan PNGs
             del env
             return None, {}, {"created": 0, "updated": 0, "skipped": 1}
+
+        for safe_png, png_bytes in png_blobs:
+            st, digest = write_bytes_if_changed(out_dir / safe_png, png_bytes)
+            counts[st] += 1
+            outputs[(out_dir / safe_png).relative_to(data_dir).as_posix()] = digest
 
         atlas_filename, atlas_text = atlas_raw
         atlas_fixed = _normalize_atlas_pages(atlas_text, png_files).encode("utf-8")
@@ -516,7 +558,8 @@ def extract_spine_persistent(
         counts[st] += 1
         outputs[(out_dir / skel_filename).relative_to(data_dir).as_posix()] = digest
 
-        pma = False
+        atlas_pma_true = bool(re.search(r"^\s*pma\s*:\s*true\s*$", atlas_text, re.I | re.M))
+        pma = atlas_pma_true
         if pma_votes:
             if False in pma_votes:
                 pma = False
@@ -725,51 +768,62 @@ def _rebuild_vorbis_packets_locked(
     id_header = fv.rebuild_id_header(sample.channels, sample.frequency, bs_short, bs_long)
     comment_header = fv.rebuild_comment_header()
     setup_header = fv.rebuild_setup_header(setup_packet_buff)
+    try:
+        fv.vorbis.vorbis_synthesis_headerin(info, comment, id_header)
+        fv.vorbis.vorbis_synthesis_headerin(info, comment, comment_header)
+        fv.vorbis.vorbis_synthesis_headerin(info, comment, setup_header)
 
-    fv.vorbis.vorbis_synthesis_headerin(info, comment, id_header)
-    fv.vorbis.vorbis_synthesis_headerin(info, comment, comment_header)
-    fv.vorbis.vorbis_synthesis_headerin(info, comment, setup_header)
-
-    fv.ogg.ogg_stream_packetin(state, id_header)
-    fv.write_packets(state, outbuf)
-    fv.ogg.ogg_stream_packetin(state, comment_header)
-    fv.write_packets(state, outbuf)
-    fv.ogg.ogg_stream_packetin(state, setup_header)
-    fv.write_packets(state, outbuf)
-    fv.write_packets(state, outbuf, func=fv.ogg.ogg_stream_flush)
-
-    packetno = setup_header.packetno
-    granulepos = 0
-    prev_blocksize = 0
-    inbuf = fv.BinaryReader(io.BytesIO(sample.data))
-    packet_size = inbuf.read_type("H")
-    while packet_size:
-        packetno += 1
-        packet = fv.OggPacket()
-        raw_pkt = inbuf.read(packet_size)
-        buf = ctypes.create_string_buffer(raw_pkt, packet_size)
-        packet.packet = ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))
-        packet.bytes = packet_size
-        packet.packetno = packetno
-        try:
-            packet_size = inbuf.read_type("H")
-        except ValueError:
-            packet_size = 0
-        packet.e_o_s = 1 if not packet_size else 0
-
-        blocksize = fv.vorbis.vorbis_packet_blocksize(info, packet)
-        if blocksize <= 0:
-            raise ValueError(f"Invalid Vorbis packet blocksize {blocksize}")
-
-        granulepos = int(granulepos + (blocksize + prev_blocksize) / 4) if prev_blocksize else 0
-        packet.granulepos = granulepos
-        prev_blocksize = blocksize
-
-        fv.ogg.ogg_stream_packetin(state, packet)
+        fv.ogg.ogg_stream_packetin(state, id_header)
         fv.write_packets(state, outbuf)
+        fv.ogg.ogg_stream_packetin(state, comment_header)
+        fv.write_packets(state, outbuf)
+        fv.ogg.ogg_stream_packetin(state, setup_header)
+        fv.write_packets(state, outbuf)
+        fv.write_packets(state, outbuf, func=fv.ogg.ogg_stream_flush)
 
-    fv.write_packets(state, outbuf, func=fv.ogg.ogg_stream_flush)
-    return outbuf.getvalue(), granulepos
+        target_samples = int(getattr(sample, "samples", 0) or 0)
+        packetno = setup_header.packetno
+        granulepos = 0
+        prev_blocksize = 0
+        inbuf = fv.BinaryReader(io.BytesIO(sample.data))
+        packet_size = inbuf.read_type("H")
+        while packet_size:
+            packetno += 1
+            packet = fv.OggPacket()
+            raw_pkt = inbuf.read(packet_size)
+            if len(raw_pkt) != packet_size:
+                raise ValueError(f"Truncated Vorbis packet ({len(raw_pkt)} < {packet_size})")
+            buf = ctypes.create_string_buffer(raw_pkt, packet_size)
+            packet.packet = ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))
+            packet.bytes = packet_size
+            packet.packetno = packetno
+            try:
+                packet_size = inbuf.read_type("H")
+            except ValueError:
+                packet_size = 0
+            packet.e_o_s = 1 if not packet_size else 0
+
+            blocksize = fv.vorbis.vorbis_packet_blocksize(info, packet)
+            if blocksize <= 0:
+                raise ValueError(f"Invalid Vorbis packet blocksize {blocksize}")
+
+            granulepos = int(granulepos + (blocksize + prev_blocksize) / 4) if prev_blocksize else 0
+            if packet.e_o_s and target_samples > 0 and granulepos > target_samples:
+                packet.granulepos = target_samples
+            else:
+                packet.granulepos = granulepos
+            prev_blocksize = blocksize
+
+            fv.ogg.ogg_stream_packetin(state, packet)
+            fv.write_packets(state, outbuf)
+
+        fv.write_packets(state, outbuf, func=fv.ogg.ogg_stream_flush)
+        return outbuf.getvalue(), granulepos
+    finally:
+        try:
+            fv.ogg.ogg_packet_clear(comment_header)
+        except Exception:
+            pass
 
 
 def _try_extract_fsb5_vorbis_direct(raw: bytes) -> Optional[Tuple[bytes, int, int, float]]:
@@ -815,24 +869,30 @@ def _try_extract_fsb5_vorbis_direct(raw: bytes) -> Optional[Tuple[bytes, int, in
                     ogg_raw, _ = _rebuild_vorbis_packets_locked(fv, sample, bs_s, bs_l, setup_pkt)
                     _VORBIS_HEADER_CACHE[cache_key] = (bs_s, bs_l, setup_pkt)
 
-                # 2. Exact CRC32-verified setup packet extracted from fmod.dll (validating blocksize against sample count)
+                # 2. Exact CRC32-verified setup packet extracted from fmod.dll (incl. 16-24kHz pairs 512/1024 & 1024/1024)
                 if ogg_raw is None and crc32 in _FMOD_SETUP_BY_CRC:
                     setup_pkt = _FMOD_SETUP_BY_CRC[crc32]
-                    cand_pairs = [(256, 2048), (128, 1024), (256, 4096), (512, 4096), (128, 2048), (64, 512)]
-                    best_fallback: Optional[Tuple[bytes, int, int]] = None
+                    cand_pairs = (
+                        [(512, 1024), (1024, 1024), (128, 1024), (256, 2048), (256, 4096), (512, 4096), (128, 2048), (64, 512)]
+                        if freq <= 24000
+                        else [(256, 2048), (128, 1024), (512, 1024), (1024, 1024), (256, 4096), (512, 4096), (128, 2048), (64, 512)]
+                    )
+                    best_match: Optional[Tuple[int, bytes, int, int]] = None
                     for bs_s, bs_l in cand_pairs:
                         try:
                             cand_ogg, gran = _rebuild_vorbis_packets_locked(fv, sample, bs_s, bs_l, setup_pkt)
                         except Exception:
                             continue
-                        if target_samples <= 0 or abs(gran - target_samples) <= bs_l * 4:
-                            ogg_raw = cand_ogg
-                            _VORBIS_HEADER_CACHE[cache_key] = (bs_s, bs_l, setup_pkt)
+                        if target_samples <= 0:
+                            best_match = (0, cand_ogg, bs_s, bs_l)
                             break
-                        if best_fallback is None:
-                            best_fallback = (cand_ogg, bs_s, bs_l)
-                    if ogg_raw is None and best_fallback is not None:
-                        ogg_raw, bs_s, bs_l = best_fallback
+                        diff = abs(gran - target_samples)
+                        if diff <= bs_l * 2 and (best_match is None or diff < best_match[0]):
+                            best_match = (diff, cand_ogg, bs_s, bs_l)
+                            if diff <= bs_l // 2:
+                                break
+                    if best_match is not None:
+                        _, ogg_raw, bs_s, bs_l = best_match
                         _VORBIS_HEADER_CACHE[cache_key] = (bs_s, bs_l, setup_pkt)
 
                 # 3. Runtime integer-quality (1..100) discovery for custom FMOD rates/qualities (e.g. BGM q=24)
@@ -1047,16 +1107,22 @@ def extract_image_bundle_batch(
     registry: Dict[str, str] = {}
     errors: List[str] = []
 
+    if not bundle_path.is_file():
+        return registry, outputs, counts, [f"Image bundle not found: {bundle_path}"]
+
     env = UnityPy.load(str(bundle_path))
     tex_objs: List[Tuple[str, object]] = []
     spr_objs: List[Tuple[str, object]] = []
     for obj in env.objects:
-        if obj.type.name == "Texture2D":
-            rd = obj.read()
-            tex_objs.append((getattr(rd, "m_Name", "") or "", rd))
-        elif obj.type.name == "Sprite":
-            rd = obj.read()
-            spr_objs.append((getattr(rd, "m_Name", "") or "", rd))
+        try:
+            if obj.type.name == "Texture2D":
+                rd = obj.read()
+                tex_objs.append((getattr(rd, "m_Name", "") or "", rd))
+            elif obj.type.name == "Sprite":
+                rd = obj.read()
+                spr_objs.append((getattr(rd, "m_Name", "") or "", rd))
+        except Exception as exc:
+            errors.append(f"{bundle_path.name}#{obj.path_id}: {exc}")
 
     def _safe_image(rd: object) -> Optional[Image.Image]:
         try:
@@ -1071,14 +1137,16 @@ def extract_image_bundle_batch(
     for asset_key in asset_keys:
         try:
             best_img = None
-            matched_tex = _pick_matching_object(tex_objs, asset_key)
-            if matched_tex is not None:
-                best_img = _safe_image(matched_tex)
-
-            if best_img is None and spr_objs:
+            # Prefer cropped Sprite when Sprites exist (prevents single-Texture2D SpriteAtlas from returning full uncropped sheet)
+            if spr_objs:
                 matched_spr = _pick_matching_object(spr_objs, asset_key)
                 if matched_spr is not None:
                     best_img = _safe_image(matched_spr)
+
+            if best_img is None and tex_objs:
+                matched_tex = _pick_matching_object(tex_objs, asset_key)
+                if matched_tex is not None:
+                    best_img = _safe_image(matched_tex)
 
             if best_img is None and asset_key.startswith("BFA/") and tex_objs:
                 for hint in ("fa", "background", "far", "horizon", "ground"):
@@ -1160,7 +1228,11 @@ def import_direct_file_persistent(
     if ext in (".dds", ".bmp", ".tga", ".tif", ".tiff"):
         dest = _mirrored_path(direct_root, rel_path, ".png")
         with Image.open(src_path) as im:
-            png_bytes = _pil_to_png_bytes(im.convert("RGBA"))
+            if im.mode in ("I;16", "I;16L", "I;16B", "I;16N", "I"):
+                conv = im.point(lambda v: v * (1.0 / 256.0), mode="L").convert("RGBA")
+            else:
+                conv = im.convert("RGBA")
+            png_bytes = _pil_to_png_bytes(conv)
         st, digest = write_bytes_if_changed(dest, png_bytes)
         rel_out = dest.relative_to(data_dir).as_posix()
         return {"path": rel_out, "ext": ".png", "mediaType": "image/png"}, rel_out, st, digest

@@ -1,16 +1,5 @@
 /**
- * GGXView Static Viewer & Loginless Delta Import Adapter.
- *
- * When running locally (localhost / 127.0.0.1 with mode="auto"), acts as a transparent pass-through
- * so local FastAPI (run_server.bat) keeps working with zero behavioral change.
- *
- * When deployed on Cloudflare Pages (mode="cloud" or non-localhost with mode="auto"):
- *   - Resolves latest.json -> releases/<ver>/ui_index.json + reg_images.json + reg_spine.json at boot
- *   - Lazy-loads reg_audio.json, reg_direct.json, reg_scenes.json, reg_talks.json on demand
- *   - Intercepts /api/index, /api/spine, /api/audio-info, /api/scene/*, /api/talk/*, /engine/*
- *   - Exposes imgUrl(), audioUrl(), directUrl(), engineUrl() for zero-overhead direct CDN URLs
- *   - Replaces local /import modal behavior with client-side webkitdirectory + MD5 Web Worker diff
- *     -> Cloudflare Turnstile -> Worker presigned PUT upload -> GitHub Actions dispatch & live polling.
+ * GGXView Cloud Client & Import Adapter.
  */
 (function () {
   "use strict";
@@ -29,131 +18,554 @@
     version: "",
     latest: null,
     bootPromise: null,
-    regImages: null,
-    regSpine: null,
-    regAudio: null,
-    regDirect: null,
-    regScenes: null,
-    regTalks: null,
-    _audioPromise: null,
-    _directPromise: null,
-    _scenesPromise: null,
-    _talksPromise: null,
+    regImages: {},
+    regSpine: {},
+    regAudio: {},
+    regDirect: {},
+    regScenes: {},
+    regTalks: {},
+    missingImages: new Set(),
+    missingAudio: new Set(),
+    missingDirect: new Set(),
   };
+
+  // ==================== SESSION & DOWNLOAD CONTROLLER ====================
+
+  const SESSION_STORAGE_KEY = "ggx_sess_v1";
+  let _sessionToken = "";
+  let _sessionExpMs = 0;
+  let _sessionPromise = null;
+
+  const _seenViews = new Set();
+  const _auditQueue = [];
+  let _auditTimer = null;
+  let _auditFlushing = false;
+
+  function _loadStoredSession() {
+    if (_sessionToken && _sessionExpMs - Date.now() > 60000) return _sessionToken;
+    try {
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.token && Number(parsed.expMs || 0) - Date.now() > 60000) {
+          _sessionToken = String(parsed.token);
+          _sessionExpMs = Number(parsed.expMs);
+          return _sessionToken;
+        }
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function _saveStoredSession(token, expiresInSec) {
+    _sessionToken = String(token || "");
+    _sessionExpMs = Date.now() + Math.max(60, Number(expiresInSec || 1800)) * 1000;
+    try {
+      sessionStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify({ token: _sessionToken, expMs: _sessionExpMs })
+      );
+    } catch (_) {}
+  }
+
+  function _clearStoredSession() {
+    _sessionToken = "";
+    _sessionExpMs = 0;
+    try {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch (_) {}
+  }
+
+  async function ensureSession(forceRefresh = false, turnstileToken = "") {
+    if (!isCloud || !API_BASE) return "";
+    if (!forceRefresh) {
+      const existing = _loadStoredSession();
+      if (existing) return existing;
+    }
+    if (_sessionPromise && !turnstileToken) return _sessionPromise;
+
+    const p = (async () => {
+      try {
+        const res = await origFetch(`${API_BASE}/api/session`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(turnstileToken ? { turnstileToken } : {}),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.ok && data.token) {
+          _saveStoredSession(data.token, data.expiresIn || 1800);
+          return _sessionToken;
+        }
+        if (res.status === 403 && data?.action === "turnstile_required" && !turnstileToken) {
+          const tsTok = await _promptTurnstileModal("Please complete verification to continue browsing.");
+          if (tsTok) {
+            const retry = await origFetch(`${API_BASE}/api/session`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ turnstileToken: tsTok }),
+            });
+            const rData = await retry.json().catch(() => ({}));
+            if (retry.ok && rData && rData.ok && rData.token) {
+              _saveStoredSession(rData.token, rData.expiresIn || 1800);
+              return _sessionToken;
+            }
+          }
+        }
+      } catch (_) {}
+      return "";
+    })();
+
+    if (!turnstileToken) {
+      _sessionPromise = p;
+      p.finally(() => {
+        if (_sessionPromise === p) _sessionPromise = null;
+      });
+    }
+    return p;
+  }
+
+  // Silently refresh session token before expiry while tab stays open
+  if (typeof window !== "undefined") {
+    setInterval(() => {
+      if (document.visibilityState === "visible" && _sessionExpMs && _sessionExpMs - Date.now() < 5 * 60 * 1000) {
+        ensureSession(true);
+      }
+    }, 5 * 60 * 1000);
+  }
+
+  async function _workerAuthedFetch(pathAndQuery, init = {}) {
+    let tok = await ensureSession(false);
+    const buildInit = (t) => ({
+      ...init,
+      headers: {
+        ...(init.headers || {}),
+        ...(t ? { "X-GGX-Session": t } : {}),
+      },
+    });
+    let res = await origFetch(`${API_BASE}${pathAndQuery}`, buildInit(tok));
+    if (res.status === 401) {
+      _clearStoredSession();
+      tok = await ensureSession(true);
+      if (tok) {
+        res = await origFetch(`${API_BASE}${pathAndQuery}`, buildInit(tok));
+      }
+    }
+    return res;
+  }
+
+  function _flushAuditQueue(useKeepalive = false) {
+    if (_auditFlushing || _auditQueue.length === 0) return;
+    if (_auditTimer) {
+      clearTimeout(_auditTimer);
+      _auditTimer = null;
+    }
+    const batch = _auditQueue.splice(0, 60);
+    const tok = _loadStoredSession();
+    if (!tok) {
+      if (_auditQueue.length < 120) _auditQueue.unshift(...batch);
+      ensureSession().then((t) => {
+        if (t && _auditQueue.length > 0) _flushAuditQueue(false);
+      });
+      return;
+    }
+
+    _auditFlushing = true;
+    origFetch(`${API_BASE}/api/media/audit`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-GGX-Session": tok,
+      },
+      body: JSON.stringify({ events: batch }),
+      keepalive: Boolean(useKeepalive),
+    })
+      .then((res) => {
+        if (res.status === 401) {
+          _clearStoredSession();
+          ensureSession(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        _auditFlushing = false;
+        if (_auditQueue.length >= 25) _flushAuditQueue(false);
+      });
+  }
+
+  function trackAssetView(bucket, key, listIdx = -1) {
+    if (!isCloud || !bucket || !key) return;
+    const b = String(bucket).toLowerCase();
+    const k = String(key);
+    const dedupKey = b === "lightbox" ? `lb:${k}:${listIdx}` : `${b}:${k}`;
+    if (_seenViews.has(dedupKey)) return;
+    if (_seenViews.size > 12000) _seenViews.clear();
+    _seenViews.add(dedupKey);
+
+    const ev = { bucket: b, key: k };
+    if (typeof listIdx === "number" && Number.isInteger(listIdx) && listIdx >= 0) {
+      ev.listIdx = listIdx;
+    }
+    _auditQueue.push(ev);
+
+    if (_auditQueue.length >= 25) {
+      _flushAuditQueue(false);
+    } else if (!_auditTimer) {
+      _auditTimer = setTimeout(() => _flushAuditQueue(false), 20000);
+    }
+  }
+
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") _flushAuditQueue(true);
+    });
+  }
+
+  function _showGuardToast(message, isError = false) {
+    let el = document.getElementById("ggx-guard-toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "ggx-guard-toast";
+      el.style.cssText =
+        "position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:10050;" +
+        "padding:10px 18px;border-radius:10px;font-size:13px;font-weight:700;" +
+        "box-shadow:0 8px 24px rgba(0,0,0,0.28);max-width:90vw;text-align:center;" +
+        "transition:opacity 0.2s ease;pointer-events:none;";
+      document.body.appendChild(el);
+    }
+    el.style.background = isError ? "#9e1c40" : "#12427d";
+    el.style.color = "#ffffff";
+    el.textContent = message;
+    el.style.opacity = "1";
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => {
+      el.style.opacity = "0";
+    }, 3600);
+  }
+
+  function _ensureTurnstileScript() {
+    if (window.turnstile) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      if (existing) {
+        if (window.turnstile) return resolve(true);
+        existing.addEventListener("load", () => resolve(Boolean(window.turnstile)), { once: true });
+        existing.addEventListener("error", () => resolve(false), { once: true });
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = () => resolve(Boolean(window.turnstile));
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+
+  function _promptTurnstileModal(subtitle = "Please complete verification to continue saving files.") {
+    if (!TURNSTILE_SITE_KEY) return Promise.resolve("");
+    return new Promise(async (resolve) => {
+      const ok = await _ensureTurnstileScript();
+      if (!ok || !window.turnstile) return resolve("");
+
+      let overlay = document.getElementById("ggx-stepup-modal");
+      if (overlay) overlay.remove();
+
+      overlay = document.createElement("div");
+      overlay.id = "ggx-stepup-modal";
+      overlay.style.cssText =
+        "position:fixed;inset:0;z-index:10040;background:rgba(8,18,34,0.68);" +
+        "display:flex;align-items:center;justify-content:center;padding:16px;";
+      overlay.innerHTML = `
+        <div style="background:#ffffff;color:#12253f;border-radius:14px;padding:20px 22px;max-width:380px;width:100%;box-shadow:0 18px 48px rgba(0,0,0,0.35);text-align:center;">
+          <div style="font-size:16px;font-weight:800;margin-bottom:6px;">Verification Required</div>
+          <div id="ggx-stepup-sub" style="font-size:13px;color:#4a607a;margin-bottom:14px;"></div>
+          <div id="ggx-stepup-widget" style="display:flex;justify-content:center;min-height:68px;margin-bottom:12px;"></div>
+          <button type="button" id="ggx-stepup-cancel" style="padding:7px 16px;border-radius:8px;border:1px solid #cad8ea;background:#f4f8fd;color:#274469;font-weight:700;cursor:pointer;">Cancel</button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const subEl = overlay.querySelector("#ggx-stepup-sub");
+      if (subEl) subEl.textContent = subtitle;
+
+      let settled = false;
+      let widgetId = null;
+      const done = (tok) => {
+        if (settled) return;
+        settled = true;
+        if (widgetId !== null && window.turnstile) {
+          try { window.turnstile.remove(widgetId); } catch (_) {}
+        }
+        overlay.remove();
+        resolve(tok || "");
+      };
+
+      overlay.querySelector("#ggx-stepup-cancel")?.addEventListener("click", () => done(""));
+      overlay.addEventListener("click", (ev) => {
+        if (ev.target === overlay) done("");
+      });
+
+      try {
+        widgetId = window.turnstile.render(overlay.querySelector("#ggx-stepup-widget"), {
+          sitekey: TURNSTILE_SITE_KEY,
+          callback: (tok) => done(tok),
+          "error-callback": () => done(""),
+        });
+      } catch (_) {
+        done("");
+      }
+    });
+  }
+
+  async function requestProtectedDownload(meta = {}) {
+    if (!isCloud || !API_BASE) return { allowed: true };
+
+    const sendReq = async (sessTok, turnstileTok = "") => {
+      return origFetch(`${API_BASE}/api/media/download`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(sessTok ? { "X-GGX-Session": sessTok } : {}),
+        },
+        body: JSON.stringify({
+          key: String(meta.key || meta.filename || ""),
+          kind: String(meta.kind || "image"),
+          filename: String(meta.filename || ""),
+          dwellMs: Number(meta.dwellMs || 0),
+          listIdx: typeof meta.listIdx === "number" ? meta.listIdx : -1,
+          ...(turnstileTok ? { turnstileToken: turnstileTok } : {}),
+        }),
+      });
+    };
+
+    try {
+      let tok = await ensureSession(false);
+      if (!tok) return { allowed: true };
+
+      let res = await sendReq(tok);
+      if (res.status === 401) {
+        _clearStoredSession();
+        tok = await ensureSession(true);
+        if (!tok) return { allowed: true };
+        res = await sendReq(tok);
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) return { allowed: true, data };
+
+      if (res.status === 403 && data.action === "turnstile_required") {
+        const tsTok = await _promptTurnstileModal(
+          "Please verify you are human to continue downloading."
+        );
+        if (!tsTok) {
+          _showGuardToast("Download cancelled.", false);
+          return { allowed: false, reason: "cancelled" };
+        }
+        const retryRes = await sendReq(tok, tsTok);
+        const retryData = await retryRes.json().catch(() => ({}));
+        if (retryRes.ok && retryData.ok) return { allowed: true, data: retryData };
+        if (retryData.action === "cooldown") {
+          _showGuardToast(`Please wait ${retryData.retryAfterSec || 45}s before saving another file.`, true);
+          return { allowed: false, reason: "cooldown" };
+        }
+        _showGuardToast("Download limit reached. Please try again later.", true);
+        return { allowed: false, reason: retryData.action || "denied" };
+      }
+
+      if (res.status === 429 && data.action === "cooldown") {
+        _showGuardToast(`Please wait ${data.retryAfterSec || 45}s before saving another file.`, true);
+        return { allowed: false, reason: "cooldown" };
+      }
+
+      if (res.status === 429 || res.status === 403) {
+        _showGuardToast("Download limit reached. Please try again later.", true);
+        return { allowed: false, reason: data.action || "blocked" };
+      }
+
+      return { allowed: true };
+    } catch (_) {
+      return { allowed: true };
+    }
+  }
+
+  // ==================== BATCH RESOLVER & BOOTSTRAP ====================
 
   function blobUrl(blobName) {
     return `${ASSETS_BASE}/blobs/${encodeURIComponent(blobName)}`;
   }
 
-  function releaseUrl(fileName) {
-    return `${ASSETS_BASE}/releases/${encodeURIComponent(state.version)}/${fileName}`;
+  const _inFlightResolve = new Map(); // `${bucket}:${key}` -> Promise
+
+  async function _preloadBucket(bucket, keys) {
+    if (!isCloud || !Array.isArray(keys) || keys.length === 0) return;
+    const reg =
+      bucket === "img" ? state.regImages : bucket === "audio" ? state.regAudio : state.regDirect;
+    const missing =
+      bucket === "img" ? state.missingImages : bucket === "audio" ? state.missingAudio : state.missingDirect;
+
+    const needed = [];
+    const seen = new Set();
+    const waitPromises = [];
+    for (const raw of keys) {
+      let k = String(raw || "").trim();
+      if (!k) continue;
+      if (bucket === "direct") k = k.replace(/\\/g, "/").replace(/^\/+/, "");
+      if (seen.has(k) || reg[k] || missing.has(k)) continue;
+      seen.add(k);
+      const flightKey = `${bucket}:${k}`;
+      if (_inFlightResolve.has(flightKey)) {
+        waitPromises.push(_inFlightResolve.get(flightKey));
+      } else {
+        needed.push(k);
+      }
+    }
+
+    if (needed.length > 0) {
+      // Keep audio chunks <=24 so cold-cache shard fetches always stay well below Worker 50-subrequest cap
+      const chunkSize = bucket === "audio" ? 24 : 64;
+      const chunks = [];
+      for (let i = 0; i < needed.length; i += chunkSize) {
+        chunks.push(needed.slice(i, i + chunkSize));
+      }
+
+      const runChunk = async (chunk) => {
+        try {
+          const res = await _workerAuthedFetch("/api/media/resolve", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bucket, keys: chunk }),
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          const map = (data && data.map) || {};
+          for (const k of chunk) {
+            if (map[k]) {
+              reg[k] = map[k];
+            } else {
+              missing.add(k);
+            }
+          }
+        } catch (_) {}
+      };
+
+      // Run up to 3 chunks concurrently
+      let idx = 0;
+      const batchPromise = Promise.all(
+        Array.from({ length: Math.min(3, chunks.length) }, async () => {
+          while (idx < chunks.length) {
+            const c = chunks[idx++];
+            await runChunk(c);
+          }
+        })
+      );
+
+      for (const k of needed) {
+        _inFlightResolve.set(`${bucket}:${k}`, batchPromise);
+      }
+      try {
+        await batchPromise;
+      } finally {
+        for (const k of needed) {
+          _inFlightResolve.delete(`${bucket}:${k}`);
+        }
+      }
+    }
+
+    if (waitPromises.length > 0) {
+      await Promise.allSettled(waitPromises);
+    }
   }
 
-  async function fetchJsonRaw(url, opts) {
-    const res = await origFetch(url, opts);
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-    return res.json();
+  function preloadImages(keys) {
+    return _preloadBucket("img", keys);
+  }
+
+  function preloadAudio(keys) {
+    return _preloadBucket("audio", keys);
+  }
+
+  function preloadDirect(rels) {
+    return _preloadBucket("direct", rels);
+  }
+
+  function _collectInitialBootImageKeys(uiIndex) {
+    const keys = [
+      "TAB/10010",
+      "Local/Ui Textures/attribute_aggressive.png",
+      "Local/Ui Textures/attribute_smart.png",
+      "Local/Ui Textures/attribute_shy.png",
+      "Local/Ui Textures/attribute_cute.png",
+      "Local/Ui Textures/attribute_comical.png",
+      "Local/Ui Textures/attribute_clever.png",
+    ];
+    for (const tm of uiIndex?.namedCategories?.teams || []) {
+      if (tm?.emblemKey) keys.push(tm.emblemKey);
+      if (tm?.logoKey) keys.push(tm.logoKey);
+    }
+    const hubs = uiIndex?.characterHubs || [];
+    for (const h of hubs) {
+      if (h?.avatarKey) keys.push(h.avatarKey);
+      if (h?.coverImage) keys.push(h.coverImage);
+      if (h?.nameplateKey) keys.push(h.nameplateKey);
+      if (h?.emblemKey) keys.push(h.emblemKey);
+      if (h?.logoKey) keys.push(h.logoKey);
+    }
+    return keys;
   }
 
   async function ensureBoot() {
     if (!isCloud) return null;
     if (state.bootPromise) return state.bootPromise;
-    state.bootPromise = (async () => {
-      const latest = await fetchJsonRaw(`${ASSETS_BASE}/latest.json?t=${Date.now()}`, { cache: "no-store" });
-      if (!latest || !latest.version) throw new Error("Invalid latest.json (missing version)");
-      state.latest = latest;
-      state.version = String(latest.version);
 
-      // Load ui_index + all asset registries in parallel (eliminates any sync URL lookup race)
-      const [uiIndex, regImages, regSpine, regAudio, regDirect] = await Promise.all([
-        fetchJsonRaw(releaseUrl("ui_index.json")),
-        fetchJsonRaw(releaseUrl("reg_images.json")),
-        fetchJsonRaw(releaseUrl("reg_spine.json")),
-        fetchJsonRaw(releaseUrl("reg_audio.json")),
-        fetchJsonRaw(releaseUrl("reg_direct.json")),
-      ]);
-      state.regImages = regImages || {};
-      state.regSpine = regSpine || {};
-      state.regAudio = regAudio || {};
-      state.regDirect = regDirect || {};
+    state.bootPromise = (async () => {
+      const idxRes = await _workerAuthedFetch("/api/index", { method: "GET" });
+      if (!idxRes.ok) throw new Error(`HTTP ${idxRes.status} for /api/index`);
+      const relVer = idxRes.headers.get("X-GGX-Release") || "";
+      const pubAt = idxRes.headers.get("X-GGX-Published-At") || "";
+      const uiIndex = await idxRes.json();
+
+      state.version = relVer;
+      state.latest = { version: relVer, publishedAt: pubAt };
+
+      const bootImgKeys = _collectInitialBootImageKeys(uiIndex);
+      await preloadImages(bootImgKeys);
+
       const heroBlob = state.regImages["TAB/10010"];
       if (heroBlob) {
         document.documentElement.style.setProperty("--ggx-hero-bg", `url("${blobUrl(heroBlob)}")`);
       }
       return uiIndex;
-    })();
+    })().catch((err) => {
+      state.bootPromise = null;
+      throw err;
+    });
     return state.bootPromise;
   }
 
   async function ensureAudioRegistry() {
     if (!isCloud) return null;
-    if (state.regAudio) return state.regAudio;
-    if (!state._audioPromise) {
-      state._audioPromise = ensureBoot()
-        .then(() => fetchJsonRaw(releaseUrl("reg_audio.json")))
-        .then((d) => {
-          state.regAudio = d || {};
-          return state.regAudio;
-        });
-    }
-    return state._audioPromise;
+    await ensureBoot();
+    return state.regAudio;
   }
 
   async function ensureDirectRegistry() {
     if (!isCloud) return null;
-    if (state.regDirect) return state.regDirect;
-    if (!state._directPromise) {
-      state._directPromise = ensureBoot()
-        .then(() => fetchJsonRaw(releaseUrl("reg_direct.json")))
-        .then((d) => {
-          state.regDirect = d || {};
-          return state.regDirect;
-        });
-    }
-    return state._directPromise;
-  }
-
-  async function ensureScenesRegistry() {
-    if (!isCloud) return null;
-    if (state.regScenes) return state.regScenes;
-    if (!state._scenesPromise) {
-      state._scenesPromise = ensureBoot()
-        .then(() => fetchJsonRaw(releaseUrl("reg_scenes.json")))
-        .then((d) => {
-          state.regScenes = d || {};
-          return state.regScenes;
-        });
-    }
-    return state._scenesPromise;
-  }
-
-  async function ensureTalksRegistry() {
-    if (!isCloud) return null;
-    if (state.regTalks) return state.regTalks;
-    if (!state._talksPromise) {
-      state._talksPromise = ensureBoot()
-        .then(() => fetchJsonRaw(releaseUrl("reg_talks.json")))
-        .then((d) => {
-          state.regTalks = d || {};
-          return state.regTalks;
-        });
-    }
-    return state._talksPromise;
+    await ensureBoot();
+    return state.regDirect;
   }
 
   /**
-   * Exact JS port of server/indexer.py:resolve_persistent_audio(key)
+   * Exact JS port of server/indexer.py:resolve_persistent_audio(key) against local cache
    */
   function resolvePersistentAudio(key) {
     const map = state.regAudio;
     if (!map || !key) return null;
     const k = String(key);
+    const kLow = k.toLowerCase();
+    const hasAudioExt = kLow.endsWith(".ogg") || kLow.endsWith(".wav") || kLow.endsWith(".m4a");
     const cands = [k];
     if (k.startsWith("c") && k.includes("/")) {
       cands.push(`ASCM/${k.slice(1)}`);
-      if (!k.endsWith(".ogg") && !k.endsWith(".wav")) {
-        cands.push(`ASCM/${k.slice(1)}.ogg`);
-      }
+      if (!hasAudioExt) cands.push(`ASCM/${k.slice(1)}.ogg`);
     }
     cands.push(
       `ASA/${k}`,
@@ -163,13 +575,17 @@
       `ASCM/${k}`,
       `Local/SoundEffects/${k}`
     );
-    if (!k.endsWith(".ogg") && !k.endsWith(".wav")) {
+    if (!hasAudioExt) {
       cands.push(
         `${k}.ogg`,
         `ASA/${k}.ogg`,
+        `ASASE/${k}.ogg`,
+        `SE/${k}.ogg`,
         `ASCM/${k}.ogg`,
         `Local/SoundEffects/${k}.ogg`,
-        `ASS/${k}.ogg`
+        `ASS/${k}.ogg`,
+        `${k}.wav`,
+        `SE/${k}.wav`
       );
     }
     for (const cand of cands) {
@@ -188,23 +604,34 @@
   function imgUrl(key) {
     if (!key) return "";
     if (!isCloud) return `/api/image?key=${encodeURIComponent(key)}`;
-    const blob = state.regImages && state.regImages[key];
-    return blob ? blobUrl(blob) : "";
+    const k = String(key);
+    const blob = state.regImages[k];
+    if (blob) return blobUrl(blob);
+    if (state.missingImages.has(k)) return "";
+    const tok = _loadStoredSession();
+    return tok ? `${API_BASE}/m/i?k=${encodeURIComponent(k)}&t=${encodeURIComponent(tok)}` : "";
   }
 
   function audioUrl(key) {
     if (!key) return "";
     if (!isCloud) return `/api/audio?key=${encodeURIComponent(key)}`;
-    const hit = resolvePersistentAudio(key);
-    return hit && hit.blob ? blobUrl(hit.blob) : "";
+    const k = String(key);
+    const hit = resolvePersistentAudio(k);
+    if (hit && hit.blob) return blobUrl(hit.blob);
+    if (state.missingAudio.has(k)) return "";
+    const tok = _loadStoredSession();
+    return tok ? `${API_BASE}/m/a?k=${encodeURIComponent(k)}&t=${encodeURIComponent(tok)}` : "";
   }
 
   function directUrl(rel) {
     if (!rel) return "";
     if (!isCloud) return `/api/direct?rel=${encodeURIComponent(rel)}`;
     const norm = String(rel).replace(/\\/g, "/").replace(/^\/+/, "");
-    const blob = state.regDirect && state.regDirect[norm];
-    return blob ? blobUrl(blob) : "";
+    const blob = state.regDirect[norm];
+    if (blob) return blobUrl(blob);
+    if (state.missingDirect.has(norm)) return "";
+    const tok = _loadStoredSession();
+    return tok ? `${API_BASE}/m/d?k=${encodeURIComponent(norm)}&t=${encodeURIComponent(tok)}` : "";
   }
 
   function engineUrl(path) {
@@ -215,13 +642,13 @@
     return p;
   }
 
-  function resolveSpineManifest(key) {
-    const entry = state.regSpine && state.regSpine[key];
-    if (!entry) return null;
+  function buildSpineManifestFromEntry(key, entry) {
+    if (!entry || !entry.s || !entry.a) return null;
     const texMap = {};
     for (const [pageName, bname] of Object.entries(entry.t || {})) {
-      texMap[pageName] = blobUrl(bname);
+      if (pageName && bname) texMap[pageName] = blobUrl(bname);
     }
+    const hasTexMap = Object.keys(texMap).length > 0;
     return {
       key,
       slug: key.replace(/[^A-Za-z0-9_-]+/g, "_"),
@@ -229,7 +656,7 @@
       atlasUrl: blobUrl(entry.a),
       isBinary: Boolean(entry.b),
       premultipliedAlpha: Boolean(entry.p),
-      textureMap: texMap,
+      textureMap: hasTexMap ? texMap : undefined,
       textureUrls: Object.values(texMap),
       spineVersion: "4.2",
     };
@@ -264,22 +691,39 @@
         if (p === "/api/spine") {
           await ensureBoot();
           const key = u.searchParams.get("key") || "";
-          const man = resolveSpineManifest(key);
-          if (!man) return makeJsonResponse({ detail: `Spine not found: ${key}` }, 404);
+          if (state.regSpine[key]) {
+            const man = buildSpineManifestFromEntry(key, state.regSpine[key]);
+            if (man) return makeJsonResponse(man, 200);
+          }
+          const res = await _workerAuthedFetch(`/api/media/spine?key=${encodeURIComponent(key)}`, { method: "GET" });
+          if (!res.ok) return makeJsonResponse({ detail: `Spine not found: ${key}` }, res.status);
+          const data = await res.json();
+          if (!data || !data.entry) return makeJsonResponse({ detail: `Spine not found: ${key}` }, 404);
+          state.regSpine[key] = data.entry;
+          const man = buildSpineManifestFromEntry(key, data.entry);
+          if (!man) return makeJsonResponse({ detail: `Spine invalid: ${key}` }, 404);
           return makeJsonResponse(man, 200);
         }
 
         if (p === "/api/audio-info") {
-          await ensureAudioRegistry();
+          await ensureBoot();
           const key = u.searchParams.get("key") || "";
-          const hit = resolvePersistentAudio(key);
-          if (!hit) return makeJsonResponse({ detail: `Audio not found: ${key}` }, 404);
-          return makeJsonResponse({ key: hit.key, durationSec: hit.durationSec }, 200);
+          const cached = resolvePersistentAudio(key);
+          if (cached) return makeJsonResponse({ key: cached.key, durationSec: cached.durationSec }, 200);
+          const res = await _workerAuthedFetch(`/api/media/audio-info?key=${encodeURIComponent(key)}`, { method: "GET" });
+          if (!res.ok) return makeJsonResponse({ detail: `Audio not found: ${key}` }, res.status);
+          const data = await res.json();
+          if (data && data.blob) {
+            state.regAudio[data.key || key] = [data.blob, Number(data.durationSec || 0)];
+            state.regAudio[key] = [data.blob, Number(data.durationSec || 0)];
+          }
+          return makeJsonResponse({ key: data.key || key, durationSec: Number(data.durationSec || 0) }, 200);
         }
 
         if (p === "/api/audio") {
-          await ensureAudioRegistry();
+          await ensureBoot();
           const key = u.searchParams.get("key") || "";
+          await preloadAudio([key]);
           const hit = resolvePersistentAudio(key);
           if (!hit) return makeJsonResponse({ detail: `Audio not found: ${key}` }, 404);
           return origFetch(blobUrl(hit.blob), init);
@@ -288,45 +732,103 @@
         if (p === "/api/image") {
           await ensureBoot();
           const key = u.searchParams.get("key") || "";
-          const blob = state.regImages && state.regImages[key];
+          await preloadImages([key]);
+          const blob = state.regImages[key];
           if (!blob) return makeJsonResponse({ detail: `Image not found: ${key}` }, 404);
           return origFetch(blobUrl(blob), init);
         }
 
         if (p === "/api/direct") {
-          await ensureDirectRegistry();
+          await ensureBoot();
           const rel = (u.searchParams.get("rel") || "").replace(/\\/g, "/").replace(/^\/+/, "");
-          const blob = state.regDirect && state.regDirect[rel];
+          await preloadDirect([rel]);
+          const blob = state.regDirect[rel];
           if (!blob) return makeJsonResponse({ detail: `Direct file not found: ${rel}` }, 404);
           return origFetch(blobUrl(blob), init);
         }
 
         if (p.startsWith("/api/scene/")) {
+          await ensureBoot();
           const sid = decodeURIComponent(p.slice("/api/scene/".length));
-          const map = await ensureScenesRegistry();
-          const blob = map && map[sid];
+          let blob = state.regScenes[sid];
+          if (!blob) {
+            const res = await _workerAuthedFetch(`/api/media/scene/${encodeURIComponent(sid)}`, { method: "GET" });
+            if (!res.ok) return makeJsonResponse({ detail: `Scene not found: ${sid}` }, res.status);
+            const data = await res.json();
+            blob = data?.blob || "";
+            if (blob) state.regScenes[sid] = blob;
+          }
           if (!blob) return makeJsonResponse({ detail: `Scene not found: ${sid}` }, 404);
-          return origFetch(blobUrl(blob), init);
+          const scRes = await origFetch(blobUrl(blob), init);
+          if (!scRes.ok) return scRes;
+          const detail = await scRes.json();
+          // Pre-resolve every image & audio referenced by this scene in batch -> direct R2 in VN player!
+          const imgKeys = [];
+          const audKeys = [];
+          for (const bg of detail.discoveredBgs || []) if (bg) imgKeys.push(bg);
+          for (const fr of detail.frames || []) {
+            if (fr.bgKey) imgKeys.push(fr.bgKey);
+            if (fr.item1?.imageKey) imgKeys.push(fr.item1.imageKey);
+            if (fr.hiddenCharacter?.portraitKey) imgKeys.push(fr.hiddenCharacter.portraitKey);
+            if (fr.bgmKey) audKeys.push(fr.bgmKey);
+            if (fr.seKey) audKeys.push(fr.seKey);
+            for (const vk of fr.voiceKeys || []) if (vk) audKeys.push(vk);
+          }
+          await Promise.all([preloadImages(imgKeys), preloadAudio(audKeys)]);
+          return makeJsonResponse(detail, 200);
         }
 
         if (p.startsWith("/api/talk/")) {
+          await ensureBoot();
           const tid = decodeURIComponent(p.slice("/api/talk/".length));
-          const map = await ensureTalksRegistry();
-          const blob = map && map[tid];
+          let blob = state.regTalks[tid];
+          if (!blob) {
+            const res = await _workerAuthedFetch(`/api/media/talk/${encodeURIComponent(tid)}`, { method: "GET" });
+            if (!res.ok) return makeJsonResponse({ detail: `Talk not found: ${tid}` }, res.status);
+            const data = await res.json();
+            blob = data?.blob || "";
+            if (blob) state.regTalks[tid] = blob;
+          }
           if (!blob) return makeJsonResponse({ detail: `Talk not found: ${tid}` }, 404);
-          return origFetch(blobUrl(blob), init);
+          const tkRes = await origFetch(blobUrl(blob), init);
+          if (!tkRes.ok) return tkRes;
+          const detail = await tkRes.json();
+          const avatarKeys = [];
+          for (const m of detail.messages || []) {
+            if (m?.senderAvatar) avatarKeys.push(m.senderAvatar);
+          }
+          for (const pt of detail.participants || []) {
+            if (pt?.avatar) avatarKeys.push(pt.avatar);
+          }
+          await preloadImages(avatarKeys);
+          return makeJsonResponse(detail, 200);
         }
 
         if (p.startsWith("/engine/")) {
           return origFetch(`${ASSETS_BASE}${p}`, init);
         }
 
-        // Local import polling calls become harmless stubs in cloud mode (cloud import uses its own UI below)
         if (p === "/api/import/status") {
-          return makeJsonResponse({ running: false, phase: "", progress: 0, cloudMode: true }, 200);
+          return makeJsonResponse(
+            {
+              running: false,
+              phase: "",
+              progress: 0,
+              cloudMode: true,
+              lastImportAt: state.latest?.publishedAt || "",
+            },
+            200
+          );
         }
         if (p === "/api/import/config") {
-          return makeJsonResponse({ cloudMode: true, lastRelease: state.version }, 200);
+          return makeJsonResponse(
+            {
+              cloudMode: true,
+              lastRelease: state.version,
+              lastImportAt: state.latest?.publishedAt || "",
+            },
+            200
+          );
         }
       }
 
@@ -350,17 +852,20 @@
     }
   }
 
-  // ==================== CLOUD LOGINLESS /import UI CONTROLLER ====================
+  // ==================== CLOUD LOGINLESS COMMUNITY /import UI CONTROLLER ====================
 
   const ALLOWED_UNITY_RE = /^[A-Za-z0-9._ ()+-]{1,200}\/[0-9a-fA-F]{32}\/__data$/;
-  const ALLOWED_CATALOG_RE = /^com\.unity\.addressables\/[A-Za-z0-9._/-]{1,200}\.bin$/;
-  const ALLOWED_HTTP_RE = /^com\.Tivadar\.Best\.HTTP\.v3\/LocalCache\/Content\/(?!.*(?:headers\.cache|\.headers|\.meta|\.tmp)$)[A-Za-z0-9._/-]{1,200}$/i;
-  const ALLOWED_DIRECT_RE = /^DirectCache\/[A-Za-z0-9._/-]{1,240}\.(mp4|webm|dds|bmp|tga|tif|tiff|png|jpg|jpeg|webp|ogg|wav|m4a|mp3|json|txt)$/i;
+  const ALLOWED_CATALOG_RE = /^com\.unity\.addressables\/(?!.*(?:^|\/)baseline_catalog\.bin$)[A-Za-z0-9._/-]{1,200}\.bin$/i;
+  const ALLOWED_HTTP_RE =
+    /^com\.Tivadar\.Best\.HTTP\.v3\/LocalCache\/Content\/(?!0{32}(?:\/|$))(?!.*(?:headers\.cache|\.headers|\.meta|\.tmp)$)[A-Za-z0-9._/-]{1,200}$/i;
+  const ALLOWED_DIRECT_RE =
+    /^DirectCache\/(?!.*\.etag\.txt$)[A-Za-z0-9._/-]{1,240}\.(mp4|webm|dds|bmp|tga|tif|tiff|png|jpg|jpeg|webp|ogg|wav|m4a|mp3|json|txt)$/i;
 
   class ImportCodeError extends Error {
-    constructor(code) {
+    constructor(code, userHint = "") {
       super(String(code || "ERR_UNKNOWN"));
       this.code = String(code || "ERR_UNKNOWN");
+      this.userHint = userHint;
     }
   }
 
@@ -458,6 +963,7 @@
       workers.push(w);
     }
     return {
+      size: workers.length,
       hash(file) {
         const id = ++seq;
         const w = workers[id % workers.length];
@@ -471,6 +977,8 @@
       },
     };
   }
+
+  let _cloudSyncImportBtn = null;
 
   function initCloudImportModal() {
     if (!isCloud) return;
@@ -526,7 +1034,6 @@
       </div>
     `;
 
-    // Wire one-click copy for path boxes
     modalBody.querySelectorAll(".import-copy-path").forEach((box) => {
       const copyText = box.getAttribute("data-copy-path") || "";
       const btn = box.querySelector(".import-copy-btn");
@@ -578,11 +1085,14 @@
     let startTs = 0;
     let turnstileToken = "";
     let turnstileWidgetId = null;
+    let cachedScanSig = "";
+    let cachedDeltaFiles = null;
 
     function syncImportButton() {
       if (!btnImport) return;
       btnImport.disabled = isRunning || (validUnityCount + validLocalCount === 0);
     }
+    _cloudSyncImportBtn = syncImportButton;
 
     if (TURNSTILE_SITE_KEY) {
       const wrap = document.getElementById("cloud-turnstile-wrap");
@@ -600,15 +1110,9 @@
           });
         }
       };
-      if (window.turnstile) {
-        renderWidget();
-      } else {
-        const s = document.createElement("script");
-        s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-        s.async = true;
-        s.onload = renderWidget;
-        document.head.appendChild(s);
-      }
+      _ensureTurnstileScript().then((ok) => {
+        if (ok) renderWidget();
+      });
     }
 
     function setProgress(pct, phase, detail = "") {
@@ -620,10 +1124,10 @@
       curItemEl.textContent = detail;
     }
 
-    function showSanitizedError(code) {
+    function showSanitizedError(code, hint = "") {
       progBox.classList.remove("hidden");
       errMsgEl.classList.remove("hidden");
-      errMsgEl.textContent = `Import error (Code: ${code})`;
+      errMsgEl.textContent = hint ? `${hint} (Code: ${code})` : `Import error (Code: ${code})`;
     }
 
     function clearError() {
@@ -651,6 +1155,8 @@
     }
 
     inpUnity.addEventListener("change", () => {
+      cachedScanSig = "";
+      cachedDeltaFiles = null;
       const valid = [...inpUnity.files].filter((f) => ALLOWED_UNITY_RE.test(normalizeSubPath(f.webkitRelativePath)));
       validUnityCount = valid.length;
       if (validUnityCount > 0) {
@@ -667,6 +1173,8 @@
     });
 
     inpLocal.addEventListener("change", () => {
+      cachedScanSig = "";
+      cachedDeltaFiles = null;
       const valid = [...inpLocal.files].filter((f) => {
         const rel = normalizeSubPath(f.webkitRelativePath);
         return ALLOWED_CATALOG_RE.test(rel) || ALLOWED_HTTP_RE.test(rel) || ALLOWED_DIRECT_RE.test(rel);
@@ -692,7 +1200,10 @@
       clearError();
       startTimer();
 
-      const pool = createHashPool(Math.min(4, navigator.hardwareConcurrency || 2));
+      const workerCount = Math.min(4, Math.max(2, navigator.hardwareConcurrency || 2));
+      const pool = createHashPool(workerCount);
+      let shouldResetTurnstile = true;
+
       try {
         const candidates = [];
         for (const f of inpUnity.files || []) {
@@ -711,40 +1222,67 @@
           throw new ImportCodeError("ERR_NO_FILES");
         }
 
-        setProgress(5, "Checking archive state...", "Comparing local files with archive");
-        let stateRes;
-        try {
-          stateRes = await origFetch(`${API_BASE}/api/import/state`, { cache: "no-store" });
-        } catch (_) {
-          throw new ImportCodeError("ERR_NETWORK");
-        }
-        if (!stateRes.ok) {
-          throw new ImportCodeError(stateRes.status);
-        }
-        const remoteState = await stateRes.json();
-        const knownHashes = remoteState?.knownHashes || {};
+        const scanSig = `${candidates.length}:${candidates[0]?.relPath}:${candidates[candidates.length - 1]?.relPath}:${state.version}`;
+        let deltaFiles;
 
-        // Hash candidates locally in Web Workers and keep only novel/changed delta files
-        const deltaFiles = [];
-        for (let i = 0; i < candidates.length; i++) {
-          const c = candidates[i];
-          if (i % 10 === 0 || i === candidates.length - 1) {
-            setProgress(
-              5 + Math.round((i / candidates.length) * 35),
-              "Scanning local files...",
-              `${(i + 1).toLocaleString()} / ${candidates.length.toLocaleString()} files checked`
-            );
+        if (cachedDeltaFiles && cachedScanSig === scanSig) {
+          deltaFiles = cachedDeltaFiles;
+          setProgress(40, "Scan ready", `${deltaFiles.length.toLocaleString()} new/changed files`);
+        } else {
+          setProgress(5, "Checking archive state...", "Comparing local files with archive");
+          let stateRes;
+          try {
+            stateRes = await origFetch(`${API_BASE}/api/import/state`, { cache: "no-store" });
+          } catch (_) {
+            throw new ImportCodeError("ERR_NETWORK");
           }
-          const md5 = await pool.hash(c.file);
-          if (knownHashes[c.relPath] !== md5) {
-            deltaFiles.push({
-              relPath: c.relPath,
-              file: c.file,
-              size: c.file.size,
-              lastModified: c.file.lastModified || Date.now(),
-              md5,
-            });
+          if (!stateRes.ok) {
+            throw new ImportCodeError(stateRes.status);
           }
+          const remoteState = await stateRes.json();
+          const knownHashes = remoteState?.knownHashes || {};
+
+          deltaFiles = [];
+          let nextIdx = 0;
+          let checkedCount = 0;
+          let hashErr = null;
+          const totalCand = candidates.length;
+
+          const runHasher = async () => {
+            while (!hashErr) {
+              const myIdx = nextIdx++;
+              if (myIdx >= totalCand) break;
+              const c = candidates[myIdx];
+              let md5;
+              try {
+                md5 = await pool.hash(c.file);
+              } catch (e) {
+                hashErr = e;
+                throw e;
+              }
+              if (knownHashes[c.relPath] !== md5) {
+                deltaFiles.push({
+                  relPath: c.relPath,
+                  file: c.file,
+                  size: c.file.size,
+                  lastModified: c.file.lastModified || Date.now(),
+                  md5,
+                });
+              }
+              checkedCount += 1;
+              if (checkedCount % 12 === 0 || checkedCount === totalCand) {
+                setProgress(
+                  5 + Math.round((checkedCount / totalCand) * 35),
+                  "Scanning local files...",
+                  `${checkedCount.toLocaleString()} / ${totalCand.toLocaleString()} files checked`
+                );
+              }
+            }
+          };
+
+          await Promise.all(Array.from({ length: Math.min(workerCount, totalCand) }, runHasher));
+          cachedScanSig = scanSig;
+          cachedDeltaFiles = deltaFiles;
         }
 
         if (deltaFiles.length === 0) {
@@ -753,7 +1291,11 @@
         }
 
         if (TURNSTILE_SITE_KEY && !turnstileToken) {
-          throw new ImportCodeError("ERR_CAPTCHA");
+          shouldResetTurnstile = false;
+          throw new ImportCodeError(
+            "ERR_CAPTCHA",
+            "Scan complete! Please verify Turnstile above, then click Import again (no re-scan needed)."
+          );
         }
 
         setProgress(42, "Preparing upload...", `${deltaFiles.length.toLocaleString()} new/changed files`);
@@ -781,23 +1323,44 @@
 
         const byRel = new Map(deltaFiles.map((d) => [d.relPath, d]));
         let uploadedCount = 0;
+        let uploadAborted = false;
         const uploadQueue = [...(prep.uploads || [])];
         const totalUploads = uploadQueue.length;
+        const abortCtrl = new AbortController();
+
         const runWorker = async () => {
-          while (uploadQueue.length > 0) {
+          while (!uploadAborted && uploadQueue.length > 0) {
             const u = uploadQueue.shift();
+            if (!u) break;
             const item = byRel.get(u.relPath);
-            let putRes;
-            try {
-              putRes = await origFetch(u.putUrl, {
-                method: "PUT",
-                body: item.file,
-              });
-            } catch (_) {
-              throw new ImportCodeError("ERR_UPLOAD_NET");
+            let lastErr = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              if (uploadAborted) return;
+              try {
+                const putRes = await origFetch(u.putUrl, {
+                  method: "PUT",
+                  body: item.file,
+                  signal: abortCtrl.signal,
+                });
+                if (putRes.ok) {
+                  lastErr = null;
+                  break;
+                }
+                lastErr = new ImportCodeError(`UPLOAD_${putRes.status}`);
+                if (putRes.status >= 400 && putRes.status < 500 && putRes.status !== 408 && putRes.status !== 429) {
+                  break;
+                }
+              } catch (_) {
+                lastErr = new ImportCodeError("ERR_UPLOAD_NET");
+              }
+              if (attempt < 2) {
+                await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+              }
             }
-            if (!putRes.ok) {
-              throw new ImportCodeError(`UPLOAD_${putRes.status}`);
+            if (lastErr) {
+              uploadAborted = true;
+              try { abortCtrl.abort(); } catch (_) {}
+              throw lastErr;
             }
             uploadedCount += 1;
             setProgress(
@@ -817,6 +1380,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               jobId: prep.jobId,
+              commitToken: prep.commitToken || "",
               files: deltaFiles.map((d) => ({
                 relPath: d.relPath,
                 size: d.size,
@@ -832,8 +1396,10 @@
           throw new ImportCodeError(commitRes.status);
         }
 
-        // Poll job status until completed or error
-        for (let tick = 0; tick < 360; tick++) {
+        cachedScanSig = "";
+        cachedDeltaFiles = null;
+
+        for (let tick = 0; tick < 600; tick++) {
           await new Promise((r) => setTimeout(r, 5000));
           let stRes;
           try {
@@ -867,21 +1433,23 @@
         throw new ImportCodeError("ERR_TIMEOUT");
       } catch (err) {
         const code = err instanceof ImportCodeError ? err.code : "ERR_UNKNOWN";
-        phaseLbl.textContent = "Import failed";
-        showSanitizedError(code);
+        const hint = err instanceof ImportCodeError ? err.userHint : "";
+        phaseLbl.textContent = code === "ERR_CAPTCHA" ? "Verification needed" : "Import failed";
+        showSanitizedError(code, hint);
       } finally {
         stopTimer();
         pool.terminate();
         isRunning = false;
         syncImportButton();
-        turnstileToken = "";
-        if (window.turnstile && turnstileWidgetId !== null) {
-          try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+        if (shouldResetTurnstile) {
+          turnstileToken = "";
+          if (window.turnstile && turnstileWidgetId !== null) {
+            try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+          }
         }
       }
     }
 
-    // Intercept the modal footer's native "Import" button in capture phase so legacy local handler never runs
     if (btnImport) {
       btnImport.addEventListener(
         "click",
@@ -911,11 +1479,20 @@
     ensureBoot,
     ensureAudioRegistry,
     ensureDirectRegistry,
+    ensureSession,
+    preloadImages,
+    preloadAudio,
+    preloadDirect,
+    trackAssetView,
+    requestProtectedDownload,
     resolvePersistentAudio,
     imgUrl,
     audioUrl,
     directUrl,
     engineUrl,
     initCloudImportModal,
+    syncImportButton: () => {
+      if (typeof _cloudSyncImportBtn === "function") _cloudSyncImportBtn();
+    },
   };
 })();

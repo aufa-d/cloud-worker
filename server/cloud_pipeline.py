@@ -1,8 +1,7 @@
 """
-Headless Cloud Delta Extraction & Release Publishing Pipeline for GitHub Actions (windows-latest).
-Downloads a staged delta job from ggx-private/staging/<job_id>/, runs strict binary & monotonic
-validation, extracts novel assets into content-addressed blobs/<md5>.<ext>, builds a compact static
-release under releases/<ver>/, flips latest.json atomically, and updates ggx-private/state/.
+Cloud delta extraction & release publishing pipeline for GitHub Actions.
+Downloads staged deltas, validates/extracts assets into blobs/<md5>.<ext>,
+publishes private sharded release indexes, and updates private state.
 """
 from __future__ import annotations
 
@@ -25,7 +24,13 @@ if str(SERVER_DIR) not in sys.path:
     sys.path.insert(0, str(SERVER_DIR))
 
 from catalog_parser import load_all_catalogs
-from cloud_state import CloudState, load_cloud_state, save_cloud_state, update_gc_and_sweep
+from cloud_state import (
+    CloudState,
+    load_cloud_state,
+    save_cloud_state,
+    sweep_expired_abuse_profiles,
+    update_gc_and_sweep,
+)
 from extractor import (
     extract_audio_bundle_batch,
     extract_image_bundle_batch,
@@ -62,7 +67,7 @@ _ADDR_CATALOG_MAGIC = 0x0DE38942
 _ADDR_CATALOG_VERSION = 2
 from indexer import GGXIndex, _natural_sort_key
 from masterdata_parser import parse_master_and_scenes
-from release_builder import build_compact_release
+from release_builder import SHARD_COUNTS, build_compact_release, build_private_release_shards
 from s3_client import S3Storage
 
 UNITY_BUNDLE_MAGICS = (b"UnityFS\x00", b"UnityWeb\x00", b"UnityRaw\x00")
@@ -108,11 +113,31 @@ def _compare_versions(new_ver: str, old_ver: str) -> int:
 
 def _validate_direct_file_magic(path: Path) -> bool:
     ext = path.suffix.lower()
-    if ext in (".json", ".txt"):
-        return path.stat().st_size > 0
+    if ext == ".json":
+        if path.stat().st_size <= 0:
+            return False
+        try:
+            json.loads(path.read_text(encoding="utf-8-sig"))
+            return True
+        except Exception:
+            return False
+    if ext == ".txt":
+        if path.stat().st_size <= 0:
+            return False
+        try:
+            path.read_bytes().decode("utf-8")
+            return True
+        except UnicodeDecodeError:
+            return False
     if ext in (".mp4", ".m4a"):
         head = path.read_bytes()[:16]
         return len(head) >= 12 and head[4:8] == b"ftyp"
+    if ext == ".webp":
+        head = path.read_bytes()[:16]
+        return len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WEBP"
+    if ext == ".wav":
+        head = path.read_bytes()[:16]
+        return len(head) >= 12 and head[:4] == b"RIFF" and head[8:12] == b"WAVE"
     if ext == ".tga":
         return path.stat().st_size >= 18
     magics = DIRECT_MAGIC_CHECKS.get(ext)
@@ -160,7 +185,7 @@ def _validate_staged_files(
     aa_dir = local_dir / "com.unity.addressables"
     if aa_dir.is_dir():
         bins = [p for p in aa_dir.rglob("*.bin") if p.is_file()]
-        staged_bins = [p for p in bins if p.name != "baseline_catalog.bin"]
+        staged_bins = [p for p in bins if "_baseline" not in p.relative_to(aa_dir).parts]
         for bf in staged_bins:
             if not _validate_catalog_header(bf):
                 raise ValueError(f"Corrupt or forged Addressables catalog header: {bf.name}")
@@ -177,7 +202,7 @@ def _validate_staged_files(
 
             has_main_catalog = any(p.stat().st_size >= 500_000 for p in bins)
             new_key_count = len(locs)
-            old_key_count = int(state.baseline_meta.get("catalogKeyCount") or 0)
+            old_key_count = int(state.baseline_meta.get("catalogRawKeyCount") or state.baseline_meta.get("catalogKeyCount") or 0)
             if staged_bins and has_main_catalog and old_key_count > 0 and not is_admin:
                 min_allowed = int(old_key_count * (1.0 - MAX_CATALOG_KEY_DROP_RATIO))
                 if new_key_count < min_allowed:
@@ -379,19 +404,20 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         local_dir.mkdir(parents=True, exist_ok=True)
         work_data_dir.mkdir(parents=True, exist_ok=True)
 
-        # Download persisted latest catalog & MasterData baseline if delta didn't include them
+        # Download persisted latest catalog & MasterData baseline into isolated _baseline/ folders
+        # so no user-staged upload can overwrite or spoof baseline validation!
         for base_rel in ("baseline_catalog.bin", "baseline_masterdata.cache"):
             raw = s3.get_bytes(s3.private_bucket, f"state/{base_rel}")
             if raw:
                 if base_rel == "baseline_catalog.bin":
-                    p = local_dir / "com.unity.addressables" / "baseline_catalog.bin"
+                    p = local_dir / "com.unity.addressables" / "_baseline" / "baseline_catalog.bin"
                 else:
                     p = (
                         local_dir
                         / "com.Tivadar.Best.HTTP.v3"
                         / "LocalCache"
                         / "Content"
-                        / "00000000000000000000000000000000"
+                        / "_baseline"
                         / "content.cache"
                     )
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -403,14 +429,23 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             s3, job_id, {"status": "running", "phase": "Preparing update files"}
         )
         mtime_overrides: Dict[str, float] = {}
+        staged_local_rels: List[str] = []
         for item in files_meta:
             rel_path = str(item.get("relPath") or "").replace("\\", "/").lstrip("/")
-            if not rel_path or ".." in rel_path.split("/"):
-                raise ValueError(f"Illegal path in manifest: {rel_path}")
+            parts_check = rel_path.split("/")
+            if (
+                not rel_path
+                or ".." in parts_check
+                or "_baseline" in parts_check
+                or rel_path.lower().endswith("baseline_catalog.bin")
+                or rel_path.lower().endswith(".etag.txt")
+            ):
+                raise ValueError(f"Illegal or reserved path in manifest: {rel_path}")
             if rel_path.startswith("unity_data/"):
                 dest = unity_dir / rel_path[len("unity_data/") :]
             elif rel_path.startswith("local_data/"):
                 dest = local_dir / rel_path[len("local_data/") :]
+                staged_local_rels.append(rel_path)
             else:
                 raise ValueError(f"Unsupported root prefix in manifest: {rel_path}")
             ok = s3.download_file(s3.private_bucket, f"staging/{job_id}/{rel_path}", dest)
@@ -457,6 +492,8 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         new_blobs_to_upload: Dict[str, Path] = {}
         cloud_reg = state.cloud_registry
         extract_errors: List[str] = []
+        failed_bundle_paths: Set[str] = set()
+        extracted_bundle_paths: Set[str] = set()
         extracted_counts = {"direct": 0, "images": 0, "spine": 0, "audio": 0}
 
         # Collect all keys to extract (1-to-1 parity with local importer.py, incl. _walk_ui & audio aliases)
@@ -471,6 +508,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
 
         # Extract DirectCache deltas
         _write_job_status(s3, job_id, {"status": "running", "phase": "Extracting archive assets"})
+        failed_direct_rels: Set[str] = set()
         for fpath, rel in valid_direct:
             try:
                 entry, rel_out, _, digest = import_direct_file_persistent(fpath, rel, work_data_dir)
@@ -482,6 +520,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 state.source_md5_index[f"local_data/DirectCache/{rel}"] = md5_file(fpath)
                 extracted_counts["direct"] += 1
             except Exception as exc:
+                failed_direct_rels.add(f"local_data/DirectCache/{rel}")
                 extract_errors.append(f"direct/{rel}: {exc}")
 
         # Extract Image deltas
@@ -492,8 +531,13 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             for bpath_str, keys in image_by_bundle.items():
                 try:
                     reg_map, out_map, _, errs = extract_image_bundle_batch(Path(bpath_str), keys, work_data_dir)
-                    extract_errors.extend(errs or [])
+                    if errs:
+                        failed_bundle_paths.add(str(Path(bpath_str).resolve()))
+                        extract_errors.extend(errs)
+                    else:
+                        extracted_bundle_paths.add(str(Path(bpath_str).resolve()))
                 except Exception as exc:
+                    failed_bundle_paths.add(str(Path(bpath_str).resolve()))
                     extract_errors.append(f"image_bundle({bpath_str}): {exc}")
                     continue
                 for k, rel_out in reg_map.items():
@@ -513,10 +557,12 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 s3, job_id, {"status": "running", "phase": "Extracting archive assets"}
             )
             for bpath_str, keys in spine_by_bundle.items():
+                b_failed = False
                 for k in keys:
                     try:
                         manifest_sp, out_map, _ = extract_spine_persistent(k, Path(bpath_str), work_data_dir)
                     except Exception as exc:
+                        b_failed = True
                         extract_errors.append(f"spine/{k}: {exc}")
                         continue
                     if not manifest_sp:
@@ -525,6 +571,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                     skel_p = slug_dir / manifest_sp["skeletonFile"]
                     atlas_p = slug_dir / manifest_sp["atlasFile"]
                     if not skel_p.is_file() or not atlas_p.is_file():
+                        b_failed = True
                         extract_errors.append(f"spine/{k}: missing skeleton/atlas output")
                         continue
                     skel_md5 = md5_file(skel_p)
@@ -548,6 +595,10 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                         "t": tex_map,
                     }
                     extracted_counts["spine"] += 1
+                if b_failed:
+                    failed_bundle_paths.add(str(Path(bpath_str).resolve()))
+                else:
+                    extracted_bundle_paths.add(str(Path(bpath_str).resolve()))
 
         # Extract Audio deltas (with canonical + alias deduplication matching local importer.py)
         if audio_by_bundle:
@@ -557,8 +608,13 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             for bpath_str, canon_items in audio_by_bundle.items():
                 try:
                     reg_map, out_map, _, errs = extract_audio_bundle_batch(Path(bpath_str), canon_items, work_data_dir)
-                    extract_errors.extend(errs or [])
+                    if errs:
+                        failed_bundle_paths.add(str(Path(bpath_str).resolve()))
+                        extract_errors.extend(errs)
+                    else:
+                        extracted_bundle_paths.add(str(Path(bpath_str).resolve()))
                 except Exception as exc:
+                    failed_bundle_paths.add(str(Path(bpath_str).resolve()))
                     extract_errors.append(f"audio_bundle({bpath_str}): {exc}")
                     continue
                 for k, meta in reg_map.items():
@@ -580,19 +636,38 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         for err_line in extract_errors[:25]:
             print(f"[extract][WARN] {err_line}", flush=True)
 
-        # Update virtual_bundles & source_md5_index for all newly uploaded delta files
+        # Capture any newly computed TCNP nameplate palettes from ui_payload.characterHubs
+        for hub in ui_payload.get("characterHubs") or []:
+            npk = hub.get("nameplateKey")
+            c1 = hub.get("charColor")
+            c2 = hub.get("charColorSoft")
+            if npk and c1 and c2:
+                state.tcnp_palettes[str(npk)] = [str(c1), str(c2)]
+
+        # Update virtual_bundles & source_md5_index ONLY for bundles that were actually resolved & extracted
+        # without errors (prevents permanent silent asset loss on out-of-order uploads or transient failures!)
+        resolved_real_paths = {
+            str(Path(v).resolve())
+            for v in snap.resolved_keys.values()
+            if v and not str(v).startswith("virtual://")
+        }
         for ub in unity_bundles:
+            ub_res = str(ub.resolve())
+            if ub_res in failed_bundle_paths:
+                continue
+            if ub_res not in extracted_bundle_paths and ub_res not in resolved_real_paths:
+                continue
             parts = ub.relative_to(unity_dir).parts
             if len(parts) >= 3:
                 bname, h128 = parts[0], parts[1]
                 state.virtual_bundles.setdefault(bname, {})[h128] = f"virtual://{bname}/{h128}"
                 state.source_md5_index[f"unity_data/{bname}/{h128}/__data"] = md5_file(ub)
-        for item in files_meta:
-            rel_p = str(item.get("relPath") or "").replace("\\", "/").lstrip("/")
-            if rel_p.startswith("local_data/"):
-                fp = local_dir / rel_p[len("local_data/"):]
-                if fp.is_file():
-                    state.source_md5_index[rel_p] = md5_file(fp)
+        for rel_p in staged_local_rels:
+            if rel_p in failed_direct_rels:
+                continue
+            fp = local_dir / rel_p[len("local_data/"):]
+            if fp.is_file():
+                state.source_md5_index[rel_p] = md5_file(fp)
 
         # Safety guard: refuse to publish a degraded release if baseline catalog/MasterData/virtual_bundles were missing
         old_key_count = int(state.baseline_meta.get("catalogKeyCount") or 0)
@@ -651,8 +726,26 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             s3.upload_many_files(s3.public_bucket, file_uploads)
             s3.upload_many_bytes(s3.public_bucket, json_blob_uploads)
 
-            rel_uploads = [(f"releases/{release_ver}/{fname}", raw) for fname, raw in release_files.items()]
-            s3.upload_many_bytes(s3.public_bucket, rel_uploads)
+            # Publish private release shards and flip release pointer
+            private_shards = build_private_release_shards(release_files)
+            priv_rel_uploads = [
+                (f"releases/{release_ver}/{rel_k}", raw) for rel_k, raw in private_shards.items()
+            ]
+            s3.upload_many_bytes(s3.private_bucket, priv_rel_uploads)
+
+            latest_pointer = {
+                "version": release_ver,
+                "masterVersion": snap.master_data.get("master_version", ""),
+                "publishedAt": _now_iso(),
+                "stats": ui_payload.get("stats", {}),
+                "shards": SHARD_COUNTS,
+            }
+            s3.put_json(
+                s3.private_bucket,
+                "state/latest_release.json",
+                latest_pointer,
+                cache_control="no-cache, max-age=0, must-revalidate",
+            )
 
             # Persist newest main catalog.bin & verified MasterData content.cache for future delta runs
             aa_dir = local_dir / "com.unity.addressables"
@@ -660,7 +753,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
                 main_cands = [
                     p
                     for p in aa_dir.rglob("*.bin")
-                    if p.name != "baseline_catalog.bin" and p.stat().st_size >= 500_000
+                    if "_baseline" not in p.relative_to(aa_dir).parts and p.stat().st_size >= 500_000
                 ]
                 if main_cands:
                     newest_cat = max(main_cands, key=lambda p: (mtime_overrides.get(p.as_posix(), p.stat().st_mtime), p.stat().st_size))
@@ -668,33 +761,21 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             winning_md_path_str = snap.master_data.get("master_path")
             if winning_md_path_str:
                 winning_md = Path(winning_md_path_str)
-                if winning_md.is_file() and winning_md.parent.name != "00000000000000000000000000000000":
+                if winning_md.is_file() and winning_md.parent.name != "_baseline":
                     s3.put_file(s3.private_bucket, "state/baseline_masterdata.cache", winning_md, cache_control="no-cache")
 
-            # Atomically flip latest.json
-            latest_pointer = {
-                "version": release_ver,
-                "masterVersion": snap.master_data.get("master_version", ""),
-                "publishedAt": _now_iso(),
-                "stats": ui_payload.get("stats", {}),
-            }
-            s3.put_json(
-                s3.public_bucket,
-                "latest.json",
-                latest_pointer,
-                cache_control="no-cache, max-age=0, must-revalidate",
-            )
-
-            # Update persistent state & run 24h deferred Auto-GC
+            # Update persistent state & run 24h deferred Auto-GC + stale abuse IP profile sweep
             state.scene_frames = snap.master_data.get("scene_frames", {})
             state.direct_files = ui_payload.get("directCache", [])
             state.baseline_meta = {
                 "masterVersion": snap.master_data.get("master_version", ""),
                 "catalogKeyCount": len(snap.resolved_keys),
+                "catalogRawKeyCount": len(snap.resolved_keys),
                 "lastRelease": release_ver,
                 "updatedAt": _now_iso(),
             }
             queued_gc, deleted_gc = update_gc_and_sweep(s3, state, referenced_blobs)
+            sweep_expired_abuse_profiles(s3, max_age_days=14)
             save_cloud_state(s3, state)
         else:
             queued_gc, deleted_gc = 0, 0
@@ -714,10 +795,21 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         )
 
 
+def _cleanup_staging_job(s3: S3Storage, job_id: str) -> None:
+    """Remove temporary staging/<job_id>/* objects from private bucket after job completion/failure."""
+    try:
+        prefix = f"staging/{job_id}/"
+        keys = s3.list_keys(s3.private_bucket, prefix=prefix)
+        if keys:
+            s3.delete_keys(s3.private_bucket, keys)
+    except Exception:
+        pass
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="GGXView Delta Extraction Pipeline")
     ap.add_argument("--job-id", required=True, help="Staging job ID created by Cloudflare Worker")
-    ap.add_argument("--dry-run", action="store_true", help="Validate & extract without uploading/flipping latest.json")
+    ap.add_argument("--dry-run", action="store_true", help="Validate & extract without publishing release")
     args = ap.parse_args()
 
     try:
@@ -733,6 +825,12 @@ def main() -> int:
         except Exception:
             pass
         return 1
+    finally:
+        if not args.dry_run:
+            try:
+                _cleanup_staging_job(S3Storage(), args.job_id)
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

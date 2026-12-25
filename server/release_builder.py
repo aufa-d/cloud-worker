@@ -5,11 +5,86 @@ and one-time seeding (scripts/seed_initial.py).
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+SHARD_COUNTS: Dict[str, int] = {"img": 16, "spine": 16, "audio": 128}
+_AUDIO_SHARD_PREFIXES = (
+    "Local/SoundEffects/",
+    "ASASE/",
+    "ASCM/",
+    "ASBM/",
+    "ASCS/",
+    "ASCB/",
+    "ASTM/",
+    "ASA/",
+    "ASS/",
+    "SE/",
+)
+
+
+def fnv1a_32(text: str) -> int:
+    """Deterministic UTF-8 32-bit FNV-1a hash (matches worker/src/index.js 1-to-1)."""
+    h = 0x811C9DC5
+    for b in str(text or "").encode("utf-8"):
+        h ^= b
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    return h
+
+
+def canonical_audio_shard_key(key: str) -> str:
+    """Normalize audio key aliases so ASA/x.ogg, x.ogg, x, c123/1, ASCM/123/1 all share 1 shard."""
+    s = str(key or "").strip()
+    for pref in _AUDIO_SHARD_PREFIXES:
+        if s.startswith(pref):
+            s = s[len(pref) :]
+            break
+    if s.startswith("c") and "/" in s:
+        s = s[1:]
+    s_low = s.lower()
+    for ext in (".ogg", ".wav", ".m4a"):
+        if s_low.endswith(ext):
+            s = s[: -len(ext)]
+            break
+    return s.lower()
+
+
+def shard_id_for_key(bucket: str, key: str) -> int:
+    n = SHARD_COUNTS[bucket]
+    norm = canonical_audio_shard_key(key) if bucket == "audio" else str(key or "")
+    return fnv1a_32(norm) & (n - 1)
+
+
+def build_private_release_shards(release_files: Dict[str, bytes]) -> Dict[str, bytes]:
+    """Build sharded private release index files and gzipped ui_index."""
+    out: Dict[str, bytes] = {}
+    if "ui_index.json" in release_files:
+        out["ui_index.json.gz"] = gzip.compress(release_files["ui_index.json"], compresslevel=6)
+
+    for bucket, reg_fname in (("img", "reg_images.json"), ("spine", "reg_spine.json"), ("audio", "reg_audio.json")):
+        raw = release_files.get(reg_fname)
+        data = json.loads(raw.decode("utf-8")) if raw else {}
+        n = SHARD_COUNTS[bucket]
+        shards: List[Dict[str, Any]] = [{} for _ in range(n)]
+        for k, v in (data or {}).items():
+            sid = shard_id_for_key(bucket, k)
+            shards[sid][k] = v
+        for i, shard_map in enumerate(shards):
+            out[f"idx/{bucket}/{i:02x}.json"] = _json_bytes(shard_map)
+
+    for short_name, reg_fname in (
+        ("direct", "reg_direct.json"),
+        ("scenes", "reg_scenes.json"),
+        ("talks", "reg_talks.json"),
+    ):
+        raw = release_files.get(reg_fname)
+        out[f"idx/{short_name}.json"] = raw if raw is not None else b"{}"
+
+    return out
 
 # Exact CharacterFacialType mapping from GameUi.dll
 ANIM_TYPE_MAP = {

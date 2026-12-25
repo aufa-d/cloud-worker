@@ -110,14 +110,51 @@ def update_gc_and_sweep(
     for blob in newly_orphaned:
         st.gc_queue.setdefault(blob, now)
 
-    # Sweep blobs older than grace period
+    # Sweep blobs older than grace period; retain any blob whose delete_objects call returned an Error
     expired = [blob for blob, ts in st.gc_queue.items() if (now - float(ts)) >= grace_seconds]
     deleted = 0
     if expired:
         s3_keys = [f"blobs/{b}" for b in expired]
-        deleted = s3.delete_keys(s3.public_bucket, s3_keys)
+        if hasattr(s3, "delete_keys_detailed"):
+            deleted, failed_s3_keys = s3.delete_keys_detailed(s3.public_bucket, s3_keys)
+            failed_blobs = {
+                fk[len("blobs/") :] if fk.startswith("blobs/") else fk
+                for fk in failed_s3_keys
+            }
+        else:
+            deleted = s3.delete_keys(s3.public_bucket, s3_keys)
+            failed_blobs = set()
         for blob in expired:
-            st.gc_queue.pop(blob, None)
+            if blob not in failed_blobs:
+                st.gc_queue.pop(blob, None)
 
     st.active_blobs = set(new_active_blobs)
     return len(newly_orphaned), deleted
+
+
+def sweep_expired_abuse_profiles(
+    s3: S3Storage,
+    *,
+    max_age_days: int = 14,
+    now_ts: float | None = None,
+) -> int:
+    """
+    Prune stale per-IP telemetry profiles under ggx-private/abuse/ip/ older than max_age_days
+    while keeping abuse/flagged/ records intact for admin audit.
+    """
+    now = time.time() if now_ts is None else now_ts
+    cutoff_ts = now - max(1, int(max_age_days)) * 86400
+    expired_keys: List[str] = []
+    try:
+        paginator = s3.client.get_paginator("list_objects_v2")
+        for page in paginator.paginate(Bucket=s3.private_bucket, Prefix="abuse/ip/"):
+            for obj in page.get("Contents") or []:
+                k = obj.get("Key")
+                lm = obj.get("LastModified")
+                if k and lm is not None and lm.timestamp() < cutoff_ts:
+                    expired_keys.append(k)
+        if expired_keys:
+            return s3.delete_keys(s3.private_bucket, expired_keys)
+    except Exception:
+        return 0
+    return 0
