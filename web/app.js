@@ -3443,16 +3443,21 @@
       }
       const rg = ctx.createRadialGradient(W * 0.5, H * 0.44, 0, W * 0.5, H * 0.44, W * 0.65);
       if (isDark) {
-        rg.addColorStop(0, "rgba(28, 52, 92, 0.72)");
-        rg.addColorStop(0.54, "rgba(15, 28, 52, 0.88)");
-        rg.addColorStop(1, "rgba(9, 17, 34, 0.95)");
+        ctx.save();
+        ctx.globalCompositeOperation = "multiply";
+        rg.addColorStop(0, "#223e6c");
+        rg.addColorStop(0.54, "#142646");
+        rg.addColorStop(1, "#0b162a");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
       } else {
         rg.addColorStop(0, "rgba(255, 255, 255, 0.86)");
         rg.addColorStop(0.52, "rgba(214, 240, 255, 0.72)");
         rg.addColorStop(1, "rgba(190, 228, 252, 0.88)");
+        ctx.fillStyle = rg;
+        ctx.fillRect(0, 0, W, H);
       }
-      ctx.fillStyle = rg;
-      ctx.fillRect(0, 0, W, H);
     } else if (bgMode === "grid") {
       const isDark = document.documentElement.dataset.theme === "dark";
       const tile = 28;
@@ -3462,7 +3467,7 @@
       const gCtx = gCvs.getContext("2d");
       gCtx.fillStyle = isDark ? "#101a2c" : "#dce4ef";
       gCtx.fillRect(0, 0, tile, tile);
-      gCtx.fillStyle = isDark ? "#192842" : "#c7d2e2";
+      gCtx.fillStyle = isDark ? "#1b2c48" : "#c7d2e2";
       gCtx.fillRect(0, 0, tile / 2, tile / 2);
       gCtx.fillRect(tile / 2, tile / 2, tile / 2, tile / 2);
       const pat = ctx.createPattern(gCvs, "repeat");
@@ -4409,7 +4414,8 @@
       ${schoolGroupsHtml}
       ${otherGroupHtml}
     `;
-    applyStudioBackground("zartum-card");
+    if (studioSel.__ggxEntry) _syncThemedSelectEntry(studioSel.__ggxEntry);
+    applyStudioBackground(studioSel.value || "zartum-card");
 
     const compBgSel = $("#comp-bg-select");
     compBgSel.innerHTML = `<option value="">-- None --</option>`;
