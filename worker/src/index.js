@@ -23,79 +23,9 @@ const HONEYPOT_PATHS = new Set([
 
 const CANARY_KEY_RE = /(?:^|\/)__canary_[A-Za-z0-9_-]+/i;
 
-// Curated set of major Cloud / VPS / Datacenter ASNs (boosts risk score; never blocks alone)
-const DATACENTER_ASNS = new Set([
-  16509, 14618, // AWS
-  15169, 396982, // Google Cloud
-  8075, // Microsoft Azure
-  14061, // DigitalOcean
-  24940, // Hetzner
-  16276, // OVH
-  20473, // Vultr / Choopa
-  63949, // Linode / Akamai
-  51167, // Contabo
-  31898, // Oracle Cloud
-  12876, // Scaleway
-  45102, 37963, // Alibaba Cloud
-  132203, 45090, // Tencent Cloud
-  212238, 9009, 60068, // Datacamp / M247 / CDN77 VPNs
-]);
-
-// Rate & scoring thresholds per bucket
-const THRESHOLDS = {
-  save: {
-    burst1m: 12,
-    t1_1h: 25,
-    t1_24h: 50,
-    t1_7d: 150,
-    t2_24h: 80,
-    t2_7d: 250,
-    t3_24h: 200,
-    t3_7d: 500,
-  },
-  img: {
-    burst1m: 450,
-    t1_24h: 1200,
-    t1_7d: 2200,
-    t2_24h: 1800,
-    t2_7d: 3000,
-    t3_24h: 2500,
-    t3_7d: 4500,
-  },
-  spine: {
-    burst1m: 25,
-    t1_24h: 150,
-    t1_7d: 400,
-    t2_24h: 300,
-    t2_7d: 700,
-    t3_24h: 500,
-    t3_7d: 1100,
-  },
-  audio: {
-    burst1m: 150,
-    t1_24h: 3000,
-    t1_7d: 9000,
-    t2_24h: 6000,
-    t2_7d: 18000,
-    t3_24h: 12000,
-    t3_7d: 35000,
-  },
-  scene: {
-    burst1m: 15,
-    t1_24h: 120,
-    t1_7d: 350,
-    t2_24h: 250,
-    t2_7d: 600,
-    t3_24h: 450,
-    t3_7d: 900,
-  },
-};
-
 const SESSION_TTL_SEC = 1800; // 30 minutes
-const TIER2_COOLDOWN_MS = 45 * 1000; // 45s between saves for confirmed flagged_scraper
-const TIER3_BLOCK_MS = 24 * 3600 * 1000; // 24h block
+const TIER3_BLOCK_MS = 24 * 3600 * 1000; // 24h block (honeypot/canary hits only)
 const TIER2_RETENTION_MS = 7 * 24 * 3600 * 1000; // 7d flagged retention
-const PROFILE_CACHE_TTL_MS = 5 * 60 * 1000; // 5m isolate cache TTL
 const MAX_ISOLATE_CACHE_ENTRIES = 2000;
 const RELEASE_CACHE_TTL_MS = 60 * 1000; // 60s cache for latest_release.json
 const SHARD_CACHE_TTL_MS = 15 * 60 * 1000; // 15m cache for immutable release shards
@@ -587,19 +517,7 @@ export async function verifySessionToken(env, token, ipPrefix, uaHash, nowSec = 
   return parsed;
 }
 
-// ==================== RATE & RISK SCORING ====================
-
-function _dayBucket(nowMs) {
-  return new Date(nowMs).toISOString().slice(0, 10);
-}
-
-function _hourBucket(nowMs) {
-  return new Date(nowMs).toISOString().slice(0, 13);
-}
-
-function _minuteBucket(nowMs) {
-  return Math.floor(nowMs / 60000);
-}
+// ==================== HONEYPOT-ONLY ABUSE GUARD ====================
 
 function createEmptyProfile(ipHash, subnetHash, asn, country, nowMs) {
   return {
@@ -615,304 +533,97 @@ function createEmptyProfile(ipHash, subnetHash, asn, country, nowMs) {
     tags: [],
     blockedUntil: 0,
     flaggedUntil: 0,
-    // Rolling daily buckets (last 7 days retained): { "YYYY-MM-DD": { save, img, spine, audio, scene, lightbox } }
-    days: {},
-    // Rolling current hour + minute burst counters
-    curHourKey: _hourBucket(nowMs),
-    save1h: 0,
-    sessionMints1h: 0,
-    curMinKey: _minuteBucket(nowMs),
-    burst1m: { save: 0, img: 0, spine: 0, audio: 0, scene: 0 },
-    // Behavioral pattern trackers
-    lastSaveTs: 0,
-    saveIntervals: [], // last 16 deltas in ms
-    instantSaves: 0,
-    lastIdxByBucket: {}, // { save: { idx, streak }, img: { idx, streak }, ... }
-    maxSeqStreak: 0,
-    lastVerifiedSaveCount: 0,
-    totalSavesSinceFlush: 0,
-    totalViewsSinceFlush: 0,
     canaryHits: 0,
   };
 }
 
-function pruneAndRollWindows(profile, nowMs) {
-  const curDay = _dayBucket(nowMs);
-  const curHour = _hourBucket(nowMs);
-  const curMin = _minuteBucket(nowMs);
-  const cutoffMs = nowMs - 7 * 24 * 3600 * 1000;
-  const cutoffDay = _dayBucket(cutoffMs);
-
-  if (!profile.days || typeof profile.days !== "object") profile.days = {};
-  for (const d of Object.keys(profile.days)) {
-    if (d < cutoffDay) delete profile.days[d];
-  }
-  if (!profile.days[curDay]) {
-    profile.days[curDay] = { save: 0, img: 0, spine: 0, audio: 0, scene: 0, lightbox: 0 };
-  }
-  if (profile.curHourKey !== curHour) {
-    profile.curHourKey = curHour;
-    profile.save1h = 0;
-    profile.sessionMints1h = 0;
-  }
-  if (profile.curMinKey !== curMin) {
-    profile.curMinKey = curMin;
-    profile.burst1m = { save: 0, img: 0, spine: 0, audio: 0, scene: 0 };
-  }
-  profile.lastSeen = new Date(nowMs).toISOString();
-  return profile.days[curDay];
-}
-
-function sumRollingDays(profile, field, maxDays, nowMs) {
-  const cutoff = _dayBucket(nowMs - (maxDays - 1) * 24 * 3600 * 1000);
-  let total = 0;
-  for (const [day, row] of Object.entries(profile.days || {})) {
-    if (day >= cutoff && row && typeof row[field] === "number") {
-      total += row[field];
-    }
-  }
-  return total;
-}
-
-function calcStdDev(arr) {
-  if (!Array.isArray(arr) || arr.length < 2) return Infinity;
-  const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
-  const variance = arr.reduce((acc, v) => acc + (v - mean) * (v - mean), 0) / arr.length;
-  return Math.sqrt(variance);
-}
-
 export function evaluateRiskProfile(profile, nowMs = Date.now()) {
-  const tags = new Set();
-  let score = 0;
+  const canaryHits = Number(profile?.canaryHits || 0);
+  const activeBlock = Boolean(profile?.blockedUntil && profile.blockedUntil > nowMs);
 
-  if (profile.canaryHits > 0) {
-    tags.add("honeypot_hit");
-    score = 100;
-  }
-
-  // Counters across 24h (last 2 calendar days rolling approx) & 7d
-  const save24h = sumRollingDays(profile, "save", 2, nowMs);
-  const save7d = sumRollingDays(profile, "save", 7, nowMs);
-  const img24h = sumRollingDays(profile, "img", 2, nowMs);
-  const img7d = sumRollingDays(profile, "img", 7, nowMs);
-  const spine24h = sumRollingDays(profile, "spine", 2, nowMs);
-  const spine7d = sumRollingDays(profile, "spine", 7, nowMs);
-  const audio24h = sumRollingDays(profile, "audio", 2, nowMs);
-  const audio7d = sumRollingDays(profile, "audio", 7, nowMs);
-  const scene24h = sumRollingDays(profile, "scene", 2, nowMs);
-  const scene7d = sumRollingDays(profile, "scene", 7, nowMs);
-  const lightbox24h = sumRollingDays(profile, "lightbox", 2, nowMs);
-
-  const b1 = profile.burst1m || {};
-
-  // 1. Explicit download bucket
-  if (save24h >= THRESHOLDS.save.t3_24h || save7d >= THRESHOLDS.save.t3_7d) {
-    score = Math.max(score, 90);
-    tags.add("bulk_saver_extreme");
-  } else if (save24h >= THRESHOLDS.save.t2_24h || save7d >= THRESHOLDS.save.t2_7d) {
-    score += 65;
-    tags.add("slow_bulk_saver_high");
-  } else if (
-    profile.save1h >= THRESHOLDS.save.t1_1h ||
-    save24h >= THRESHOLDS.save.t1_24h ||
-    save7d >= THRESHOLDS.save.t1_7d
-  ) {
-    score += 35;
-    tags.add("slow_bulk_saver");
-  }
-  if ((b1.save || 0) > THRESHOLDS.save.burst1m) {
-    score += 30;
-    tags.add("save_burst");
-  }
-
-  // 2. View/load buckets
-  const checkLoadBucket = (name, val24, val7, burstVal, th) => {
-    if (val24 >= th.t3_24h || val7 >= th.t3_7d) {
-      score = Math.max(score, 85);
-      tags.add(`bulk_load_${name}_extreme`);
-    } else if (val24 >= th.t2_24h || val7 >= th.t2_7d) {
-      score += 60;
-      tags.add(`bulk_load_${name}_high`);
-    } else if (val24 >= th.t1_24h || val7 >= th.t1_7d) {
-      score += 32;
-      tags.add(`bulk_load_${name}`);
-    }
-    if (burstVal > th.burst1m) {
-      score += 25;
-      tags.add(`burst_${name}`);
-    }
-  };
-
-  checkLoadBucket("img", img24h, img7d, b1.img || 0, THRESHOLDS.img);
-  checkLoadBucket("spine", spine24h, spine7d, b1.spine || 0, THRESHOLDS.spine);
-  checkLoadBucket("audio", audio24h, audio7d, b1.audio || 0, THRESHOLDS.audio);
-  checkLoadBucket("scene", scene24h, scene7d, b1.scene || 0, THRESHOLDS.scene);
-
-  // 3. Pattern signals
-  const viewDenominator = lightbox24h >= 10 ? lightbox24h : img24h;
-  if (save24h >= 20 && viewDenominator > 0 && save24h / viewDenominator > 0.65) {
-    score += 25;
-    tags.add("high_save_ratio");
-  }
-  if ((profile.maxSeqStreak || 0) >= 20) {
-    score += 25;
-    tags.add("sequential_enum");
-  }
-  if (Array.isArray(profile.saveIntervals) && profile.saveIntervals.length >= 15) {
-    const sd = calcStdDev(profile.saveIntervals);
-    if (sd < 800) {
-      score += 20;
-      tags.add("robotic_cadence");
-    }
-  }
-  if ((profile.instantSaves || 0) >= 10) {
-    score += 20;
-    tags.add("instant_save");
-  }
-  if ((profile.sessionMints1h || 0) > 15) {
-    score += 25;
-    tags.add("session_reset_abuse");
-  }
-  if (profile.asn && DATACENTER_ASNS.has(Number(profile.asn))) {
-    score += 25;
-    tags.add("datacenter_asn");
-  }
-
-  score = Math.min(100, score);
-
-  // Honor active sticky block / flagged retention
-  let tier = "normal";
-  if (score >= 85 || (profile.blockedUntil && profile.blockedUntil > nowMs)) {
-    tier = "blocked";
-    if (score >= 85 && (!profile.blockedUntil || profile.blockedUntil < nowMs)) {
-      profile.blockedUntil = nowMs + TIER3_BLOCK_MS;
-    }
-    profile.flaggedUntil = Math.max(profile.flaggedUntil || 0, nowMs + TIER2_RETENTION_MS);
-  } else if (score >= 60 || (profile.flaggedUntil && profile.flaggedUntil > nowMs && save24h >= 20)) {
-    tier = "flagged_scraper";
-    profile.flaggedUntil = Math.max(profile.flaggedUntil || 0, nowMs + TIER2_RETENTION_MS);
-  } else if (score >= 30) {
-    tier = "suspect";
-  }
-
-  profile.score = score;
-  profile.tier = tier;
-  profile.tags = [...tags];
-
-  return {
-    tier,
-    score,
-    tags: profile.tags,
-    counters: {
-      save1h: profile.save1h || 0,
-      save24h,
-      save7d,
-      img24h,
-      img7d,
-      spine24h,
-      spine7d,
-      audio24h,
-      audio7d,
-      scene24h,
-      scene7d,
-    },
-  };
-}
-
-function recordSequenceStep(profile, bucket, listIdx) {
-  if (typeof listIdx !== "number" || !Number.isInteger(listIdx) || listIdx < 0) return;
-  if (!profile.lastIdxByBucket || typeof profile.lastIdxByBucket !== "object") {
-    profile.lastIdxByBucket = {};
-  }
-  const prev = profile.lastIdxByBucket[bucket];
-  if (prev && Math.abs(listIdx - prev.idx) === 1) {
-    prev.idx = listIdx;
-    prev.streak = (prev.streak || 1) + 1;
-    if (prev.streak > (profile.maxSeqStreak || 0)) {
-      profile.maxSeqStreak = prev.streak;
-    }
-  } else {
-    profile.lastIdxByBucket[bucket] = { idx: listIdx, streak: 1 };
-  }
-}
-
-async function loadIpProfile(env, ipHash, subnetHash, asn, country, nowMs) {
-  const cached = _profileCache.get(ipHash);
-  if (cached && nowMs - cached.loadedAt < PROFILE_CACHE_TTL_MS) {
-    return cached;
-  }
-
-  let profile = null;
-  const bucket = String(env?.S3_PRIVATE_BUCKET || "").trim();
-  if (bucket && String(env?.S3_ENDPOINT_URL || "").trim()) {
-    try {
-      const res = await s3Request(env, "GET", bucket, `abuse/ip/${ipHash}.json`);
-      if (res.ok) {
-        profile = await res.json();
+  if (canaryHits > 0 || activeBlock) {
+    if (profile && typeof profile === "object") {
+      if (!profile.blockedUntil || profile.blockedUntil < nowMs) {
+        profile.blockedUntil = nowMs + TIER3_BLOCK_MS;
       }
-    } catch (_) {
-      profile = null;
+      profile.flaggedUntil = Math.max(profile.flaggedUntil || 0, nowMs + TIER2_RETENTION_MS);
+      profile.score = 100;
+      profile.tier = "blocked";
+      profile.tags = ["honeypot_hit"];
     }
+    return {
+      tier: "blocked",
+      score: 100,
+      tags: ["honeypot_hit"],
+      counters: { canaryHits },
+    };
   }
 
-  if (!profile || typeof profile !== "object") {
-    profile = createEmptyProfile(ipHash, subnetHash, asn, country, nowMs);
-  } else {
-    profile.asn = Number(asn || profile.asn || 0);
-    profile.country = String(country || profile.country || "");
+  if (profile && typeof profile === "object") {
+    profile.score = 0;
+    profile.tier = "normal";
+    profile.tags = [];
   }
-
-  if (_profileCache.size >= MAX_ISOLATE_CACHE_ENTRIES) {
-    const oldestKey = _profileCache.keys().next().value;
-    if (oldestKey) _profileCache.delete(oldestKey);
-  }
-  const entry = { profile, loadedAt: nowMs, dirty: false, lastFlushAt: 0 };
-  _profileCache.set(ipHash, entry);
-  return entry;
+  return {
+    tier: "normal",
+    score: 0,
+    tags: [],
+    counters: { canaryHits: 0 },
+  };
 }
 
-async function persistProfileAndFlag(env, entry, evalResult, forceFlush = false, nowMs = Date.now()) {
-  const bucket = String(env?.S3_PRIVATE_BUCKET || "").trim();
-  if (!bucket || !String(env?.S3_ENDPOINT_URL || "").trim()) return;
+function getIsolateBlockUntil(ipHash, nowMs) {
+  const cached = _profileCache.get(ipHash);
+  if (!cached || !cached.profile) return 0;
+  return cached.profile.blockedUntil > nowMs ? cached.profile.blockedUntil : 0;
+}
 
+async function recordCanaryHit(env, id, nowMs = Date.now()) {
+  let entry = _profileCache.get(id.ipHash);
+  if (!entry) {
+    if (_profileCache.size >= MAX_ISOLATE_CACHE_ENTRIES) {
+      const oldestKey = _profileCache.keys().next().value;
+      if (oldestKey) _profileCache.delete(oldestKey);
+    }
+    entry = {
+      profile: createEmptyProfile(id.ipHash, id.subnetHash, id.asn, id.country, nowMs),
+      loadedAt: nowMs,
+      dirty: true,
+      lastFlushAt: 0,
+    };
+    _profileCache.set(id.ipHash, entry);
+  }
   const p = entry.profile;
-  const isFlagged = evalResult.tier !== "normal";
-  const shouldFlush =
-    forceFlush ||
-    (isFlagged && nowMs - entry.lastFlushAt >= 30000) ||
-    p.totalSavesSinceFlush >= 10 ||
-    p.totalViewsSinceFlush >= 200;
+  p.asn = Number(id.asn || p.asn || 0);
+  p.country = String(id.country || p.country || "");
+  p.lastSeen = new Date(nowMs).toISOString();
+  p.canaryHits = (p.canaryHits || 0) + 1;
+  const ev = evaluateRiskProfile(p, nowMs);
 
-  if (!shouldFlush) return;
-
-  p.totalSavesSinceFlush = 0;
-  p.totalViewsSinceFlush = 0;
-  entry.lastFlushAt = nowMs;
-  entry.dirty = false;
+  const bucket = String(env?.S3_PRIVATE_BUCKET || "").trim();
+  if (!bucket || !String(env?.S3_ENDPOINT_URL || "").trim()) return ev;
 
   try {
-    await s3Request(env, "PUT", bucket, `abuse/ip/${p.ipHash}.json`, JSON.stringify(p));
-    if (isFlagged) {
-      const flagRecord = {
-        ipHash: p.ipHash,
-        subnetHash: p.subnetHash,
-        asn: p.asn,
-        country: p.country,
-        tier: evalResult.tier,
-        score: evalResult.score,
-        tags: evalResult.tags,
-        counters: evalResult.counters,
-        firstSeen: p.firstSeen,
-        lastSeen: p.lastSeen,
-        blockedUntil: p.blockedUntil ? new Date(p.blockedUntil).toISOString() : "",
-        flaggedUntil: p.flaggedUntil ? new Date(p.flaggedUntil).toISOString() : "",
-      };
-      await s3Request(env, "PUT", bucket, `abuse/flagged/${p.ipHash}.json`, JSON.stringify(flagRecord));
-      await updateSuspectsSummary(env, bucket, flagRecord);
-    }
+    const flagRecord = {
+      ipHash: p.ipHash,
+      subnetHash: p.subnetHash,
+      asn: p.asn,
+      country: p.country,
+      tier: ev.tier,
+      score: ev.score,
+      tags: ev.tags,
+      counters: ev.counters,
+      firstSeen: p.firstSeen,
+      lastSeen: p.lastSeen,
+      blockedUntil: p.blockedUntil ? new Date(p.blockedUntil).toISOString() : "",
+      flaggedUntil: p.flaggedUntil ? new Date(p.flaggedUntil).toISOString() : "",
+    };
+    await s3Request(env, "PUT", bucket, `abuse/flagged/${p.ipHash}.json`, JSON.stringify(flagRecord));
+    await updateSuspectsSummary(env, bucket, flagRecord);
   } catch (_) {
     // Non-fatal: never break user experience on transient R2 telemetry failure
   }
+  return ev;
 }
 
 async function updateSuspectsSummary(env, bucket, flagRecord) {
@@ -983,11 +694,7 @@ export default {
       // 0. Decoy endpoints
       if (HONEYPOT_PATHS.has(path)) {
         const id = await getClientIdentity(request, env);
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        pruneAndRollWindows(entry.profile, nowMs);
-        entry.profile.canaryHits = (entry.profile.canaryHits || 0) + 1;
-        const ev = evaluateRiskProfile(entry.profile, nowMs);
-        await persistProfileAndFlag(env, entry, ev, true, nowMs);
+        await recordCanaryHit(env, id, nowMs);
         return jsonResp(request, env, { error: "Forbidden" }, 403);
       }
 
@@ -1008,10 +715,9 @@ export default {
         if (!isAdmin && !sess) {
           return jsonResp(request, env, { ok: false, action: "session_required" }, 401);
         }
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        const ev = evaluateRiskProfile(entry.profile, nowMs);
-        if (!isAdmin && ev.tier === "blocked") {
-          const retryAfter = Math.max(60, Math.ceil((entry.profile.blockedUntil - nowMs) / 1000));
+        const blockedUntil = !isAdmin ? getIsolateBlockUntil(id.ipHash, nowMs) : 0;
+        if (blockedUntil > nowMs) {
+          const retryAfter = Math.max(60, Math.ceil((blockedUntil - nowMs) / 1000));
           return jsonResp(
             request,
             env,
@@ -1070,17 +776,14 @@ export default {
           return jsonResp(request, env, { error: "Invalid bucket type." }, 400);
         }
         const rawKeys = Array.isArray(body?.keys) ? body.keys : [];
-        const uniqueKeys = [...new Set(rawKeys.map((k) => String(k || "").trim()).filter(Boolean))].slice(0, 80);
+        const uniqueKeys = [...new Set(rawKeys.map((k) => String(k || "").trim()).filter(Boolean))].slice(0, 160);
         if (uniqueKeys.length === 0) {
           return jsonResp(request, env, { ok: true, map: {} });
         }
 
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        const dayRow = pruneAndRollWindows(entry.profile, nowMs);
-        const prevEval = evaluateRiskProfile(entry.profile, nowMs);
-
-        if (!isAdmin && prevEval.tier === "blocked") {
-          const retryAfter = Math.max(60, Math.ceil((entry.profile.blockedUntil - nowMs) / 1000));
+        const blockedUntil = !isAdmin ? getIsolateBlockUntil(id.ipHash, nowMs) : 0;
+        if (blockedUntil > nowMs) {
+          const retryAfter = Math.max(60, Math.ceil((blockedUntil - nowMs) / 1000));
           return jsonResp(
             request,
             env,
@@ -1092,9 +795,7 @@ export default {
 
         for (const k of uniqueKeys) {
           if (!isAdmin && CANARY_KEY_RE.test(k)) {
-            entry.profile.canaryHits = (entry.profile.canaryHits || 0) + 1;
-            const evCanary = evaluateRiskProfile(entry.profile, nowMs);
-            await persistProfileAndFlag(env, entry, evCanary, true, nowMs);
+            await recordCanaryHit(env, id, nowMs);
             return jsonResp(request, env, { ok: false, action: "blocked", tier: "blocked" }, 403);
           }
         }
@@ -1102,10 +803,6 @@ export default {
         const latest = await getLatestRelease(env, nowMs);
         if (!latest || !latest.version) {
           return jsonResp(request, env, { error: "Private release not initialized." }, 503);
-        }
-
-        if (!isAdmin && prevEval.tier === "flagged_scraper") {
-          await new Promise((r) => setTimeout(r, 1200));
         }
 
         const outMap = {};
@@ -1143,22 +840,11 @@ export default {
           }
         }
 
-        // Update LOAD counters accurately (count only resolved keys)
-        const resolvedCount = Object.keys(outMap).length;
-        if (resolvedCount > 0) {
-          const metricBucket = bucketType === "audio" ? "audio" : "img";
-          dayRow[metricBucket] = (dayRow[metricBucket] || 0) + resolvedCount;
-          entry.profile.burst1m[metricBucket] = (entry.profile.burst1m[metricBucket] || 0) + resolvedCount;
-          entry.profile.totalViewsSinceFlush = (entry.profile.totalViewsSinceFlush || 0) + resolvedCount;
-        }
-        const nextEval = evaluateRiskProfile(entry.profile, nowMs);
-        await persistProfileAndFlag(env, entry, nextEval, nextEval.tier !== prevEval.tier, nowMs);
-
         return jsonResp(request, env, {
           ok: true,
           map: outMap,
-          tier: isAdmin ? "admin" : nextEval.tier,
-          score: nextEval.score,
+          tier: isAdmin ? "admin" : "normal",
+          score: 0,
         });
       }
 
@@ -1178,22 +864,16 @@ export default {
         const key = String(url.searchParams.get("key") || "").trim();
         if (!key) return jsonResp(request, env, { error: "Missing key" }, 400);
 
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        const dayRow = pruneAndRollWindows(entry.profile, nowMs);
-        const prevEval = evaluateRiskProfile(entry.profile, nowMs);
         if (!isAdmin && CANARY_KEY_RE.test(key)) {
-          entry.profile.canaryHits = (entry.profile.canaryHits || 0) + 1;
-          await persistProfileAndFlag(env, entry, evaluateRiskProfile(entry.profile, nowMs), true, nowMs);
+          await recordCanaryHit(env, id, nowMs);
           return jsonResp(request, env, { ok: false, action: "blocked" }, 403);
         }
-        if (!isAdmin && prevEval.tier === "blocked") {
-          const retryAfter = Math.max(60, Math.ceil((entry.profile.blockedUntil - nowMs) / 1000));
+        const blockedUntil = !isAdmin ? getIsolateBlockUntil(id.ipHash, nowMs) : 0;
+        if (blockedUntil > nowMs) {
+          const retryAfter = Math.max(60, Math.ceil((blockedUntil - nowMs) / 1000));
           return jsonResp(request, env, { ok: false, action: "blocked", retryAfterSec: retryAfter }, 429, {
             "Retry-After": String(retryAfter),
           });
-        }
-        if (!isAdmin && prevEval.tier === "flagged_scraper") {
-          await new Promise((r) => setTimeout(r, 1200));
         }
 
         const latest = await getLatestRelease(env, nowMs);
@@ -1202,12 +882,6 @@ export default {
         const sm = (await getPrivateShard(env, latest.version, `spine/${hex}.json`, nowMs)) || {};
         const sp = sm[key];
         if (!sp) return jsonResp(request, env, { detail: `Spine not found: ${key}` }, 404);
-
-        dayRow.spine = (dayRow.spine || 0) + 1;
-        entry.profile.burst1m.spine = (entry.profile.burst1m.spine || 0) + 1;
-        entry.profile.totalViewsSinceFlush = (entry.profile.totalViewsSinceFlush || 0) + 1;
-        const nextEval = evaluateRiskProfile(entry.profile, nowMs);
-        await persistProfileAndFlag(env, entry, nextEval, nextEval.tier !== prevEval.tier, nowMs);
 
         return jsonResp(request, env, { ok: true, key, entry: sp });
       }
@@ -1254,22 +928,16 @@ export default {
         const kind = mediaSceneMatch[1];
         const itemId = decodeURIComponent(mediaSceneMatch[2]);
 
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        const dayRow = pruneAndRollWindows(entry.profile, nowMs);
-        const prevEval = evaluateRiskProfile(entry.profile, nowMs);
         if (!isAdmin && CANARY_KEY_RE.test(itemId)) {
-          entry.profile.canaryHits = (entry.profile.canaryHits || 0) + 1;
-          await persistProfileAndFlag(env, entry, evaluateRiskProfile(entry.profile, nowMs), true, nowMs);
+          await recordCanaryHit(env, id, nowMs);
           return jsonResp(request, env, { ok: false, action: "blocked" }, 403);
         }
-        if (!isAdmin && prevEval.tier === "blocked") {
-          const retryAfter = Math.max(60, Math.ceil((entry.profile.blockedUntil - nowMs) / 1000));
+        const blockedUntil = !isAdmin ? getIsolateBlockUntil(id.ipHash, nowMs) : 0;
+        if (blockedUntil > nowMs) {
+          const retryAfter = Math.max(60, Math.ceil((blockedUntil - nowMs) / 1000));
           return jsonResp(request, env, { ok: false, action: "blocked", retryAfterSec: retryAfter }, 429, {
             "Retry-After": String(retryAfter),
           });
-        }
-        if (!isAdmin && prevEval.tier === "flagged_scraper") {
-          await new Promise((r) => setTimeout(r, 1200));
         }
 
         const latest = await getLatestRelease(env, nowMs);
@@ -1278,12 +946,6 @@ export default {
         const idxMap = (await getPrivateShard(env, latest.version, idxFile, nowMs)) || {};
         const blob = idxMap[itemId];
         if (!blob) return jsonResp(request, env, { detail: `${kind} not found: ${itemId}` }, 404);
-
-        dayRow.scene = (dayRow.scene || 0) + 1;
-        entry.profile.burst1m.scene = (entry.profile.burst1m.scene || 0) + 1;
-        entry.profile.totalViewsSinceFlush = (entry.profile.totalViewsSinceFlush || 0) + 1;
-        const nextEval = evaluateRiskProfile(entry.profile, nowMs);
-        await persistProfileAndFlag(env, entry, nextEval, nextEval.tier !== prevEval.tier, nowMs);
 
         return jsonResp(request, env, { ok: true, id: itemId, blob });
       }
@@ -1301,15 +963,11 @@ export default {
         const key = String(url.searchParams.get("k") || "").trim();
         if (!key) return jsonResp(request, env, { error: "Missing key" }, 400);
 
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        const dayRow = pruneAndRollWindows(entry.profile, nowMs);
-        const prevEval = evaluateRiskProfile(entry.profile, nowMs);
         if (!isAdmin && CANARY_KEY_RE.test(key)) {
-          entry.profile.canaryHits = (entry.profile.canaryHits || 0) + 1;
-          await persistProfileAndFlag(env, entry, evaluateRiskProfile(entry.profile, nowMs), true, nowMs);
+          await recordCanaryHit(env, id, nowMs);
           return jsonResp(request, env, { error: "Forbidden" }, 403);
         }
-        if (!isAdmin && prevEval.tier === "blocked") {
+        if (!isAdmin && getIsolateBlockUntil(id.ipHash, nowMs) > nowMs) {
           return jsonResp(request, env, { error: "Rate limit exceeded" }, 429);
         }
 
@@ -1334,13 +992,6 @@ export default {
         }
         if (!blobName) return jsonResp(request, env, { error: "Asset not found" }, 404);
 
-        const metricBucket = kindChar === "a" ? "audio" : "img";
-        dayRow[metricBucket] = (dayRow[metricBucket] || 0) + 1;
-        entry.profile.burst1m[metricBucket] = (entry.profile.burst1m[metricBucket] || 0) + 1;
-        entry.profile.totalViewsSinceFlush = (entry.profile.totalViewsSinceFlush || 0) + 1;
-        const nextEval = evaluateRiskProfile(entry.profile, nowMs);
-        await persistProfileAndFlag(env, entry, nextEval, nextEval.tier !== prevEval.tier, nowMs);
-
         const pubBucket = String(env.S3_PUBLIC_BUCKET || "ggx-public").trim();
         const rangeHdr = request.headers.get("Range") || "";
         const blobRes = await s3Request(env, "GET", pubBucket, `blobs/${blobName}`, null, "application/octet-stream", rangeHdr);
@@ -1360,7 +1011,7 @@ export default {
         return new Response(blobRes.body, { status: blobRes.status, headers: outHeaders });
       }
 
-      // 1. Session bootstrap (non-blocking for normal visitors; Turnstile step-up on abuse)
+      // 1. Session bootstrap (zero-friction for normal visitors; honeypot blocks enforced)
       if (path === "/api/session" && request.method === "POST") {
         const isAdmin = isAdminRequest(request, env);
         const reqOrigin = request.headers.get("Origin") || "";
@@ -1368,42 +1019,17 @@ export default {
           return jsonResp(request, env, { error: "Origin not allowed." }, 403);
         }
 
-        let body = {};
-        try {
-          body = await request.json();
-        } catch (_) {
-          body = {};
-        }
-
         const id = await getClientIdentity(request, env);
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        pruneAndRollWindows(entry.profile, nowMs);
-        entry.profile.sessionMints1h = (entry.profile.sessionMints1h || 0) + 1;
-        const ev = evaluateRiskProfile(entry.profile, nowMs);
-
-        if (!isAdmin && ev.tier === "blocked") {
-          const retryAfter = Math.max(60, Math.ceil((entry.profile.blockedUntil - nowMs) / 1000));
-          await persistProfileAndFlag(env, entry, ev, true, nowMs);
+        const blockedUntil = !isAdmin ? getIsolateBlockUntil(id.ipHash, nowMs) : 0;
+        if (blockedUntil > nowMs) {
+          const retryAfter = Math.max(60, Math.ceil((blockedUntil - nowMs) / 1000));
           return jsonResp(
             request,
             env,
-            { ok: false, action: "blocked", tier: ev.tier, retryAfterSec: retryAfter },
+            { ok: false, action: "blocked", tier: "blocked", retryAfterSec: retryAfter },
             429,
             { "Retry-After": String(retryAfter) }
           );
-        }
-
-        if (!isAdmin && entry.profile.sessionMints1h > 15) {
-          const okTs = await verifyTurnstile(env, body?.turnstileToken, id.ip);
-          if (!okTs) {
-            await persistProfileAndFlag(env, entry, ev, true, nowMs);
-            return jsonResp(
-              request,
-              env,
-              { ok: false, action: "turnstile_required", tier: ev.tier },
-              403
-            );
-          }
         }
 
         const nowSec = Math.floor(nowMs / 1000);
@@ -1415,19 +1041,15 @@ export default {
           exp: nowSec + SESSION_TTL_SEC,
         });
 
-        if (entry.profile.sessionMints1h > 15 || ev.tier !== "normal") {
-          await persistProfileAndFlag(env, entry, ev, false, nowMs);
-        }
-
         return jsonResp(request, env, {
           ok: true,
           token,
           expiresIn: SESSION_TTL_SEC,
-          tier: isAdmin ? "admin" : ev.tier,
+          tier: isAdmin ? "admin" : "normal",
         });
       }
 
-      // 2. Download gate
+      // 2. Download gate (session + honeypot check only; unrestricted for normal visitors)
       if (path === "/api/media/download" && request.method === "POST") {
         const isAdmin = isAdminRequest(request, env);
         const reqOrigin = request.headers.get("Origin") || "";
@@ -1450,99 +1072,14 @@ export default {
         }
 
         const key = String(body?.key || "").trim();
-        const dwellMs = Number(body?.dwellMs || 0);
-        const listIdx = typeof body?.listIdx === "number" ? body.listIdx : -1;
-
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        const dayRow = pruneAndRollWindows(entry.profile, nowMs);
-
         if (!isAdmin && CANARY_KEY_RE.test(key)) {
-          entry.profile.canaryHits = (entry.profile.canaryHits || 0) + 1;
-          const evCanary = evaluateRiskProfile(entry.profile, nowMs);
-          await persistProfileAndFlag(env, entry, evCanary, true, nowMs);
+          await recordCanaryHit(env, id, nowMs);
           return jsonResp(request, env, { ok: false, action: "blocked", tier: "blocked" }, 403);
         }
 
-        // Check existing block BEFORE incrementing counters
-        const prevEval = evaluateRiskProfile(entry.profile, nowMs);
-        if (!isAdmin && prevEval.tier === "blocked") {
-          const retryAfter = Math.max(60, Math.ceil((entry.profile.blockedUntil - nowMs) / 1000));
-          return jsonResp(
-            request,
-            env,
-            { ok: false, action: "blocked", tier: "blocked", retryAfterSec: retryAfter },
-            429,
-            { "Retry-After": String(retryAfter) }
-          );
-        }
-
-        // Check Tier 2 cooldown before accepting save
-        if (!isAdmin && prevEval.tier === "flagged_scraper" && entry.profile.lastSaveTs > 0) {
-          const elapsed = nowMs - entry.profile.lastSaveTs;
-          if (elapsed < TIER2_COOLDOWN_MS) {
-            const retryAfter = Math.max(1, Math.ceil((TIER2_COOLDOWN_MS - elapsed) / 1000));
-            return jsonResp(
-              request,
-              env,
-              {
-                ok: false,
-                action: "cooldown",
-                tier: "flagged_scraper",
-                retryAfterSec: retryAfter,
-              },
-              429,
-              { "Retry-After": String(retryAfter) }
-            );
-          }
-        }
-
-        // Evaluate prospective save against Turnstile requirements BEFORE finalizing save
-        const save24hNow = sumRollingDays(entry.profile, "save", 2, nowMs);
-        const needsTurnstileTier2 = !isAdmin && prevEval.tier === "flagged_scraper";
-        const needsTurnstileTier1 =
-          !isAdmin &&
-          prevEval.tier === "suspect" &&
-          save24hNow - (entry.profile.lastVerifiedSaveCount || 0) >= 10;
-
-        if (needsTurnstileTier2 || needsTurnstileTier1) {
-          const okTs = await verifyTurnstile(env, body?.turnstileToken, id.ip);
-          if (!okTs) {
-            return jsonResp(
-              request,
-              env,
-              { ok: false, action: "turnstile_required", tier: prevEval.tier, score: prevEval.score },
-              403
-            );
-          }
-          entry.profile.lastVerifiedSaveCount = save24hNow + 1;
-        }
-
-        // Record the explicit SAVE event & behavioral signals
-        if (entry.profile.lastSaveTs > 0) {
-          const delta = nowMs - entry.profile.lastSaveTs;
-          if (delta >= 0 && delta < 300000) {
-            if (!Array.isArray(entry.profile.saveIntervals)) entry.profile.saveIntervals = [];
-            entry.profile.saveIntervals.push(delta);
-            if (entry.profile.saveIntervals.length > 16) entry.profile.saveIntervals.shift();
-          }
-        }
-        entry.profile.lastSaveTs = nowMs;
-        if (Number.isFinite(dwellMs) && dwellMs > 0 && dwellMs < 500) {
-          entry.profile.instantSaves = (entry.profile.instantSaves || 0) + 1;
-        }
-        recordSequenceStep(entry.profile, "save", listIdx);
-
-        dayRow.save = (dayRow.save || 0) + 1;
-        entry.profile.save1h = (entry.profile.save1h || 0) + 1;
-        entry.profile.burst1m.save = (entry.profile.burst1m.save || 0) + 1;
-        entry.profile.totalSavesSinceFlush = (entry.profile.totalSavesSinceFlush || 0) + 1;
-
-        const nextEval = evaluateRiskProfile(entry.profile, nowMs);
-        const tierEscalated = nextEval.tier !== prevEval.tier;
-        await persistProfileAndFlag(env, entry, nextEval, tierEscalated, nowMs);
-
-        if (!isAdmin && nextEval.tier === "blocked") {
-          const retryAfter = Math.max(60, Math.ceil((entry.profile.blockedUntil - nowMs) / 1000));
+        const blockedUntil = !isAdmin ? getIsolateBlockUntil(id.ipHash, nowMs) : 0;
+        if (blockedUntil > nowMs) {
+          const retryAfter = Math.max(60, Math.ceil((blockedUntil - nowMs) / 1000));
           return jsonResp(
             request,
             env,
@@ -1554,13 +1091,12 @@ export default {
 
         return jsonResp(request, env, {
           ok: true,
-          tier: isAdmin ? "admin" : nextEval.tier,
-          score: nextEval.score,
-          save24h: nextEval.counters.save24h,
+          tier: isAdmin ? "admin" : "normal",
+          score: 0,
         });
       }
 
-      // 3. Batched LOAD / VIEW telemetry (separates passive browsing from explicit SAVE)
+      // 3. Lightweight audit endpoint (no load caps; canary trap check only)
       if (path === "/api/media/audit" && request.method === "POST") {
         const isAdmin = isAdminRequest(request, env);
         const reqOrigin = request.headers.get("Origin") || "";
@@ -1582,43 +1118,32 @@ export default {
           return jsonResp(request, env, { ok: false, action: "session_required" }, 401);
         }
 
-        const events = Array.isArray(body?.events) ? body.events.slice(0, 80) : [];
-        if (events.length === 0) {
-          return jsonResp(request, env, { ok: true, tier: "normal" });
+        const blockedUntil = !isAdmin ? getIsolateBlockUntil(id.ipHash, nowMs) : 0;
+        if (blockedUntil > nowMs) {
+          const retryAfter = Math.max(60, Math.ceil((blockedUntil - nowMs) / 1000));
+          return jsonResp(
+            request,
+            env,
+            { ok: false, action: "blocked", tier: "blocked", retryAfterSec: retryAfter },
+            429,
+            { "Retry-After": String(retryAfter) }
+          );
         }
 
-        const entry = await loadIpProfile(env, id.ipHash, id.subnetHash, id.asn, id.country, nowMs);
-        const dayRow = pruneAndRollWindows(entry.profile, nowMs);
-        const prevTier = entry.profile.tier;
-
-        const validBuckets = new Set(["img", "spine", "audio", "scene", "lightbox"]);
+        const events = Array.isArray(body?.events) ? body.events.slice(0, 80) : [];
         for (const evItem of events) {
           if (!evItem || typeof evItem !== "object") continue;
-          const b = String(evItem.bucket || "").toLowerCase();
           const k = String(evItem.key || "");
           if (!isAdmin && CANARY_KEY_RE.test(k)) {
-            entry.profile.canaryHits = (entry.profile.canaryHits || 0) + 1;
-            continue;
-          }
-          if (!validBuckets.has(b)) continue;
-          dayRow[b] = (dayRow[b] || 0) + 1;
-          if (b !== "lightbox") {
-            entry.profile.burst1m[b] = (entry.profile.burst1m[b] || 0) + 1;
-            entry.profile.totalViewsSinceFlush = (entry.profile.totalViewsSinceFlush || 0) + 1;
-          }
-          if (typeof evItem.listIdx === "number") {
-            recordSequenceStep(entry.profile, b, evItem.listIdx);
+            await recordCanaryHit(env, id, nowMs);
+            return jsonResp(request, env, { ok: false, action: "blocked", tier: "blocked" }, 403);
           }
         }
-
-        const nextEval = evaluateRiskProfile(entry.profile, nowMs);
-        const tierEscalated = nextEval.tier !== prevTier;
-        await persistProfileAndFlag(env, entry, nextEval, tierEscalated || entry.profile.canaryHits > 0, nowMs);
 
         return jsonResp(request, env, {
           ok: true,
-          tier: isAdmin ? "admin" : nextEval.tier,
-          score: nextEval.score,
+          tier: isAdmin ? "admin" : "normal",
+          score: 0,
         });
       }
 

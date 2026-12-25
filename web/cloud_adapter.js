@@ -36,11 +36,6 @@
   let _sessionExpMs = 0;
   let _sessionPromise = null;
 
-  const _seenViews = new Set();
-  const _auditQueue = [];
-  let _auditTimer = null;
-  let _auditFlushing = false;
-
   function _loadStoredSession() {
     if (_sessionToken && _sessionExpMs - Date.now() > 60000) return _sessionToken;
     try {
@@ -153,71 +148,8 @@
     return res;
   }
 
-  function _flushAuditQueue(useKeepalive = false) {
-    if (_auditFlushing || _auditQueue.length === 0) return;
-    if (_auditTimer) {
-      clearTimeout(_auditTimer);
-      _auditTimer = null;
-    }
-    const batch = _auditQueue.splice(0, 60);
-    const tok = _loadStoredSession();
-    if (!tok) {
-      if (_auditQueue.length < 120) _auditQueue.unshift(...batch);
-      ensureSession().then((t) => {
-        if (t && _auditQueue.length > 0) _flushAuditQueue(false);
-      });
-      return;
-    }
-
-    _auditFlushing = true;
-    origFetch(`${API_BASE}/api/media/audit`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-GGX-Session": tok,
-      },
-      body: JSON.stringify({ events: batch }),
-      keepalive: Boolean(useKeepalive),
-    })
-      .then((res) => {
-        if (res.status === 401) {
-          _clearStoredSession();
-          ensureSession(true);
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        _auditFlushing = false;
-        if (_auditQueue.length >= 25) _flushAuditQueue(false);
-      });
-  }
-
-  function trackAssetView(bucket, key, listIdx = -1) {
-    if (!isCloud || !bucket || !key) return;
-    const b = String(bucket).toLowerCase();
-    const k = String(key);
-    const dedupKey = b === "lightbox" ? `lb:${k}:${listIdx}` : `${b}:${k}`;
-    if (_seenViews.has(dedupKey)) return;
-    if (_seenViews.size > 12000) _seenViews.clear();
-    _seenViews.add(dedupKey);
-
-    const ev = { bucket: b, key: k };
-    if (typeof listIdx === "number" && Number.isInteger(listIdx) && listIdx >= 0) {
-      ev.listIdx = listIdx;
-    }
-    _auditQueue.push(ev);
-
-    if (_auditQueue.length >= 25) {
-      _flushAuditQueue(false);
-    } else if (!_auditTimer) {
-      _auditTimer = setTimeout(() => _flushAuditQueue(false), 20000);
-    }
-  }
-
-  if (typeof document !== "undefined") {
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") _flushAuditQueue(true);
-    });
+  function trackAssetView() {
+    // Passive view telemetry disabled so bulk browsing stays zero-friction and avoids extra Worker calls
   }
 
   function _showGuardToast(message, isError = false) {
@@ -422,8 +354,8 @@
     }
 
     if (needed.length > 0) {
-      // Keep audio chunks <=24 so cold-cache shard fetches always stay well below Worker 50-subrequest cap
-      const chunkSize = bucket === "audio" ? 24 : 64;
+      // Keep audio chunks <=24 so cold-cache shard fetches stay well under Worker 50-subrequest cap
+      const chunkSize = bucket === "audio" ? 24 : 120;
       const chunks = [];
       for (let i = 0; i < needed.length; i += chunkSize) {
         chunks.push(needed.slice(i, i + chunkSize));
@@ -449,10 +381,10 @@
         } catch (_) {}
       };
 
-      // Run up to 3 chunks concurrently
+      // Run up to 4 chunks concurrently for snappy bulk loading (e.g. Collectibles & Gallery)
       let idx = 0;
       const batchPromise = Promise.all(
-        Array.from({ length: Math.min(3, chunks.length) }, async () => {
+        Array.from({ length: Math.min(4, chunks.length) }, async () => {
           while (idx < chunks.length) {
             const c = chunks[idx++];
             await runChunk(c);

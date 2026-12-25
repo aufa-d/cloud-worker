@@ -4169,12 +4169,21 @@
     }
     if (tab === "gallery" && typeof renderGallery === "function") {
       if (window.GGXCloud && state.index) {
-        const dirKeys = (state.index.directCache || []).map((d) => d.rel).filter(Boolean);
-        const galKeys = (state.index.illustrations || []).slice(0, state.galleryLimit).map((i) => i.key).filter(Boolean);
-        Promise.all([
-          window.GGXCloud.preloadDirect(dirKeys),
-          window.GGXCloud.preloadImages(galKeys),
-        ]).finally(() => {
+        const tasks = [];
+        if (state.galleryGroup === "collectibles") {
+          const colKeys = (state.index.collectibles || []).slice(0, state.galleryLimit).map((c) => c.key).filter(Boolean);
+          tasks.push(window.GGXCloud.preloadImages(colKeys));
+        } else if (state.galleryGroup === "direct") {
+          const dirKeys = (state.index.directCache || []).map((d) => d.rel).filter(Boolean);
+          tasks.push(window.GGXCloud.preloadDirect(dirKeys));
+        } else {
+          const pool = typeof _galleryBasePool === "function"
+            ? _galleryBasePool(state.galleryGroup, state.galleryShowAdult)
+            : (state.index.illustrations || []);
+          const galKeys = pool.slice(0, state.galleryLimit).map((i) => i.key).filter(Boolean);
+          tasks.push(window.GGXCloud.preloadImages(galKeys));
+        }
+        Promise.all(tasks).finally(() => {
           _lazyTabsReady.gallery = true;
           if ($("#pane-gallery")?.classList.contains("active")) renderGallery();
         });
@@ -13852,8 +13861,11 @@
     return box;
   }
 
-  function renderGallery() {
+  let _galleryRenderSeq = 0;
+
+  function renderGallery(_skipPreload = false) {
     if (!state.index) return;
+    const renderSeq = ++_galleryRenderSeq;
     // Normalize legacy portrait group into Characters -> Standing Portraits
     if (state.galleryGroup === "portrait") {
       state.galleryGroup = "char";
@@ -13931,8 +13943,18 @@
       }));
       const frag = document.createDocumentFragment();
       const visible = colItems.slice(0, state.galleryLimit);
-      if (window.GGXCloud && typeof window.GGXCloud.preloadImages === "function") {
-        window.GGXCloud.preloadImages(visible.map((c) => c.key).filter(Boolean));
+      if (!_skipPreload && window.GGXCloud && typeof window.GGXCloud.preloadImages === "function") {
+        const pending = visible
+          .map((c) => c.key)
+          .filter((k) => k && window.GGXCloud.imgUrl(k).includes("/m/i?"));
+        if (pending.length > 0) {
+          window.GGXCloud.preloadImages(pending).finally(() => {
+            if (_galleryRenderSeq === renderSeq && $("#pane-gallery")?.classList.contains("active")) {
+              renderGallery(true);
+            }
+          });
+          return;
+        }
       }
       visible.forEach((col, idx) => {
         const url = `${window.GGXCloud.imgUrl(col.key)}`;
@@ -14060,11 +14082,31 @@
 
     const frag = document.createDocumentFragment();
     const visibleItems = items.slice(0, state.galleryLimit);
-    if (window.GGXCloud) {
+    if (!_skipPreload && window.GGXCloud) {
       if (grp === "direct" && typeof window.GGXCloud.preloadDirect === "function") {
-        window.GGXCloud.preloadDirect(visibleItems.map((i) => i.rawRel).filter(Boolean));
+        const pending = visibleItems
+          .map((i) => i.rawRel)
+          .filter((r) => r && window.GGXCloud.directUrl(r).includes("/m/d?"));
+        if (pending.length > 0) {
+          window.GGXCloud.preloadDirect(pending).finally(() => {
+            if (_galleryRenderSeq === renderSeq && $("#pane-gallery")?.classList.contains("active")) {
+              renderGallery(true);
+            }
+          });
+          return;
+        }
       } else if (typeof window.GGXCloud.preloadImages === "function") {
-        window.GGXCloud.preloadImages(visibleItems.map((i) => i.key).filter(Boolean));
+        const pending = visibleItems
+          .map((i) => i.key)
+          .filter((k) => k && window.GGXCloud.imgUrl(k).includes("/m/i?"));
+        if (pending.length > 0) {
+          window.GGXCloud.preloadImages(pending).finally(() => {
+            if (_galleryRenderSeq === renderSeq && $("#pane-gallery")?.classList.contains("active")) {
+              renderGallery(true);
+            }
+          });
+          return;
+        }
       }
     }
     visibleItems.forEach((item, idx) => {
@@ -14592,8 +14634,29 @@
     state.gallerySubGroup = "ALL";
     state.galleryLimit = state.galleryGroup === "collectibles" ? 120 : 80;
     $$("#gallery-filters .chip").forEach((c) => c.classList.toggle("active", c === chip));
-    renderGallery();
-    $("#gallery-grid").scrollTop = 0;
+    const finishRender = () => {
+      renderGallery();
+      $("#gallery-grid").scrollTop = 0;
+    };
+    if (window.GGXCloud && state.index) {
+      if (state.galleryGroup === "collectibles") {
+        const keys = (state.index.collectibles || []).slice(0, state.galleryLimit).map((c) => c.key).filter(Boolean);
+        window.GGXCloud.preloadImages(keys).finally(finishRender);
+        return;
+      }
+      if (state.galleryGroup === "direct") {
+        const rels = (state.index.directCache || []).map((d) => d.rel).filter(Boolean);
+        window.GGXCloud.preloadDirect(rels).finally(finishRender);
+        return;
+      }
+      const pool = typeof _galleryBasePool === "function"
+        ? _galleryBasePool(state.galleryGroup, state.galleryShowAdult)
+        : (state.index.illustrations || []);
+      const keys = pool.slice(0, state.galleryLimit).map((i) => i.key).filter(Boolean);
+      window.GGXCloud.preloadImages(keys).finally(finishRender);
+      return;
+    }
+    finishRender();
   });
   $("#gallery-search")?.addEventListener("input", (e) => {
     state.gallerySearch = e.target.value;

@@ -185,13 +185,12 @@ test("commitToken prevents unauthenticated /api/import/commit & job replay", asy
   });
 });
 
-test("Rate scoring separates normal load from bulk save and flags suspects", async () => {
+test("Bulk load/save remains unrestricted for visitors while honeypots block immediately", async () => {
   await withMockFetch(async ({ store, getR2Puts }) => {
     const env = makeMockEnv();
     const normalIp = "203.0.113.21";
     const scraperIp = "203.0.113.99";
 
-    // Mint session for normal user (0 Turnstile friction)
     const sRes = await worker.fetch(
       new Request("https://worker.test/api/session", {
         method: "POST",
@@ -208,11 +207,9 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
     assert.equal(sRes.status, 200);
     const { token: normalTok } = await sRes.json();
 
-    // Normal user loads 150 images + 200 audio + 10 scenes & saves 5 files -> Tier 0 normal, 0 R2 writes!
+    // Heavy browsing & repeated downloads remain unblocked with 0 R2 abuse writes
     const auditEvents = [
-      ...Array.from({ length: 40 }, (_, i) => ({ bucket: "img", key: `ICV/100${i}` })),
-      ...Array.from({ length: 30 }, (_, i) => ({ bucket: "audio", key: `ASA/1/${i}.ogg` })),
-      ...Array.from({ length: 5 }, (_, i) => ({ bucket: "scene", key: `scene/${i}` })),
+      ...Array.from({ length: 80 }, (_, i) => ({ bucket: "img", key: `ICV/100${i}` })),
     ];
     const audRes = await worker.fetch(
       new Request("https://worker.test/api/media/audit", {
@@ -232,7 +229,7 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
     const audData = await audRes.json();
     assert.equal(audData.tier, "normal");
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 30; i++) {
       const dlRes = await worker.fetch(
         new Request("https://worker.test/api/media/download", {
           method: "POST",
@@ -243,7 +240,7 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
             "User-Agent": "Mozilla/5.0 NormalBrowser",
             "X-GGX-Session": normalTok,
           },
-          body: JSON.stringify({ key: `ICV/100${i}`, kind: "image", dwellMs: 4000, listIdx: i * 3 }),
+          body: JSON.stringify({ key: `ICV/100${i}`, kind: "image", dwellMs: 100, listIdx: i }),
         }),
         env
       );
@@ -251,10 +248,9 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
       const d = await dlRes.json();
       assert.equal(d.tier, "normal");
     }
-    // Normal visitor stays at 0 R2 Class A writes!
     assert.equal(getR2Puts(), 0);
 
-    // Canary key triggers immediate block & flag
+    // Canary key still triggers immediate block & admin flag
     const sRes2 = await worker.fetch(
       new Request("https://worker.test/api/session", {
         method: "POST",
@@ -262,7 +258,7 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
           "Content-Type": "application/json",
           Origin: "https://ggxview.pages.dev",
           "CF-Connecting-IP": scraperIp,
-          "User-Agent": "Mozilla/5.0 DisguisedScraper",
+          "User-Agent": "Mozilla/5.0 BotProbe",
         },
         body: "{}",
       }),
@@ -277,7 +273,7 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
           "Content-Type": "application/json",
           Origin: "https://ggxview.pages.dev",
           "CF-Connecting-IP": scraperIp,
-          "User-Agent": "Mozilla/5.0 DisguisedScraper",
+          "User-Agent": "Mozilla/5.0 BotProbe",
           "X-GGX-Session": scraperTok,
         },
         body: JSON.stringify({ key: "ICV/__canary_990001", kind: "image" }),
@@ -287,7 +283,6 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
     assert.equal(canaryRes.status, 403);
     assert.ok(store.has("/ggx-private/abuse/suspects_summary.json"));
 
-    // Admin endpoint rejects unauthorized callers (401) and lists flagged scraper for admin (200)
     const unauthAdm = await worker.fetch(new Request("https://worker.test/api/admin/suspects"), env);
     assert.equal(unauthAdm.status, 401);
 
@@ -305,43 +300,30 @@ test("Rate scoring separates normal load from bulk save and flags suspects", asy
   });
 });
 
-test("evaluateRiskProfile accurately distinguishes high passive VIEW from disguised slow SAVE", () => {
+test("evaluateRiskProfile allows heavy bulk browsing/saving and blocks only honeypot hits", () => {
   const now = Date.now();
   const today = new Date(now).toISOString().slice(0, 10);
 
-  // Normal enthusiastic VN reader: 500 img, 900 audio, 40 spine, 25 scene, 12 saves -> normal!
-  const fan = {
-    days: { [today]: { save: 12, img: 500, spine: 40, audio: 900, scene: 25, lightbox: 35 } },
-    save1h: 6,
-    burst1m: { save: 1, img: 20, spine: 2, audio: 15, scene: 1 },
-    maxSeqStreak: 5,
-    saveIntervals: [15000, 42000, 9000],
-    instantSaves: 0,
-    sessionMints1h: 1,
-    asn: 7713,
+  const heavyUser = {
+    days: { [today]: { save: 250, img: 4000, spine: 400, audio: 9000, scene: 300, lightbox: 250 } },
+    save1h: 100,
+    burst1m: { save: 30, img: 1200, spine: 50, audio: 500, scene: 30 },
+    maxSeqStreak: 80,
+    saveIntervals: Array.from({ length: 16 }, () => 500),
+    instantSaves: 50,
+    sessionMints1h: 25,
+    asn: 16509,
     canaryHits: 0,
   };
-  const fanEv = evaluateRiskProfile(fan, now);
-  assert.equal(fanEv.tier, "normal");
+  const heavyEv = evaluateRiskProfile(heavyUser, now);
+  assert.equal(heavyEv.tier, "normal");
+  assert.equal(heavyEv.score, 0);
 
-  // Slow disguised 1-by-1 saver: 90 saves in 24h, sequential gallery walk, high save ratio -> flagged_scraper!
-  const slowScraper = {
-    days: { [today]: { save: 90, img: 120, spine: 5, audio: 0, scene: 0, lightbox: 100 } },
-    save1h: 20,
-    burst1m: { save: 2, img: 5, spine: 0, audio: 0, scene: 0 },
-    maxSeqStreak: 25,
-    saveIntervals: Array.from({ length: 16 }, () => 5000),
-    instantSaves: 0,
-    sessionMints1h: 1,
-    asn: 7713,
-    canaryHits: 0,
-  };
-  const slowEv = evaluateRiskProfile(slowScraper, now);
-  assert.ok(slowEv.tier === "flagged_scraper" || slowEv.tier === "blocked");
-  assert.ok(slowEv.tags.includes("slow_bulk_saver_high"));
-  assert.ok(slowEv.tags.includes("high_save_ratio"));
-  assert.ok(slowEv.tags.includes("sequential_enum"));
-  assert.ok(slowEv.tags.includes("robotic_cadence"));
+  const botHit = { canaryHits: 1 };
+  const botEv = evaluateRiskProfile(botHit, now);
+  assert.equal(botEv.tier, "blocked");
+  assert.equal(botEv.score, 100);
+  assert.ok(botEv.tags.includes("honeypot_hit"));
 });
 
 test("hash_worker.js pure-JS MD5 matches Node crypto across boundary lengths", () => {
