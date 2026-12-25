@@ -547,7 +547,7 @@ test("POST /api/import/sync-github performs anonymous pre-check, lock reuse, up-
         repoUrl: "https://github.com/takoyune/GardenSandbox-Scenes",
         branch: "main",
         scenesDir: "scenes",
-        parserVersion: 2,
+        parserVersion: 3,
         lastCheckedCommitSha: sha1,
         lastSyncedCommitSha: sha1,
         lastSyncedAt: "2026-12-25T06:00:00Z",

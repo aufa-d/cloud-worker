@@ -33,7 +33,7 @@ from release_builder import SHARD_COUNTS, build_compact_release, build_private_r
 from s3_client import S3Storage
 
 SYNC_STATE_KEY = "state/github_scenes_sync.json"
-SCENES_PARSER_VERSION = 2
+SCENES_PARSER_VERSION = 3
 DEFAULT_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes"
 DEFAULT_REPO_BRANCH = "main"
 DEFAULT_SCENES_DIR = "scenes"
@@ -305,7 +305,11 @@ def run_github_scenes_sync(
             )
 
             now_iso = _now_iso()
-            has_changes = (diff["added"] > 0) or (diff["updated"] > 0)
+            prev_sync_state = _load_sync_state(storage)
+            parser_upgraded = bool(prev_sync_state.get("lastSyncedCommitSha")) and (
+                int(prev_sync_state.get("parserVersion") or 1) < SCENES_PARSER_VERSION
+            )
+            has_changes = (diff["added"] > 0) or (diff["updated"] > 0) or parser_upgraded
 
             # Layer 2 zero-change short-circuit: do NOT touch R2 release/blobs when nothing changed
             if not has_changes:

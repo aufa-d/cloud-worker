@@ -537,6 +537,17 @@
         return { key: cand, blob: entry, durationSec: 0 };
       }
     }
+    const candLow = new Set(cands.map((c) => c.toLowerCase()));
+    for (const mk of Object.keys(map)) {
+      if (!candLow.has(mk.toLowerCase())) continue;
+      const entry = map[mk];
+      if (Array.isArray(entry)) {
+        return { key: mk, blob: entry[0], durationSec: Number(entry[1] || 0) };
+      }
+      if (typeof entry === "string") {
+        return { key: mk, blob: entry, durationSec: 0 };
+      }
+    }
     return null;
   }
 

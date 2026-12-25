@@ -243,6 +243,15 @@
       }
     }
 
+    unlock() {
+      try {
+        this._ensureGraph();
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
     setVolume(v) {
       this._volume = Math.max(0, Math.min(1, Number(v) || 0));
       if (this.gainNode) {
@@ -294,6 +303,15 @@
       }
       const mySeq = ++this._playSeq;
       this._ensureGraph();
+      if (this.ctx && this.ctx.state === "suspended") {
+        try {
+          await Promise.race([
+            this.ctx.resume(),
+            new Promise((r) => setTimeout(r, 140)),
+          ]);
+        } catch (_) {}
+        if (mySeq !== this._playSeq) return;
+      }
       this.onEnded = onEnded;
       this._totalTracksInPlay = list.length;
       const tracks = list.map((u, i) => {
@@ -3443,14 +3461,11 @@
       }
       const rg = ctx.createRadialGradient(W * 0.5, H * 0.44, 0, W * 0.5, H * 0.44, W * 0.65);
       if (isDark) {
-        ctx.save();
-        ctx.globalCompositeOperation = "multiply";
-        rg.addColorStop(0, "#223e6c");
-        rg.addColorStop(0.54, "#142646");
-        rg.addColorStop(1, "#0b162a");
+        rg.addColorStop(0, "rgba(16, 31, 58, 0.66)");
+        rg.addColorStop(0.58, "rgba(11, 22, 42, 0.76)");
+        rg.addColorStop(1, "rgba(8, 16, 30, 0.84)");
         ctx.fillStyle = rg;
         ctx.fillRect(0, 0, W, H);
-        ctx.restore();
       } else {
         rg.addColorStop(0, "rgba(255, 255, 255, 0.86)");
         rg.addColorStop(0.52, "rgba(214, 240, 255, 0.72)");
@@ -3644,9 +3659,12 @@
           const innerGap = W * 0.01425;
           const isMed = Boolean(txtEl?.classList.contains("adv-text-size-medium"));
           const isLrg = Boolean(txtEl?.classList.contains("adv-text-size-large"));
-          const bodyFontPx = isLrg ? W * 0.0285 : (isMed ? W * 0.0235 : W * 0.0186);
-          const bodyLh = bodyFontPx * (isLrg ? 1.18 : (isMed ? 1.28 : 1.38));
-          const bodyBoxH = 3 * bodyLh;
+          const baseBodyFontPx = isLrg ? W * 0.0285 : (isMed ? W * 0.0235 : W * 0.0186);
+          const bodyLhRatio = isLrg ? 1.18 : (isMed ? 1.28 : 1.38);
+          const bodyBoxH = 3 * (W * 0.0186 * 1.38);
+          const fitScale = Math.max(0.5, Math.min(1, Number(txtEl?.dataset?.fitScale || 1) || 1));
+          const bodyFontPx = baseBodyFontPx * fitScale;
+          const bodyLh = bodyFontPx * bodyLhRatio;
           const textTopY = H - padBot - bodyBoxH;
           const spkFontPx = Math.min(52, W * 0.0265);
           const spkLh = spkFontPx * 1.15;
@@ -4123,6 +4141,9 @@
       vnStage.fitCamera();
       if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
         _fitTitleBannerText();
+      }
+      if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
+        _fitAdvDialogueText(state.typewriterFullText);
       }
       // If returning to Scenes tab with Auto-Play already enabled, resume sequence automatically unless a new scene is immediately opened
       if (prevTab && prevTab !== "scene" && state.autoPlayEnabled && state.composerCues.length) {
@@ -4719,8 +4740,7 @@
             const nextSrc = window.GGXCloud.imgUrl(nextHero.key);
             if (figWrap) {
               figWrap.classList.remove("is-swapping");
-              void figWrap.offsetWidth;
-              figWrap.classList.add("is-swapping");
+              requestAnimationFrame(() => figWrap.classList.add("is-swapping"));
             }
             spriteEl.classList.remove("hidden");
             spriteEl.src = nextSrc;
@@ -4790,6 +4810,9 @@
 
     let cur = 0;
     let timer = null;
+    let glideCleanupTimer = null;
+    let glideRaf1 = 0;
+    let glideRaf2 = 0;
     let remainingMs = SLIDE_MS;
     let timerStartedAt = 0;
     let hoverPaused = false;
@@ -4836,27 +4859,86 @@
     };
     _homeSliderSyncPause = syncPauseState;
 
+    const clearGlideStates = () => {
+      if (glideCleanupTimer) {
+        clearTimeout(glideCleanupTimer);
+        glideCleanupTimer = null;
+      }
+      if (glideRaf1) {
+        cancelAnimationFrame(glideRaf1);
+        glideRaf1 = 0;
+      }
+      if (glideRaf2) {
+        cancelAnimationFrame(glideRaf2);
+        glideRaf2 = 0;
+      }
+      slideEls.forEach((el) => {
+        el.classList.remove("is-entering", "is-gliding", "is-leaving", "is-dragging");
+        el.style.transform = "";
+      });
+    };
+
     const goTo = (nextIdx, dir = 1) => {
       const target = ((nextIdx % slidesData.length) + slidesData.length) % slidesData.length;
       if (target === cur && timer !== null) return;
-      slider.style.setProperty("--slide-dir", dir < 0 ? "-1" : "1");
+      const prevIdx = cur;
+      const dirVal = dir < 0 ? "-1" : "1";
+      slider.style.setProperty("--slide-dir", dirVal);
+
+      clearGlideStates();
       cur = target;
       remainingMs = SLIDE_MS;
+
+      const prevEl = prevIdx !== cur ? slideEls[prevIdx] : null;
+      const nextEl = slideEls[cur];
+
       slideEls.forEach((el, i) => {
-        const active = i === cur;
-        el.classList.toggle("is-active", active);
-        el.setAttribute("aria-hidden", active ? "false" : "true");
-        el.inert = !active;
+        if (i !== cur && i !== prevIdx) {
+          el.classList.remove("is-active");
+          el.setAttribute("aria-hidden", "true");
+          el.inert = true;
+        }
       });
+
+      if (prevEl && nextEl) {
+        prevEl.style.setProperty("--leave-dir", dirVal);
+        nextEl.style.setProperty("--enter-dir", dirVal);
+        nextEl.classList.add("is-entering");
+        nextEl.setAttribute("aria-hidden", "false");
+        nextEl.inert = false;
+        prevEl.setAttribute("aria-hidden", "true");
+        prevEl.inert = true;
+
+        glideRaf1 = requestAnimationFrame(() => {
+          glideRaf1 = 0;
+          glideRaf2 = requestAnimationFrame(() => {
+            glideRaf2 = 0;
+            prevEl.classList.remove("is-active");
+            prevEl.classList.add("is-leaving");
+            nextEl.classList.remove("is-entering");
+            nextEl.classList.add("is-active", "is-gliding");
+            glideCleanupTimer = setTimeout(() => {
+              glideCleanupTimer = null;
+              prevEl.classList.remove("is-leaving");
+              nextEl.classList.remove("is-gliding");
+            }, 600);
+          });
+        });
+      } else if (nextEl) {
+        nextEl.classList.add("is-active");
+        nextEl.setAttribute("aria-hidden", "false");
+        nextEl.inert = false;
+      }
+
       dotEls.forEach((d, i) => {
         const active = i === cur;
         d.classList.remove("is-active");
         d.setAttribute("aria-selected", active ? "true" : "false");
-        if (active) {
-          void d.offsetWidth;
-          d.classList.add("is-active");
-        }
       });
+      requestAnimationFrame(() => {
+        if (dotEls[cur]) dotEls[cur].classList.add("is-active");
+      });
+
       slider.style.setProperty("--squad-color", slidesData[cur].squadColor);
       updateCounter();
       preloadSlideMedia(cur);
@@ -4889,28 +4971,59 @@
 
     let touchStartX = 0;
     let touchStartY = 0;
+    let touchDragging = false;
     const onTouchStart = (e) => {
       if (!e.touches || !e.touches.length) return;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
+      touchDragging = false;
       touchPaused = true;
       syncPauseState();
     };
+    const onTouchMove = (e) => {
+      if (!e.touches || !e.touches.length || slidesData.length <= 1) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+      if (!touchDragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        touchDragging = true;
+      }
+      if (touchDragging) {
+        const activeEl = slideEls[cur];
+        if (activeEl) {
+          activeEl.classList.add("is-dragging");
+          activeEl.style.transform = `translate3d(${(dx * 0.42).toFixed(1)}px, 0, 0)`;
+        }
+      }
+    };
     const onTouchEnd = (e) => {
+      const activeEl = slideEls[cur];
+      if (activeEl && touchDragging) {
+        activeEl.classList.remove("is-dragging");
+        activeEl.style.transform = "";
+      }
+      const wasDragging = touchDragging;
+      touchDragging = false;
       touchPaused = false;
       syncPauseState();
       if (!e.changedTouches || !e.changedTouches.length) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (Math.abs(dx) >= 42 && (wasDragging || Math.abs(dx) > Math.abs(dy) * 1.2)) {
         goTo(dx < 0 ? cur + 1 : cur - 1, dx < 0 ? 1 : -1);
       }
     };
     const onTouchCancel = () => {
+      const activeEl = slideEls[cur];
+      if (activeEl) {
+        activeEl.classList.remove("is-dragging");
+        activeEl.style.transform = "";
+      }
+      touchDragging = false;
       touchPaused = false;
       syncPauseState();
     };
     slider.addEventListener("touchstart", onTouchStart, { passive: true });
+    slider.addEventListener("touchmove", onTouchMove, { passive: true });
     slider.addEventListener("touchend", onTouchEnd, { passive: true });
     slider.addEventListener("touchcancel", onTouchCancel, { passive: true });
 
@@ -4920,9 +5033,11 @@
 
     _homeSquadSliderCleanup = () => {
       if (timer) clearTimeout(timer);
+      clearGlideStates();
       if (_homeSliderSyncPause === syncPauseState) _homeSliderSyncPause = null;
       prevBtn?.removeEventListener("click", onPrev);
       nextBtn?.removeEventListener("click", onNext);
+      slider.removeEventListener("touchmove", onTouchMove);
       slider.removeEventListener("mouseenter", onEnter);
       slider.removeEventListener("mouseleave", onLeave);
       document.removeEventListener("visibilitychange", onVis);
@@ -7247,6 +7362,9 @@
     if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
       _fitTitleBannerText();
     }
+    if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
+      _fitAdvDialogueText(state.typewriterFullText);
+    }
   }
 
   async function renderAboutPage() {
@@ -7831,6 +7949,9 @@
     vnStage.fitCamera();
     if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
       _fitTitleBannerText();
+    }
+    if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
+      _fitAdvDialogueText(state.typewriterFullText);
     }
     if (hiddenCharStage.skeleton) {
       hiddenCharStage.resize();
@@ -9301,6 +9422,9 @@
       if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
         _fitTitleBannerText();
       }
+      if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
+        _fitAdvDialogueText(state.typewriterFullText);
+      }
       if (hiddenCharStage.skeleton) {
         hiddenCharStage.resize();
         hiddenCharStage.fitCamera("shot");
@@ -10671,6 +10795,75 @@
     }, 280);
   }
 
+  function _fitAdvDialogueText(fullText) {
+    const el = $("#vn-text");
+    if (!el) return;
+    const txt = String(fullText ?? "");
+    el.style.fontSize = "";
+    el.dataset.fitScale = "1";
+    if (!txt.trim()) return;
+
+    const rowEl = el.parentElement;
+    if (!rowEl) return;
+    const availW = el.clientWidth || rowEl.clientWidth;
+    if (availW < 40) return;
+
+    const cs = getComputedStyle(el);
+    const basePx = parseFloat(cs.fontSize);
+    if (!Number.isFinite(basePx) || basePx <= 4) return;
+    const isMed = el.classList.contains("adv-text-size-medium");
+    const isLrg = el.classList.contains("adv-text-size-large");
+    const lhRatio = isLrg ? 1.18 : (isMed ? 1.28 : 1.38);
+    // Reference 4-line height budget anchored to the standard ADV frame box
+    const stageW = $("#vn-stage")?.clientWidth || 1280;
+    const normalBasePx = Math.min(stageW * 0.0186, 36);
+    const maxBudgetPx = (normalBasePx * 1.38) * 4.12;
+
+    let meas = rowEl.querySelector(".adv-text-measurer");
+    if (!meas) {
+      meas = document.createElement("div");
+      meas.className = "adv-text-measurer";
+      meas.setAttribute("aria-hidden", "true");
+      meas.style.cssText =
+        "position:absolute;left:0;right:0;top:0;width:100%;height:auto;visibility:hidden;" +
+        "pointer-events:none;overflow:visible;margin:0;padding:0;box-sizing:border-box;";
+      rowEl.appendChild(meas);
+    }
+    meas.style.fontFamily = cs.fontFamily;
+    meas.style.fontWeight = cs.fontWeight;
+    meas.style.letterSpacing = cs.letterSpacing;
+    meas.style.lineHeight = String(lhRatio);
+    meas.style.whiteSpace = "pre-wrap";
+    meas.style.overflowWrap = "break-word";
+    meas.style.wordBreak = "break-word";
+    meas.style.fontSize = `${basePx.toFixed(2)}px`;
+    meas.textContent = txt;
+
+    if (meas.scrollHeight <= maxBudgetPx) {
+      meas.textContent = "";
+      return;
+    }
+
+    // Binary search largest font-size in [minPx, basePx] at 100% width so text naturally expands rightward
+    const minPx = Math.max(9, basePx * 0.50);
+    let lo = minPx;
+    let hi = basePx;
+    let best = minPx;
+    for (let iter = 0; iter < 12; iter++) {
+      const mid = (lo + hi) * 0.5;
+      meas.style.fontSize = `${mid.toFixed(2)}px`;
+      if (meas.scrollHeight <= maxBudgetPx) {
+        best = mid;
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    meas.textContent = "";
+    el.style.fontSize = `${best.toFixed(2)}px`;
+    el.dataset.fitScale = (best / basePx).toFixed(4);
+  }
+
   function _fitTitleBannerText() {
     const el = $("#vn-title-banner");
     if (!el || el.classList.contains("hidden")) return;
@@ -12023,6 +12216,7 @@
   }
 
   async function openMasterScene(scMeta, options = {}) {
+    vnAudio.unlock();
     if (state.sceneMode === "home") {
       state.sceneMode = scMeta.hasFullScript ? "full" : "all";
       $$("#scene-filters .chip").forEach((c) => c.classList.toggle("active", c.dataset.mode === state.sceneMode));
@@ -12096,6 +12290,9 @@
 
     const hasInlineCues = Boolean(detail.hasFullScript && detail.frames && detail.frames.length);
     if (!hasInlineCues) {
+      if (window.GGXCloud && Array.isArray(scMeta?.audioTracks) && scMeta.audioTracks.length) {
+        window.GGXCloud.preloadAudio(scMeta.audioTracks);
+      }
       const isDefaultFullSp = /^(SBSX|SBES|SBC|SAS)\//i.test(defaultSpine);
       await loadVnSpineAndBg(defaultSpine, isDefaultFullSp && !defaultBg ? "" : defaultBg, token);
       if (token !== state.scenePlayToken) return;
@@ -12166,8 +12363,13 @@
   }
 
   async function openHomeScenario(hs) {
+    vnAudio.unlock();
     stopScenePlayback(true);
     _hardClearCockpitDom();
+    if (window.GGXCloud && Array.isArray(hs?.lines)) {
+      const hsAudKeys = hs.lines.map((l) => l.audioKey).filter(Boolean);
+      if (hsAudKeys.length) window.GGXCloud.preloadAudio(hsAudKeys);
+    }
     const bgPrev = $("#vn-bg-prev");
     if (bgPrev) { bgPrev.classList.remove("visible"); bgPrev.removeAttribute("src"); }
     const token = state.scenePlayToken;
@@ -12476,15 +12678,18 @@
       _stopTypewriter();
       state.typewriterFullText = "";
       state.typewriterDone = true;
+      _fitAdvDialogueText("");
       $("#vn-text").textContent = "";
       _syncAdvTailVisibility(cue);
     } else if (options.instantText || state.fastForwardEnabled) {
       _stopTypewriter();
       state.typewriterFullText = displayTxt;
       state.typewriterDone = true;
+      _fitAdvDialogueText(displayTxt);
       $("#vn-text").textContent = displayTxt;
       _syncAdvTailVisibility(cue);
     } else {
+      _fitAdvDialogueText(displayTxt);
       _startTypewriter(displayTxt, cue.textSpeed);
       _syncAdvTailVisibility(cue);
     }
@@ -12506,6 +12711,7 @@
   }
 
   async function playCueAt(index, keepSequence = state.autoPlayEnabled) {
+    vnAudio.unlock();
     if (!state.composerCues.length) return;
     if (index < 0 || index >= state.composerCues.length) {
       stopScenePlayback(false);
@@ -15992,6 +16198,9 @@
     vnStage.resize();
     if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
       _fitTitleBannerText();
+    }
+    if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
+      _fitAdvDialogueText(state.typewriterFullText);
     }
     if (hiddenCharStage.skeleton) {
       hiddenCharStage.resize();

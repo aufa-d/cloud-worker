@@ -208,6 +208,144 @@ def _pick_frame_speaker_slot(slots_resolved: List[dict], speaker_idx_list: Optio
 
 
 
+_VOICE_INDEX_CACHE: Tuple[int, int, Dict[str, Any]] = (0, 0, {})
+
+
+def _build_voice_lookup_index(resolved_keys: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Build fast case-insensitive & per-character ASCM lookup index cached per resolved_keys dict.
+    Recovers:
+      - Case mismatches (e.g. ASCM/<id>/fear_2.ogg vs Fear_2 across 48 characters)
+      - Sibling variant folders of the same 3-digit base character (e.g. 118301 -> 118302/Happiness_2.ogg)
+      - Stripped _2/_3 emotion suffixes for 31-clip characters (e.g. 129301/Surprised_2 -> Surprised.ogg)
+    """
+    global _VOICE_INDEX_CACHE
+    cache_id, cache_len, cached = _VOICE_INDEX_CACHE
+    if cache_id == id(resolved_keys) and cache_len == len(resolved_keys) and cached:
+        return cached
+
+    lower_map: Dict[str, str] = {}
+    ascm_by_base: Dict[str, Dict[str, str]] = {}
+    # Sort keys deterministically so primary variant folders (xxx301/xxx201/xxx101) win over xxx302
+    for k in sorted(resolved_keys.keys()):
+        kl = k.lower()
+        lower_map.setdefault(kl, k)
+        if k.startswith("ASCM/"):
+            parts = k.split("/")
+            if len(parts) >= 3:
+                fld = parts[1]
+                clip_stem = re.sub(r"\.(?:ogg|wav|m4a)$", "", parts[2], flags=re.I).lower()
+                if not clip_stem:
+                    continue
+                if fld.isdigit() and len(fld) >= 3:
+                    b3 = fld[:3]
+                    ascm_by_base.setdefault(b3, {}).setdefault(clip_stem, k)
+                else:
+                    ascm_by_base.setdefault(fld.lower(), {}).setdefault(clip_stem, k)
+
+    idx = {"lower_map": lower_map, "ascm_by_base": ascm_by_base}
+    _VOICE_INDEX_CACHE = (id(resolved_keys), len(resolved_keys), idx)
+    return idx
+
+
+def _expand_voice_asset_id(v: str) -> List[str]:
+    """Expand dot-joined voice IDs like '10020301/7_1.10020301/7_2' and '10260401/4.5'."""
+    if not v or v in ("#REF!", "#VALUE!") or v.endswith("/") or v.endswith("/0"):
+        return []
+    if "." not in v or v.lower().endswith((".ogg", ".wav", ".m4a")):
+        return [v]
+    # Case 1: full prefix repeated after dot: '10020301/7_1.10020301/7_2'
+    if re.search(r"\.\d+/", v):
+        return [p.strip() for p in re.split(r"\.(?=\d+/)", v) if p.strip()]
+    # Case 2: shorthand suffix list after slash: '10260401/4.5' -> ['10260401/4', '10260401/5']
+    if "/" in v:
+        pref, tail = v.rsplit("/", 1)
+        segs = [s.strip() for s in tail.split(".") if s.strip()]
+        if len(segs) >= 2 and all(re.match(r"^\d+(?:_\d+)?$", s) for s in segs):
+            return [f"{pref}/{s}" for s in segs]
+    return [v]
+
+
+def _resolve_scene_voice_key(
+    v: str,
+    sid: str,
+    speaker_char_id: str,
+    resolved_keys: Dict[str, Any],
+    voice_idx: Dict[str, Any],
+) -> Optional[str]:
+    cand_keys: List[str] = []
+    if v.startswith("/") and speaker_char_id:
+        cand_keys.extend([f"ASCM/{speaker_char_id}{v}.ogg", f"ASCM/{speaker_char_id}{v}"])
+    if v.startswith("c") and "/" in v:
+        cand_keys.extend([f"ASCM/{v[1:]}.ogg", f"ASCM/{v[1:]}"])
+    cand_keys.extend(
+        [
+            v,
+            f"{v}.ogg",
+            f"ASA/{v}",
+            f"ASA/{v}.ogg",
+            f"{sid}/{v}",
+            f"{sid}/{v}.ogg",
+            f"ASA/{sid}/{v}",
+            f"ASA/{sid}/{v}.ogg",
+            f"ASCM/{v}",
+            f"ASCM/{v}.ogg",
+        ]
+    )
+
+    # 1. Exact match
+    for ck in cand_keys:
+        if ck in resolved_keys:
+            return ck
+
+    # 2. Case-insensitive exact match (e.g. ASCM/<id>/fear_2.ogg vs Fear_2)
+    lower_map = voice_idx["lower_map"]
+    for ck in cand_keys:
+        hit = lower_map.get(ck.lower())
+        if hit:
+            return hit
+
+    # 3. Character ASCM fallbacks (same folder stripped _2/_3 suffix, and same 3-digit base char variant)
+    ascm_folder = ""
+    ascm_clip = ""
+    if v.startswith("c") and "/" in v:
+        ascm_folder, ascm_clip = v[1:].split("/", 1)
+    elif v.startswith("ASCM/") and v.count("/") >= 2:
+        _, ascm_folder, ascm_clip = v.split("/", 2)
+    elif v.startswith("/") and speaker_char_id:
+        ascm_folder, ascm_clip = speaker_char_id, v[1:]
+
+    if ascm_folder and ascm_clip:
+        clip_stem = re.sub(r"\.(?:ogg|wav|m4a)$", "", ascm_clip, flags=re.I).strip()
+        if not clip_stem or clip_stem.isdigit():
+            # Numeric sentinels like /300 are intentional silent cues in Unity ScenarioController
+            return None
+        base_clip = re.sub(r"_\d+$", "", clip_stem)
+        ascm_by_base = voice_idx["ascm_by_base"]
+        base_bucket = ascm_folder[:3] if (ascm_folder.isdigit() and len(ascm_folder) >= 3) else ascm_folder.lower()
+
+        # 3a. Exact clip in sibling variant folder of same base character (e.g. 118301 -> 118302/Happiness_2.ogg)
+        bmap = ascm_by_base.get(base_bucket)
+        if bmap:
+            hit = bmap.get(clip_stem.lower())
+            if hit:
+                return hit
+
+        # 3b. Stripped _2/_3 suffix in same exact folder (e.g. 129301/Surprised_2 -> 129301/Surprised.ogg)
+        if base_clip and base_clip.lower() != clip_stem.lower():
+            for suffix in (".ogg", ""):
+                hit = lower_map.get(f"ascm/{ascm_folder.lower()}/{base_clip.lower()}{suffix}")
+                if hit:
+                    return hit
+            # 3c. Stripped _2/_3 suffix in sibling variant folder of same base character
+            if bmap:
+                hit = bmap.get(base_clip.lower())
+                if hit:
+                    return hit
+
+    return None
+
+
 def build_scene_detail(
     scene_id: str,
     ui_payload: Dict[str, Any],
@@ -391,39 +529,14 @@ def build_scene_detail(
 
         expanded_vids: List[str] = []
         for vid in raw_vids:
-            v = str(vid).strip()
-            if not v or v in ("#REF!", "#VALUE!") or v.endswith("/") or v.endswith("/0"):
-                continue
-            if "." in v and not v.lower().endswith((".ogg", ".wav")):
-                parts = [p.strip() for p in re.split(r"\.(?=\d+/)", v) if p.strip()]
-                expanded_vids.extend(parts)
-            else:
-                expanded_vids.append(v)
+            expanded_vids.extend(_expand_voice_asset_id(str(vid).strip()))
 
+        voice_idx = _build_voice_lookup_index(resolved_keys)
         voice_keys: List[str] = []
         for v in expanded_vids:
             if not v or v.endswith("/") or v.endswith("/0"):
                 continue
-            cand_keys: List[str] = []
-            if v.startswith("/") and speaker_char_id:
-                cand_keys.extend([f"ASCM/{speaker_char_id}{v}.ogg", f"ASCM/{speaker_char_id}{v}"])
-            if v.startswith("c") and "/" in v:
-                cand_keys.extend([f"ASCM/{v[1:]}.ogg", f"ASCM/{v[1:]}"])
-            cand_keys.extend(
-                [
-                    v,
-                    f"{v}.ogg",
-                    f"ASA/{v}",
-                    f"ASA/{v}.ogg",
-                    f"{sid}/{v}",
-                    f"{sid}/{v}.ogg",
-                    f"ASA/{sid}/{v}",
-                    f"ASA/{sid}/{v}.ogg",
-                    f"ASCM/{v}",
-                    f"ASCM/{v}.ogg",
-                ]
-            )
-            hit = next((ck for ck in cand_keys if ck in resolved_keys), None)
+            hit = _resolve_scene_voice_key(v, sid, speaker_char_id, resolved_keys, voice_idx)
             if hit and hit not in voice_keys:
                 voice_keys.append(hit)
 

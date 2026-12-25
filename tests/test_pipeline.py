@@ -225,6 +225,37 @@ class TestGGXPipelineHardening(unittest.TestCase):
         proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
 
+    def test_scene_voice_resolution_case_variant_suffix_and_dot_joined(self):
+        resolved_keys = {
+            "ASCM/105301/fear_2.ogg": "virtual://audio/fear2",
+            "ASCM/118302/Happiness_2.ogg": "virtual://audio/hap2",
+            "ASCM/129301/Surprised.ogg": "virtual://audio/surp",
+            "ASCM/n10002/Confused.ogg": "virtual://audio/npc_conf",
+            "ASA/10260401/4.ogg": "virtual://audio/s4",
+            "ASA/10260401/5.ogg": "virtual://audio/s5",
+        }
+        master_data = {
+            "scene_frames": {
+                "10260401": [
+                    {"order": 1, "sceneMasterId": "10260401", "branchId": 0, "branchSelectionId": 0, "config": {"Phrase": {"Text": "A", "VoiceAssetIds": ["c105301/Fear_2"]}}},
+                    {"order": 2, "sceneMasterId": "10260401", "branchId": 0, "branchSelectionId": 0, "config": {"Phrase": {"Text": "B", "VoiceAssetIds": ["c118301/Happiness_2"]}}},
+                    {"order": 3, "sceneMasterId": "10260401", "branchId": 0, "branchSelectionId": 0, "config": {"Phrase": {"Text": "C", "VoiceAssetIds": ["c129301/Surprised_2"]}}},
+                    {"order": 4, "sceneMasterId": "10260401", "branchId": 0, "branchSelectionId": 0, "config": {"Phrase": {"Text": "D", "VoiceAssetIds": ["cn10002/Confused_2"]}}},
+                    {"order": 5, "sceneMasterId": "10260401", "branchId": 0, "branchSelectionId": 0, "config": {"Phrase": {"Text": "E", "VoiceAssetIds": ["10260401/4.5"]}}},
+                    {"order": 6, "sceneMasterId": "10260401", "branchId": 0, "branchSelectionId": 0, "config": {"Phrase": {"Text": "F", "VoiceAssetIds": ["c199301/Surprised_2"]}}},
+                ]
+            }
+        }
+        ui_payload = {"scenes": [{"id": "10260401", "title": "Test"}]}
+        detail = release_builder.build_scene_detail("10260401", ui_payload, master_data, resolved_keys)
+        frames = detail["frames"]
+        self.assertEqual(frames[0]["voiceKeys"], ["ASCM/105301/fear_2.ogg"])
+        self.assertEqual(frames[1]["voiceKeys"], ["ASCM/118302/Happiness_2.ogg"])
+        self.assertEqual(frames[2]["voiceKeys"], ["ASCM/129301/Surprised.ogg"])
+        self.assertEqual(frames[3]["voiceKeys"], ["ASCM/n10002/Confused.ogg"])
+        self.assertEqual(frames[4]["voiceKeys"], ["ASA/10260401/4.ogg", "ASA/10260401/5.ogg"])
+        self.assertEqual(frames[5]["voiceKeys"], [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
