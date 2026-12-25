@@ -12,3 +12,6 @@
 
 /vendor/*
   Cache-Control: public, max-age=86400
+
+/locales/*
+  Cache-Control: public, max-age=3600

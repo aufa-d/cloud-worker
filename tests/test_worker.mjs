@@ -634,3 +634,59 @@ test("Frontend performance, Home digital-timer progress, and Dark Mode scene but
   assert.ok(galTagMatch, ".gal-tag-pill rule must exist");
   assert.equal(galTagMatch[0].includes("backdrop-filter"), false, ".gal-tag-pill must not use backdrop-filter");
 });
+
+test("Indonesian UI localization has 100% key, placeholder, HTML, and JS parity with English", () => {
+  const htmlSrc = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+  const cloudSrc = fs.readFileSync(new URL("../web/cloud_adapter.js", import.meta.url), "utf8");
+  const headersSrc = fs.readFileSync(new URL("../web/_headers", import.meta.url), "utf8");
+  const idPack = JSON.parse(fs.readFileSync(new URL("../web/locales/id.json", import.meta.url), "utf8"));
+
+  assert.equal(idPack.code, "id");
+  assert.equal(idPack.label, "Bahasa Indonesia");
+  assert.ok(idPack.ui && typeof idPack.ui === "object");
+
+  assert.equal(htmlSrc.includes('<option value="id">Bahasa Indonesia</option>'), true, "id option must be present in language dropdown");
+  assert.equal(headersSrc.includes("/locales/*"), true, "_headers must include /locales/* cache rule");
+  assert.equal(appSrc.includes('fetch("./locales/id.json?v=1")'), true, "app.js must lazy-load ./locales/id.json?v=1");
+
+  // Extract en.ui object literal from web/app.js
+  const enUiMatch = appSrc.match(/code:\s*"en",\s*label:\s*"English",\s*ui:\s*(\{[\s\S]*?\n\s*\}),\s*strings:\s*null/);
+  assert.ok(enUiMatch, "en.ui block not found in web/app.js");
+  const enUi = new Function(`return (${enUiMatch[1]});`)();
+  const idUi = idPack.ui;
+
+  const enKeys = Object.keys(enUi);
+  const idKeys = Object.keys(idUi);
+  assert.ok(enKeys.length >= 500, `Expected 500+ UI keys, got ${enKeys.length}`);
+
+  const missingInId = enKeys.filter((k) => !Object.prototype.hasOwnProperty.call(idUi, k));
+  const missingInEn = idKeys.filter((k) => !Object.prototype.hasOwnProperty.call(enUi, k));
+  assert.deepEqual(missingInId, [], `Keys in en.ui missing from id.json: ${missingInId.join(", ")}`);
+  assert.deepEqual(missingInEn, [], `Keys in id.json missing from en.ui: ${missingInEn.join(", ")}`);
+
+  const extractVars = (str) => [...String(str).matchAll(/\{([a-zA-Z0-9_]+)\}/g)].map((m) => m[1]).sort();
+  for (const k of enKeys) {
+    assert.ok(typeof enUi[k] === "string" && enUi[k].trim().length > 0, `Empty en.ui[${k}]`);
+    assert.ok(typeof idUi[k] === "string" && idUi[k].trim().length > 0, `Empty id.json[${k}]`);
+    assert.deepEqual(extractVars(idUi[k]), extractVars(enUi[k]), `Placeholder mismatch for key ${k}`);
+  }
+
+  // Every data-i18n* attribute in index.html must exist in both en.ui and id.json
+  const htmlKeys = new Set();
+  for (const m of htmlSrc.matchAll(/data-i18n(?:-(?:placeholder|title|aria-label|label))?="([^"]+)"/g)) {
+    htmlKeys.add(m[1]);
+  }
+  const missingHtml = [...htmlKeys].filter((k) => !Object.prototype.hasOwnProperty.call(enUi, k) || !Object.prototype.hasOwnProperty.call(idUi, k));
+  assert.deepEqual(missingHtml, [], `HTML data-i18n keys missing from dictionaries: ${missingHtml.join(", ")}`);
+
+  // Every static _uiText("...") / _t("...") key in app.js & cloud_adapter.js must exist in both dictionaries
+  const jsKeys = new Set();
+  for (const src of [appSrc, cloudSrc]) {
+    for (const m of src.matchAll(/\b(?:_uiText|_t)\(\s*"([a-z0-9_.-]+)"/g)) {
+      jsKeys.add(m[1]);
+    }
+  }
+  const missingJs = [...jsKeys].filter((k) => !Object.prototype.hasOwnProperty.call(enUi, k) || !Object.prototype.hasOwnProperty.call(idUi, k));
+  assert.deepEqual(missingJs, [], `JS _uiText/_t keys missing from dictionaries: ${missingJs.join(", ")}`);
+});

@@ -35,12 +35,12 @@
   <div class="app-shell">
     <header class="app-header">
       <div class="header-start">
-        <button type="button" class="header-icon-btn mobile-only" id="btn-mobile-nav" title="Menu" aria-label="Open navigation menu" aria-expanded="false">
+        <button type="button" class="header-icon-btn mobile-only" id="btn-mobile-nav" title="Menu" data-i18n-title="nav.menu" aria-label="Open navigation menu" data-i18n-aria-label="nav.openMenu" aria-expanded="false">
           <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
             <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
           </svg>
         </button>
-        <div class="header-left" id="brand-home-trigger" title="Home">
+        <div class="header-left" id="brand-home-trigger" title="Home" data-i18n-title="nav.home">
           <div class="brand-mark"></div>
           <div class="brand-stack">
             <span class="brand-title">GGXView</span>
@@ -62,15 +62,15 @@
       </nav>
 
       <div class="header-right">
-        <button type="button" class="header-icon-btn mobile-only" id="btn-mobile-search-toggle" title="Search" aria-label="Toggle search">
+        <button type="button" class="header-icon-btn mobile-only" id="btn-mobile-search-toggle" title="Search" data-i18n-title="nav.search" aria-label="Toggle search" data-i18n-aria-label="nav.toggleSearch">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/>
             <path d="M20 20l-3.6-3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
         </button>
         <div class="global-search-wrap" id="global-search-wrap">
-          <input type="text" id="global-wiki-search" class="header-search" placeholder="Search..." autocomplete="off" />
-          <button type="button" class="search-clear-btn hidden" id="btn-global-search-clear" title="Clear search" aria-label="Clear search">×</button>
+          <input type="text" id="global-wiki-search" class="header-search" placeholder="Search..." data-i18n-placeholder="nav.searchPlaceholder" autocomplete="off" />
+          <button type="button" class="search-clear-btn hidden" id="btn-global-search-clear" title="Clear search" data-i18n-title="nav.clearSearch" aria-label="Clear search" data-i18n-aria-label="nav.clearSearch">×</button>
           <div class="global-search-results hidden" id="global-search-results"></div>
         </div>
       </div>
@@ -78,7 +78,7 @@
 
     <!-- Mobile Left Navigation Drawer -->
     <div class="mobile-nav-backdrop hidden" id="mobile-nav-backdrop" aria-hidden="true"></div>
-    <aside class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile Navigation" aria-hidden="true">
+    <aside class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile Navigation" data-i18n-aria-label="nav.mobileNav" aria-hidden="true">
       <div class="mobile-nav-head">
         <div class="mobile-nav-brand">
           <div class="brand-mark sm"></div>
@@ -87,19 +87,19 @@
             <span class="mobile-nav-sub">Muv-Luv Girls Garden X</span>
           </div>
         </div>
-        <button type="button" class="mobile-nav-close" id="btn-mobile-nav-close" aria-label="Close navigation menu">×</button>
+        <button type="button" class="mobile-nav-close" id="btn-mobile-nav-close" aria-label="Close navigation menu" data-i18n-aria-label="nav.closeMenu">×</button>
       </div>
       <nav class="mobile-nav-list" id="mobile-nav-list">
-        <button class="mobile-nav-item active" data-tab="home">Home</button>
-        <button class="mobile-nav-item" data-tab="characters">Characters</button>
-        <button class="mobile-nav-item" data-tab="episodes">Episodes</button>
-        <button class="mobile-nav-item" data-tab="scene">Scenes</button>
-        <button class="mobile-nav-item" data-tab="smart-device">Smart Device</button>
-        <button class="mobile-nav-item" data-tab="lobby">Lobby</button>
-        <button class="mobile-nav-item" data-tab="spine">Spine</button>
-        <button class="mobile-nav-item" data-tab="gallery">Gallery</button>
-        <button class="mobile-nav-item" data-tab="audio">Audio</button>
-        <button class="mobile-nav-item" data-tab="about">About</button>
+        <button class="mobile-nav-item active" data-tab="home" data-i18n="nav.home">Home</button>
+        <button class="mobile-nav-item" data-tab="characters" data-i18n="nav.characters">Characters</button>
+        <button class="mobile-nav-item" data-tab="episodes" data-i18n="nav.episodes">Episodes</button>
+        <button class="mobile-nav-item" data-tab="scene" data-i18n="nav.scene">Scenes</button>
+        <button class="mobile-nav-item" data-tab="smart-device" data-i18n="nav.smartDevice">Smart Device</button>
+        <button class="mobile-nav-item" data-tab="lobby" data-i18n="nav.lobby">Lobby</button>
+        <button class="mobile-nav-item" data-tab="spine" data-i18n="nav.spine">Spine</button>
+        <button class="mobile-nav-item" data-tab="gallery" data-i18n="nav.gallery">Gallery</button>
+        <button class="mobile-nav-item" data-tab="audio" data-i18n="nav.audio">Audio</button>
+        <button class="mobile-nav-item" data-tab="about" data-i18n="nav.about">About</button>
       </nav>
     </aside>
     <div class="mobile-list-backdrop hidden" id="mobile-list-backdrop" aria-hidden="true"></div>
@@ -109,21 +109,21 @@
       <section class="tab-pane active" id="pane-home">
         <div class="wiki-home-scroll">
           <div class="wiki-container">
-            <div class="wiki-portal-hero squad-hero-slider" id="home-squad-slider" aria-label="Featured Squads">
+            <div class="wiki-portal-hero squad-hero-slider" id="home-squad-slider" aria-label="Featured Squads" data-i18n-aria-label="home.featuredSquads">
               <div class="squad-slider-track" id="home-squad-slider-track"></div>
               <div class="squad-slider-controls">
                 <div class="squad-slider-nav">
-                  <button type="button" class="squad-slider-arrow prev" id="btn-squad-slide-prev" aria-label="Previous Squad">&#8249;</button>
+                  <button type="button" class="squad-slider-arrow prev" id="btn-squad-slide-prev" aria-label="Previous Squad" data-i18n-aria-label="home.prevSquad">&#8249;</button>
                   <span class="squad-slider-counter" id="squad-slider-counter">01 / 01</span>
-                  <button type="button" class="squad-slider-arrow next" id="btn-squad-slide-next" aria-label="Next Squad">&#8250;</button>
+                  <button type="button" class="squad-slider-arrow next" id="btn-squad-slide-next" aria-label="Next Squad" data-i18n-aria-label="home.nextSquad">&#8250;</button>
                 </div>
-                <div class="squad-slider-dots" id="home-squad-slider-dots" role="tablist" aria-label="Squad Slides"></div>
+                <div class="squad-slider-dots" id="home-squad-slider-dots" role="tablist" aria-label="Squad Slides" data-i18n-aria-label="home.squadSlides"></div>
               </div>
             </div>
 
             <section class="wiki-box quick-browse-box">
               <div class="wiki-box-head">
-                <h2>Quick Browse</h2>
+                <h2 data-i18n="home.quickBrowse">Quick Browse</h2>
               </div>
               <div class="portal-cards-grid" id="home-portal-categories"></div>
             </section>
@@ -132,7 +132,7 @@
               <div class="wiki-home-main">
                 <section class="wiki-box">
                   <div class="wiki-box-head">
-                    <h2>Squads &amp; Characters</h2>
+                    <h2 data-i18n="home.squadsAndChars">Squads &amp; Characters</h2>
                   </div>
                   <div id="home-squad-roster" class="home-squad-roster"></div>
                 </section>
@@ -141,14 +141,14 @@
               <aside class="wiki-home-rail">
                 <section class="wiki-box">
                   <div class="wiki-box-head">
-                    <h2>Squads</h2>
+                    <h2 data-i18n="home.squads">Squads</h2>
                   </div>
                   <div class="rail-squad-jump" id="home-squad-jump"></div>
                 </section>
 
                 <section class="wiki-box">
                   <div class="wiki-box-head">
-                    <h2>Portal Overview</h2>
+                    <h2 data-i18n="home.portalOverview">Portal Overview</h2>
                   </div>
                   <div class="rail-table-wrap">
                     <table class="wiki-table compact" id="home-coverage-table">
@@ -157,7 +157,7 @@
                         <col style="width:78px" />
                       </colgroup>
                       <thead>
-                        <tr><th>Category</th><th class="num">Total</th></tr>
+                        <tr><th data-i18n="home.category">Category</th><th class="num" data-i18n="home.total">Total</th></tr>
                       </thead>
                       <tbody></tbody>
                     </table>
@@ -173,22 +173,22 @@
       <section class="tab-pane" id="pane-characters">
         <aside class="panel sidebar">
           <div class="panel-head">
-            <span>Directory</span>
+            <span data-i18n="chars.directory">Directory</span>
           </div>
           <div class="panel-filter">
-            <input type="text" id="hub-search" class="field" placeholder="Filter directory..." />
-            <select id="hub-filters" class="field sidebar-filter-select" aria-label="Directory Category">
-              <option value="chars" selected>Characters</option>
-              <option value="squads">Squads</option>
-              <option value="chapters">Chapters &amp; Events</option>
-              <option value="talks">Talks</option>
-              <option value="guides">Guides &amp; Lore</option>
-              <option value="npcs">NPCs</option>
-              <option value="mecha">Enemies &amp; Mecha</option>
-              <option value="ambient">Title Spines</option>
+            <input type="text" id="hub-search" class="field" placeholder="Filter directory..." data-i18n-placeholder="chars.filterDir" />
+            <select id="hub-filters" class="field sidebar-filter-select" aria-label="Directory Category" data-i18n-aria-label="chars.dirCategory">
+              <option value="chars" selected data-i18n="chars.opt.chars">Characters</option>
+              <option value="squads" data-i18n="chars.opt.squads">Squads</option>
+              <option value="chapters" data-i18n="chars.opt.chapters">Chapters &amp; Events</option>
+              <option value="talks" data-i18n="chars.opt.talks">Talks</option>
+              <option value="guides" data-i18n="chars.opt.guides">Guides &amp; Lore</option>
+              <option value="npcs" data-i18n="chars.opt.npcs">NPCs</option>
+              <option value="mecha" data-i18n="chars.opt.mecha">Enemies &amp; Mecha</option>
+              <option value="ambient" data-i18n="chars.opt.ambient">Title Spines</option>
             </select>
             <select id="hub-team-select" class="field">
-              <option value="ALL">All Squads</option>
+              <option value="ALL" data-i18n="chars.allSquads">All Squads</option>
             </select>
           </div>
           <div class="item-list" id="hub-list"></div>
@@ -198,12 +198,12 @@
           <div class="mobile-tab-list-row mobile-only">
             <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-              <span>Browse Characters</span>
+              <span data-i18n="chars.browseChars">Browse Characters</span>
             </button>
           </div>
           <div class="wiki-breadcrumb-bar" id="wiki-breadcrumbs"></div>
           <div class="hub-scroll" id="hub-detail-content">
-            <div class="hub-empty">Select an entry from the list.</div>
+            <div class="hub-empty" data-i18n="chars.selectEntry">Select an entry from the list.</div>
           </div>
         </section>
       </section>
@@ -212,25 +212,25 @@
       <section class="tab-pane" id="pane-spine">
         <aside class="panel sidebar">
           <div class="panel-head">
-            <span>Models</span>
+            <span data-i18n="spine.models">Models</span>
           </div>
           <div class="panel-filter">
-            <input type="text" id="spine-search" class="field" placeholder="Search character or model..." />
+            <input type="text" id="spine-search" class="field" placeholder="Search character or model..." data-i18n-placeholder="spine.searchModel" />
             <select id="spine-team-select" class="field">
-              <option value="ALL">All Categories</option>
+              <option value="ALL" data-i18n="spine.allCategories">All Categories</option>
             </select>
-            <select id="spine-filters" class="field sidebar-filter-select" aria-label="Spine Model Type">
-              <option value="ALL" selected>All Types</option>
-              <option value="SCS">Standing</option>
-              <option value="SBSX">H-CG</option>
-              <option value="SBCV">Cockpit</option>
-              <option value="SBC">Battle</option>
-              <option value="SCBS">Back View</option>
-              <option value="SBM">MG / Mecha</option>
-              <option value="SBES">Skill Cut-In</option>
-              <option value="SSD">Minigame Chibi</option>
-              <option value="ENEMY_NPC">Enemy / NPC</option>
-              <option value="SAS">Title</option>
+            <select id="spine-filters" class="field sidebar-filter-select" aria-label="Spine Model Type" data-i18n-aria-label="spine.modelType">
+              <option value="ALL" selected data-i18n="spine.allTypes">All Types</option>
+              <option value="SCS" data-i18n="spine.opt.standing">Standing</option>
+              <option value="SBSX" data-i18n="spine.opt.hcg">H-CG</option>
+              <option value="SBCV" data-i18n="spine.opt.cockpit">Cockpit</option>
+              <option value="SBC" data-i18n="spine.opt.battle">Battle</option>
+              <option value="SCBS" data-i18n="spine.opt.backView">Back View</option>
+              <option value="SBM" data-i18n="spine.opt.mecha">MG / Mecha</option>
+              <option value="SBES" data-i18n="spine.opt.skillCutin">Skill Cut-In</option>
+              <option value="SSD" data-i18n="spine.opt.chibi">Minigame Chibi</option>
+              <option value="ENEMY_NPC" data-i18n="spine.opt.enemyNpc">Enemy / NPC</option>
+              <option value="SAS" data-i18n="spine.opt.title">Title</option>
             </select>
           </div>
           <div class="item-list" id="spine-list"></div>
@@ -240,23 +240,23 @@
           <div class="mobile-tab-list-row mobile-only">
             <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-              <span>Browse Models</span>
+              <span data-i18n="spine.browseModels">Browse Models</span>
             </button>
           </div>
           <div class="subbar">
-            <div class="subbar-title" id="active-spine-title">Select a Spine model</div>
+            <div class="subbar-title" id="active-spine-title" data-i18n="spine.selectModel">Select a Spine model</div>
             <div class="subbar-actions">
               <select id="studio-bg-select" class="field compact">
-                      <option value="zartum-card" selected>Default</option>
-                      <option value="navy">Stage</option>
-                      <option value="grid">Checkered</option>
-                      <option value="green">Green Screen</option>
+                      <option value="zartum-card" selected data-i18n="spine.bg.default">Default</option>
+                      <option value="navy" data-i18n="spine.bg.stage">Stage</option>
+                      <option value="grid" data-i18n="spine.bg.checkered">Checkered</option>
+                      <option value="green" data-i18n="spine.bg.greenScreen">Green Screen</option>
                     </select>
-              <button class="btn accent" id="btn-spine-fit">Fit</button>
-              <button class="btn" id="btn-spine-free">Free Cam</button>
-              <button class="btn" id="btn-spine-set-lobby" title="Open in Lobby">Set as Lobby</button>
-              <button class="btn" id="btn-spine-full">⛶ Fullscreen</button>
-              <button class="btn primary" id="btn-spine-shot">Save PNG</button>
+              <button class="btn accent" id="btn-spine-fit" data-i18n="spine.fit">Fit</button>
+              <button class="btn" id="btn-spine-free" data-i18n="spine.freeCam">Free Cam</button>
+              <button class="btn" id="btn-spine-set-lobby" title="Open in Lobby" data-i18n-title="spine.openInLobby" data-i18n="spine.setLobby">Set as Lobby</button>
+              <button class="btn" id="btn-spine-full" data-i18n="spine.fullscreen">⛶ Fullscreen</button>
+              <button class="btn primary" id="btn-spine-shot" data-i18n="spine.savePng">Save PNG</button>
             </div>
           </div>
 
@@ -280,23 +280,23 @@
         <!-- Context-Aware Right Inspector Tiles -->
         <aside class="panel inspector">
           <div class="panel-head">
-            <span>Inspector</span>
-            <span class="badge" id="studio-role-badge">Model</span>
+            <span data-i18n="spine.inspector">Inspector</span>
+            <span class="badge" id="studio-role-badge" data-i18n="spine.model">Model</span>
           </div>
           <div class="inspector-body">
             <div class="tile">
               <div class="tile-head">
-                <span>Motion</span>
+                <span data-i18n="spine.motion">Motion</span>
                 <span class="tile-meta" id="val-anim-time">0.00s / 0.00s</span>
               </div>
               <div class="anim-grid" id="studio-anim-grid"></div>
               <input type="range" id="rng-anim-seek" min="0" max="1" step="0.005" value="0" class="seek-slider" />
               <div class="row-between">
                 <div class="row">
-                  <button class="btn tiny accent" id="btn-anim-toggle">Pause</button>
-                  <button class="btn tiny" id="btn-anim-restart">Restart</button>
+                  <button class="btn tiny accent" id="btn-anim-toggle" data-i18n="spine.pause">Pause</button>
+                  <button class="btn tiny" id="btn-anim-restart" data-i18n="spine.restart">Restart</button>
                 </div>
-                <label class="check"><input type="checkbox" id="chk-anim-loop" checked /> Loop</label>
+                <label class="check"><input type="checkbox" id="chk-anim-loop" checked /> <span data-i18n="spine.loop">Loop</span></label>
               </div>
               <div class="row-between">
                 <div class="seg-group" id="studio-speed-chips">
@@ -312,24 +312,24 @@
 
             <div class="tile" id="tile-face">
               <div class="tile-head">
-                <span>Display &amp; Render</span>
+                <span data-i18n="spine.displayRender">Display &amp; Render</span>
               </div>
               <div class="row-between" id="studio-eye-row">
-                <span class="field-caption">Eyes</span>
+                <span class="field-caption" data-i18n="spine.eyes">Eyes</span>
                 <div class="seg-group" id="studio-eye-seg">
-                  <button class="seg active" data-eye="auto">Auto</button>
-                  <button class="seg" data-eye="opened">Open</button>
-                  <button class="seg" data-eye="halfed">Half</button>
-                  <button class="seg" data-eye="closed">Closed</button>
+                  <button class="seg active" data-eye="auto" data-i18n="spine.eyeAuto">Auto</button>
+                  <button class="seg" data-eye="opened" data-i18n="spine.eyeOpen">Open</button>
+                  <button class="seg" data-eye="halfed" data-i18n="spine.eyeHalf">Half</button>
+                  <button class="seg" data-eye="closed" data-i18n="spine.eyeClosed">Closed</button>
                 </div>
               </div>
               <div class="row-between">
-                <label class="check"><input type="checkbox" id="chk-physics" checked /> Physics</label>
-                <label class="check"><input type="checkbox" id="chk-pma" /> PMA Alpha</label>
+                <label class="check"><input type="checkbox" id="chk-physics" checked /> <span data-i18n="spine.physics">Physics</span></label>
+                <label class="check"><input type="checkbox" id="chk-pma" /> <span data-i18n="spine.pmaAlpha">PMA Alpha</span></label>
               </div>
               <div class="hidden" id="studio-skin-group">
                 <label class="inline-field full">
-                  <span>Skin</span>
+                  <span data-i18n="spine.skin">Skin</span>
                   <select id="studio-skin-select" class="field"></select>
                 </label>
               </div>
@@ -337,41 +337,41 @@
 
             <div class="tile" id="tile-audio">
               <div class="tile-head">
-                <span id="studio-audio-title">Voice Lip-Sync</span>
-                <button class="btn tiny" id="btn-studio-stop-voice">Stop</button>
+                <span id="studio-audio-title" data-i18n="spine.voiceLipSync">Voice Lip-Sync</span>
+                <button class="btn tiny" id="btn-studio-stop-voice" data-i18n="spine.stop">Stop</button>
               </div>
               <div id="studio-lip-section">
                 <div class="lip-bar-wrap">
                   <div class="lip-bar"><div class="lip-fill" id="studio-lip-fill"></div></div>
-                  <span class="tile-meta" id="studio-voice-status">Ready</span>
+                  <span class="tile-meta" id="studio-voice-status" data-i18n="spine.ready">Ready</span>
                 </div>
                 <label class="slider-wrap">
-                  <span>Mouth Threshold <strong id="val-lip-sens">0.08</strong></span>
+                  <span><span data-i18n="spine.mouthThreshold">Mouth Threshold</span> <strong id="val-lip-sens">0.08</strong></span>
                   <input type="range" id="rng-lip-sens" min="0.01" max="0.35" step="0.01" value="0.08" />
                 </label>
               </div>
-              <div id="studio-audio-status-line" class="tile-meta hidden">Ready</div>
+              <div id="studio-audio-status-line" class="tile-meta hidden" data-i18n="spine.ready">Ready</div>
               <div class="studio-match-bar hidden" id="studio-match-audio-bar">
-                <button class="btn tiny accent full-w" id="btn-studio-play-matched">▶ Play with Audio</button>
+                <button class="btn tiny accent full-w" id="btn-studio-play-matched" data-i18n="spine.playWithAudio">▶ Play with Audio</button>
               </div>
-              <input type="text" id="studio-voice-search" class="field" placeholder="Filter built-in clips..." />
+              <input type="text" id="studio-voice-search" class="field" placeholder="Filter built-in clips..." data-i18n-placeholder="spine.filterClips" />
               <div class="mini-list" id="studio-voice-list"></div>
             </div>
 
             <div class="tile hidden" id="tile-no-audio">
-              <div class="tile-head"><span>Audio</span></div>
-              <div class="hint-text" id="studio-no-audio-msg">Visual animation only — no native voice or lip-sync for this model.</div>
+              <div class="tile-head"><span data-i18n="spine.audio">Audio</span></div>
+              <div class="hint-text" id="studio-no-audio-msg" data-i18n="spine.noAudioMsg">Visual animation only — no native voice or lip-sync for this model.</div>
             </div>
 
             <div class="tile">
               <div class="tile-head">
-                <span>Slots (<span id="slot-count">0</span>)</span>
+                <span><span data-i18n="spine.slots">Slots</span> (<span id="slot-count">0</span>)</span>
                 <div class="row">
-                  <button class="btn tiny" id="btn-slots-show-all">All</button>
-                  <button class="btn tiny" id="btn-slots-hide-fx">Hide FX</button>
+                  <button class="btn tiny" id="btn-slots-show-all" data-i18n="spine.all">All</button>
+                  <button class="btn tiny" id="btn-slots-hide-fx" data-i18n="spine.hideFx">Hide FX</button>
                 </div>
               </div>
-              <input type="text" id="slot-search" class="field" placeholder="Filter slots..." />
+              <input type="text" id="slot-search" class="field" placeholder="Filter slots..." data-i18n-placeholder="spine.filterSlots" />
               <div class="mini-list" id="studio-slot-list"></div>
             </div>
           </div>
@@ -383,26 +383,26 @@
         <div class="ep-page-topbar">
           <div class="ep-page-top-left">
             <div class="chips" id="ep-page-mode-chips">
-              <button class="chip active" data-epmode="main">Main Story</button>
-              <button class="chip" data-epmode="events">Events</button>
-              <button class="chip" data-epmode="char">Character</button>
-              <button class="chip" data-epmode="date">Date</button>
-              <button class="chip" data-epmode="memory">Memory Cards</button>
-              <button class="chip" data-epmode="other">Special / Intro</button>
+              <button class="chip active" data-epmode="main" data-i18n="ep.mainStory">Main Story</button>
+              <button class="chip" data-epmode="events" data-i18n="ep.events">Events</button>
+              <button class="chip" data-epmode="char" data-i18n="ep.character">Character</button>
+              <button class="chip" data-epmode="date" data-i18n="ep.date">Date</button>
+              <button class="chip" data-epmode="memory" data-i18n="ep.memoryCards">Memory Cards</button>
+              <button class="chip" data-epmode="other" data-i18n="ep.specialIntro">Special / Intro</button>
             </div>
           </div>
           <div class="ep-page-top-right">
-            <input type="text" id="ep-page-search" class="field compact" placeholder="Search chapter, event, character, or card..." />
-            <button class="btn tiny" id="btn-ep-synopsis-toggle" title="Show / Hide Part Synopsis">Synopsis</button>
+            <input type="text" id="ep-page-search" class="field compact" placeholder="Search chapter, event, character, or card..." data-i18n-placeholder="ep.searchPlaceholder" />
+            <button class="btn tiny" id="btn-ep-synopsis-toggle" title="Show / Hide Part Synopsis" data-i18n-title="ep.synopsisTitle" data-i18n="ep.synopsis">Synopsis</button>
           </div>
         </div>
 
         <div class="ep-master-body" id="ep-master-body">
           <aside class="ep-master-rail" id="ep-page-subnav">
             <div class="ep-rail-controls hidden" id="ep-rail-controls">
-              <select id="ep-main-arc-select" class="field ep-themed-select ep-arc-select" aria-label="Main Story Part">
-                <option value="1" selected>Part 1</option>
-                <option value="2">Part 2</option>
+              <select id="ep-main-arc-select" class="field ep-themed-select ep-arc-select" aria-label="Main Story Part" data-i18n-aria-label="ep.mainStoryPart">
+                <option value="1" selected data-i18n="ep.part1">Part 1</option>
+                <option value="2" data-i18n="ep.part2">Part 2</option>
               </select>
             </div>
             <div class="ep-rail-list" id="ep-page-chapter-strip"></div>
@@ -415,8 +415,8 @@
             <div class="ep-stage-header-bar" id="ep-stage-header-bar">
               <div class="ep-stage-synopsis" id="ep-stage-synopsis">
                 <div class="ep-synopsis-head">
-                  <span class="ep-part-code" id="ep-stage-code">PROLOGUE</span>
-                  <span class="ep-part-name" id="ep-stage-title">Prologue</span>
+                  <span class="ep-part-code" id="ep-stage-code" data-i18n="ep.prologueCode">PROLOGUE</span>
+                  <span class="ep-part-name" id="ep-stage-title" data-i18n="ep.prologue">Prologue</span>
                 </div>
                 <p class="ep-synopsis-text" id="ep-stage-desc"></p>
               </div>
@@ -424,7 +424,7 @@
 
             <div class="ep-binder-panel" id="ep-binder-panel">
               <div class="ep-binder-parts hidden" id="ep-binder-parts">
-                <select id="ep-subchapter-select" class="field ep-themed-select ep-subchap-select" aria-label="Chapter Section"></select>
+                <select id="ep-subchapter-select" class="field ep-themed-select ep-subchap-select" aria-label="Chapter Section" data-i18n-aria-label="ep.chapterSection"></select>
               </div>
               <div class="ep-binder-inner">
                 <div class="ep-binder-list" id="ep-page-list"></div>
@@ -442,14 +442,14 @@
       <section class="tab-pane" id="pane-scene">
         <aside class="panel sidebar">
           <div class="panel-head">
-            <span>Scenes</span>
+            <span data-i18n="scene.title">Scenes</span>
           </div>
           <div class="panel-filter">
-            <input type="text" id="scene-search" class="field" placeholder="Search story scenes or episodes..." />
+            <input type="text" id="scene-search" class="field" placeholder="Search story scenes or episodes..." data-i18n-placeholder="scene.searchPlaceholder" />
             <div class="chips" id="scene-filters">
-              <button class="chip active" data-mode="full">Story</button>
-              <button class="chip" data-mode="audio">Voiced</button>
-              <button class="chip" data-mode="all">All</button>
+              <button class="chip active" data-mode="full" data-i18n="scene.story">Story</button>
+              <button class="chip" data-mode="audio" data-i18n="scene.voiced">Voiced</button>
+              <button class="chip" data-mode="all" data-i18n="scene.all">All</button>
             </div>
           </div>
           <div class="item-list" id="scene-list"></div>
@@ -460,20 +460,20 @@
             <div class="mobile-tab-list-row mobile-only">
               <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                <span>Browse Episodes</span>
+                <span data-i18n="scene.browseEpisodes">Browse Episodes</span>
               </button>
             </div>
             <div class="subbar">
               <div class="row" style="min-width:0; gap:8px;">
-                <div class="subbar-title" id="active-scene-title">Select a scene to play or compose</div>
+                <div class="subbar-title" id="active-scene-title" data-i18n="scene.selectScene">Select a scene to play or compose</div>
               </div>
               <div class="subbar-actions scene-transport-actions">
-                <button class="btn" id="btn-vn-prev-top">◀ Prev</button>
-                <button class="btn" id="btn-scene-play-all">▶ Play</button>
-                <button class="btn accent" id="btn-scene-stop">■ Stop</button>
-                <button class="btn" id="btn-vn-next-top">Next ▶</button>
-                <button class="btn tiny primary" id="btn-vn-shot" title="Save PNG">Save PNG</button>
-                <button class="btn" id="btn-vn-full">⛶ Fullscreen</button>
+                <button class="btn" id="btn-vn-prev-top" data-i18n="scene.prevTop">◀ Prev</button>
+                <button class="btn" id="btn-scene-play-all" data-i18n="scene.playTop">▶ Play</button>
+                <button class="btn accent" id="btn-scene-stop" data-i18n="scene.stopTop">■ Stop</button>
+                <button class="btn" id="btn-vn-next-top" data-i18n="scene.nextTop">Next ▶</button>
+                <button class="btn tiny primary" id="btn-vn-shot" title="Save PNG" data-i18n-title="scene.savePng" data-i18n="scene.savePng">Save PNG</button>
+                <button class="btn" id="btn-vn-full" data-i18n="scene.fullscreen">⛶ Fullscreen</button>
               </div>
             </div>
 
@@ -519,7 +519,7 @@
                 <div class="vn-choice-container">
                   <div class="vn-choice-caution hidden" id="vn-choice-caution">
                     <img class="vn-caution-txt-img" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_caution_txt.png" alt="CAUTION" />
-                    <span class="vn-caution-msg">This choice will affect the story</span>
+                    <span class="vn-caution-msg" data-i18n="scene.choiceCaution">This choice will affect the story</span>
                   </div>
                   <div class="vn-choice-list" id="vn-choice-list"></div>
                 </div>
@@ -528,28 +528,28 @@
               <div class="vn-overlay-top">
                 <div class="adv-hud-actions collapsed" id="adv-hud-actions">
                   <div class="adv-hud-tray" id="adv-hud-tray">
-                    <button class="adv-icon-btn" id="btn-vn-prev" title="Previous Line">
+                    <button class="adv-icon-btn" id="btn-vn-prev" title="Previous Line" data-i18n-title="scene.prevLine">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 6.5L8.5 12L15.5 17.5V6.5Z" fill="currentColor"/></svg>
                     </button>
-                    <button class="adv-icon-btn" id="btn-vn-next" title="Next Line">
+                    <button class="adv-icon-btn" id="btn-vn-next" title="Next Line" data-i18n-title="scene.nextLine">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6.5L15.5 12L8.5 17.5V6.5Z" fill="currentColor"/></svg>
                     </button>
-                    <button class="adv-icon-btn" id="btn-vn-ff" title="Fast Forward">
+                    <button class="adv-icon-btn" id="btn-vn-ff" title="Fast Forward" data-i18n-title="scene.fastForward">
                       <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_skip.png')"></span>
                     </button>
-                    <button class="adv-icon-btn" id="btn-vn-log" title="Dialogue Log">
+                    <button class="adv-icon-btn" id="btn-vn-log" title="Dialogue Log" data-i18n-title="scene.dialogueLog">
                       <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_log.png')"></span>
                     </button>
-                    <button class="adv-icon-btn" id="btn-vn-auto" title="Auto-Play">
+                    <button class="adv-icon-btn" id="btn-vn-auto" title="Auto-Play" data-i18n-title="scene.autoPlay">
                       <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_auto.png')"></span>
                     </button>
-                    <button class="adv-icon-btn" id="btn-vn-replay" title="Replay Voice">
+                    <button class="adv-icon-btn" id="btn-vn-replay" title="Replay Voice" data-i18n-title="scene.replayVoice">
                       <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_sound.png')"></span>
                     </button>
-                    <button class="adv-icon-btn" id="btn-vn-hide-ui" title="Hide Interface">
+                    <button class="adv-icon-btn" id="btn-vn-hide-ui" title="Hide Interface" data-i18n-title="scene.hideUi">
                       <span class="adv-ico" style="--ico: url('https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_adv_uioff.png')"></span>
                     </button>
-                    <button class="adv-icon-btn adv-fs-inner" id="btn-vn-fs-inner" title="Fullscreen">
+                    <button class="adv-icon-btn adv-fs-inner" id="btn-vn-fs-inner" title="Fullscreen" data-i18n-title="scene.fullscreenTip">
                       <svg class="ico-fs-enter" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                       </svg>
@@ -558,7 +558,7 @@
                       </svg>
                     </button>
                   </div>
-                  <button class="adv-icon-btn adv-hud-toggle" id="btn-vn-hud-toggle" title="Expand menu" aria-expanded="false">
+                  <button class="adv-icon-btn adv-hud-toggle" id="btn-vn-hud-toggle" title="Expand menu" data-i18n-title="scene.expandMenu" aria-expanded="false">
                     <img class="ico-expand" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_adv_menu.png" alt="Menu" />
                     <img class="ico-close" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_adv_close.png" alt="Close" />
                   </button>
@@ -579,14 +579,14 @@
                       <span class="vn-team-tag hidden" id="vn-team-tag"></span>
                     </div>
                     <div class="adv-text-row">
-                      <div class="vn-text" id="vn-text">Select a story scene or talk scenario to begin.</div>
+                      <div class="vn-text" id="vn-text" data-i18n="scene.selectToBegin">Select a story scene or talk scenario to begin.</div>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div class="adv-log-overlay hidden" id="adv-log-overlay">
-                <button class="adv-log-close" id="btn-adv-log-close" title="Close Backlog">
+                <button class="adv-log-close" id="btn-adv-log-close" title="Close Backlog" data-i18n-title="scene.closeBacklog">
                   <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_adv_close.png" alt="Close" />
                 </button>
                 <div class="adv-log-list" id="adv-log-list"></div>
@@ -594,16 +594,16 @@
             </div>
           </div>
 
-          <div class="scene-v-resizer" id="scene-composer-resizer" role="separator" aria-orientation="horizontal" title="Drag to resize Scene & Timeline (double-click to reset)">
+          <div class="scene-v-resizer" id="scene-composer-resizer" role="separator" aria-orientation="horizontal" title="Drag to resize Scene & Timeline (double-click to reset)" data-i18n-title="scene.resizeHint">
             <span></span>
           </div>
 
           <div class="panel composer-box mobile-collapsed" id="composer-panel">
             <div class="panel-head composer-bar">
               <div class="row">
-                <button type="button" class="btn tiny mobile-only" id="btn-mobile-composer-toggle" aria-expanded="false">Show Timeline</button>
-                <span>Timeline Composer</span>
-                <span class="tile-meta" id="comp-total-meta" title="No cues in timeline" aria-label="No cues in timeline">0 / 0</span>
+                <button type="button" class="btn tiny mobile-only" id="btn-mobile-composer-toggle" aria-expanded="false" data-i18n="scene.showTimeline">Show Timeline</button>
+                <span data-i18n="scene.composer">Timeline Composer</span>
+                <span class="tile-meta" id="comp-total-meta" title="No cues in timeline" data-i18n-title="scene.noCues" aria-label="No cues in timeline" data-i18n-aria-label="scene.noCues">0 / 0</span>
               </div>
               <div class="composer-controls">
                 <label class="inline-field">
@@ -618,15 +618,15 @@
                   <span>BGM</span>
                   <select id="comp-bgm-select" class="field compact"></select>
                 </label>
-                <label class="inline-field" title="BGM Volume">
-                  <span>Vol</span>
+                <label class="inline-field" title="BGM Volume" data-i18n-title="scene.bgmVol">
+                  <span data-i18n="scene.vol">Vol</span>
                   <input type="range" id="rng-comp-bgm-vol" min="0" max="1" step="0.05" value="1" style="width:58px" />
                 </label>
-                <button class="btn tiny accent" id="btn-comp-add">+ Cue</button>
-                <button class="btn tiny" id="btn-comp-add-pause">+ Pause</button>
-                <button class="btn tiny" id="btn-comp-autopop" title="Reset Scene">Reset</button>
-                <button class="btn tiny" id="btn-comp-export" title="Download this scene's timeline as a reusable JSON file">Download Scene</button>
-                <button class="btn tiny" id="btn-comp-import" title="Upload a timeline JSON file to this scene">Upload Scene</button>
+                <button class="btn tiny accent" id="btn-comp-add" data-i18n="scene.addCue">+ Cue</button>
+                <button class="btn tiny" id="btn-comp-add-pause" data-i18n="scene.addPause">+ Pause</button>
+                <button class="btn tiny" id="btn-comp-autopop" title="Reset Scene" data-i18n-title="scene.resetScene" data-i18n="scene.reset">Reset</button>
+                <button class="btn tiny" id="btn-comp-export" title="Download this scene's timeline as a reusable JSON file" data-i18n-title="scene.downloadSceneTip" data-i18n="scene.downloadScene">Download Scene</button>
+                <button class="btn tiny" id="btn-comp-import" title="Upload a timeline JSON file to this scene" data-i18n-title="scene.uploadSceneTip" data-i18n="scene.uploadScene">Upload Scene</button>
                 <input type="file" id="file-comp-import" accept=".json,application/json" class="hidden" />
               </div>
             </div>
@@ -648,16 +648,16 @@
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Voice Audio</th>
-                    <th>Sound Effect</th>
-                    <th>Spine / BG</th>
-                    <th>Motion / Eyes</th>
-                    <th>Speed</th>
-                    <th>Hold ms</th>
-                    <th>Lip</th>
-                    <th>Speaker</th>
-                    <th>Subtitle</th>
-                    <th>Actions</th>
+                    <th data-i18n="scene.col.voice">Voice Audio</th>
+                    <th data-i18n="scene.col.sfx">Sound Effect</th>
+                    <th data-i18n="scene.col.spineBg">Spine / BG</th>
+                    <th data-i18n="scene.col.motionEyes">Motion / Eyes</th>
+                    <th data-i18n="scene.col.speed">Speed</th>
+                    <th data-i18n="scene.col.hold">Hold ms</th>
+                    <th data-i18n="scene.col.lip">Lip</th>
+                    <th data-i18n="scene.col.speaker">Speaker</th>
+                    <th data-i18n="scene.col.subtitle">Subtitle</th>
+                    <th data-i18n="scene.col.actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="composer-tbody"></tbody>
@@ -672,14 +672,14 @@
       <section class="tab-pane" id="pane-smart-device">
         <aside class="panel sidebar sd-sidebar">
           <div class="panel-head">
-            <span>Smart Device</span>
+            <span data-i18n="sd.title">Smart Device</span>
           </div>
           <div class="panel-filter">
             <div class="chips" id="sd-app-tabs">
-              <button class="chip active" data-sdapp="talk">Talk</button>
-              <button class="chip" data-sdapp="tweety">Tweety</button>
+              <button class="chip active" data-sdapp="talk" data-i18n="sd.talk">Talk</button>
+              <button class="chip" data-sdapp="tweety" data-i18n="sd.tweety">Tweety</button>
             </div>
-            <input type="text" id="sd-search" class="field" placeholder="Search character, call, or Tweety..." />
+            <input type="text" id="sd-search" class="field" placeholder="Search character, call, or Tweety..." data-i18n-placeholder="sd.searchPlaceholder" />
           </div>
           <div class="item-list" id="sd-list"></div>
         </aside>
@@ -688,7 +688,7 @@
           <div class="mobile-tab-list-row mobile-only">
             <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-              <span>Browse Contacts</span>
+              <span data-i18n="sd.browseContacts">Browse Contacts</span>
             </button>
           </div>
           <div class="sd-tablet-stage" id="scene-phone-workspace">
@@ -701,8 +701,8 @@
                   <button class="sd-holo-tab active" id="btn-sd-nav-talk">TALK</button>
                 </div>
                 <div class="sd-nav-group hidden" id="sd-nav-tweety-group">
-                  <button class="sd-holo-tab active" data-twcat="main">Main</button>
-                  <button class="sd-holo-tab" data-twcat="solo">Solo</button>
+                  <button class="sd-holo-tab active" data-twcat="main" data-i18n="sd.main">Main</button>
+                  <button class="sd-holo-tab" data-twcat="solo" data-i18n="sd.solo">Solo</button>
                 </div>
               </div>
 
@@ -711,7 +711,7 @@
                 <!-- App 1: TALK (Directory + Call Screen) -->
                 <div class="sd-app-panel" id="sd-panel-talk">
                   <div class="talk-green-header">
-                    <button class="talk-back-btn hidden" id="btn-talk-back" title="Back to Talk List">
+                    <button class="talk-back-btn hidden" id="btn-talk-back" title="Back to Talk List" data-i18n-title="sd.backToTalk">
                       <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_sns_arrow_back.png" alt="Back" />
                     </button>
                     <div class="talk-header-title">TALK</div>
@@ -725,8 +725,8 @@
                   <!-- Sub-view 1B: In-Game TALK Call Screen (like Screenshot 1) -->
                   <div class="sd-talk-call-view" id="sd-talk-call-view">
                     <div class="talk-caller-bar">
-                      <div class="talk-caller-name" id="talk-caller-name">Select a Talk</div>
-                      <div class="talk-caller-status" id="talk-caller-status">Receiving</div>
+                      <div class="talk-caller-name" id="talk-caller-name" data-i18n="sd.selectTalk">Select a Talk</div>
+                      <div class="talk-caller-status" id="talk-caller-status" data-i18n="sd.receiving">Receiving</div>
                     </div>
 
                     <div class="talk-screen-body" id="talk-screen-body">
@@ -742,38 +742,38 @@
 
                       <!-- State A: Incoming Call Ringing (Later / Respond) -->
                       <div class="talk-incoming-controls hidden" id="talk-incoming-controls">
-                        <button class="talk-call-action-btn decline" id="btn-talk-decline" title="Later">
+                        <button class="talk-call-action-btn decline" id="btn-talk-decline" title="Later" data-i18n-title="sd.later">
                           <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_sns_takl_later.png" alt="Later" />
-                          <span>Later</span>
+                          <span data-i18n="sd.later">Later</span>
                         </button>
-                        <button class="talk-call-action-btn answer" id="btn-talk-answer" title="Respond">
+                        <button class="talk-call-action-btn answer" id="btn-talk-answer" title="Respond" data-i18n-title="sd.respond">
                           <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_sns_takl_answer.png" alt="Respond" />
-                          <span>Respond</span>
+                          <span data-i18n="sd.respond">Respond</span>
                         </button>
                       </div>
 
                       <!-- State B & C: Active Call / Paused / Ended -->
                       <div class="talk-active-area hidden" id="talk-active-area">
-                        <div class="talk-subtitle-box" id="talk-subtitle-box" title="Click for next line">
+                        <div class="talk-subtitle-box" id="talk-subtitle-box" title="Click for next line" data-i18n-title="sd.clickNextLine">
                           <div class="talk-subtitle-text" id="talk-subtitle-text"></div>
                         </div>
 
                         <div class="talk-active-controls hidden" id="talk-active-controls">
-                          <button class="talk-ctrl-pill talk-nav-btn" id="btn-talk-prev" title="Previous Line" aria-label="Previous Line">
+                          <button class="talk-ctrl-pill talk-nav-btn" id="btn-talk-prev" title="Previous Line" data-i18n-title="scene.prevLine" aria-label="Previous Line" data-i18n-aria-label="scene.prevLine">
                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 6.5L8.5 12L15.5 17.5V6.5Z"/></svg>
                           </button>
-                          <button class="talk-ctrl-pill talk-nav-btn" id="btn-talk-next" title="Next Line" aria-label="Next Line">
+                          <button class="talk-ctrl-pill talk-nav-btn" id="btn-talk-next" title="Next Line" data-i18n-title="scene.nextLine" aria-label="Next Line" data-i18n-aria-label="scene.nextLine">
                             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 6.5L15.5 12L8.5 17.5V6.5Z"/></svg>
                           </button>
-                          <button class="talk-ctrl-pill talk-end-btn danger" id="btn-talk-end" title="End Call">End Call</button>
+                          <button class="talk-ctrl-pill talk-end-btn danger" id="btn-talk-end" title="End Call" data-i18n-title="sd.endCall" data-i18n="sd.endCall">End Call</button>
                         </div>
 
                         <div class="talk-ended-controls hidden" id="talk-ended-controls">
                           <button class="talk-game-btn pink hidden" id="btn-talk-resume">
-                            <span>Resume</span>
+                            <span data-i18n="sd.resume">Resume</span>
                           </button>
                           <button class="talk-game-btn blue" id="btn-talk-redial">
-                            <span>Ring Again</span>
+                            <span data-i18n="sd.ringAgain">Ring Again</span>
                           </button>
                         </div>
                       </div>
@@ -781,14 +781,14 @@
                       <!-- Always-visible bottom Subtitles / Voices bar (matches Screenshot 1) -->
                       <div class="talk-toggles-row">
                         <div class="talk-toggle-card">
-                          <span class="talk-toggle-label">Subtitles</span>
-                          <button class="talk-switch-btn" id="btn-talk-toggle-sub" data-on="true" aria-pressed="true" title="Toggle Subtitles">
+                          <span class="talk-toggle-label" data-i18n="sd.subtitles">Subtitles</span>
+                          <button class="talk-switch-btn" id="btn-talk-toggle-sub" data-on="true" aria-pressed="true" title="Toggle Subtitles" data-i18n-title="sd.toggleSubtitles">
                             <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_toggle_on.png" alt="ON" />
                           </button>
                         </div>
                         <div class="talk-toggle-card">
-                          <span class="talk-toggle-label">Voices</span>
-                          <button class="talk-switch-btn" id="btn-talk-toggle-voice" data-on="true" aria-pressed="true" title="Toggle Voices">
+                          <span class="talk-toggle-label" data-i18n="sd.voices">Voices</span>
+                          <button class="talk-switch-btn" id="btn-talk-toggle-voice" data-on="true" aria-pressed="true" title="Toggle Voices" data-i18n-title="sd.toggleVoices">
                             <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_toggle_on.png" alt="ON" />
                           </button>
                         </div>
@@ -800,13 +800,13 @@
                 <!-- App 2: TWEETY (In-Game Social Timeline Feed like Screenshot 2) -->
                 <div class="sd-app-panel hidden" id="sd-panel-tweety">
                   <div class="sd-tweety-header">
-                    <button class="talk-back-btn" id="btn-sd-tweety-back" title="Back to Tweety Feed">
+                    <button class="talk-back-btn" id="btn-sd-tweety-back" title="Back to Tweety Feed" data-i18n-title="sd.backToTweety">
                       <img src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_sns_arrow_back.png" alt="Back" />
                     </button>
                     <div class="sd-tweety-brand">Tweety</div>
                   </div>
                   <div class="sd-tweety-body" id="sd-tweety-body">
-                    <div class="hint-text" style="padding:28px;text-align:center;">Choose a Tweety thread from the list to read.</div>
+                    <div class="hint-text" style="padding:28px;text-align:center;" data-i18n="sd.chooseTweety">Choose a Tweety thread from the list to read.</div>
                   </div>
                 </div>
               </div>
@@ -821,20 +821,20 @@
       <section class="tab-pane" id="pane-lobby">
         <aside class="panel sidebar">
           <div class="panel-head">
-            <span>Lobby Stage</span>
+            <span data-i18n="lobby.title">Lobby Stage</span>
           </div>
           <div class="panel-filter">
-            <input type="text" id="lobby-search" class="field" placeholder="Search character or unit..." />
-            <select id="lobby-filters" class="field sidebar-filter-select" aria-label="Lobby Stage Category">
-              <option value="all">All</option>
-              <option value="sbc" selected>Animated Cards</option>
-              <option value="character">Characters</option>
-              <option value="costume">Outfits</option>
-              <option value="sbsx">Event CG</option>
-              <option value="sas">Title Screens</option>
-              <option value="memory_art">Memory Art</option>
-              <option value="hcg_art">H-CG Stills</option>
-              <option value="story_art">Story Art</option>
+            <input type="text" id="lobby-search" class="field" placeholder="Search character or unit..." data-i18n-placeholder="lobby.searchPlaceholder" />
+            <select id="lobby-filters" class="field sidebar-filter-select" aria-label="Lobby Stage Category" data-i18n-aria-label="lobby.category">
+              <option value="all" data-i18n="lobby.opt.all">All</option>
+              <option value="sbc" selected data-i18n="lobby.opt.sbc">Animated Cards</option>
+              <option value="character" data-i18n="lobby.opt.character">Characters</option>
+              <option value="costume" data-i18n="lobby.opt.costume">Outfits</option>
+              <option value="sbsx" data-i18n="lobby.opt.sbsx">Event CG</option>
+              <option value="sas" data-i18n="lobby.opt.sas">Title Screens</option>
+              <option value="memory_art" data-i18n="lobby.opt.memoryArt">Memory Art</option>
+              <option value="hcg_art" data-i18n="lobby.opt.hcgArt">H-CG Stills</option>
+              <option value="story_art" data-i18n="lobby.opt.storyArt">Story Art</option>
             </select>
           </div>
           <div class="item-list" id="lobby-list"></div>
@@ -844,18 +844,18 @@
           <div class="mobile-tab-list-row mobile-only">
             <button type="button" class="mobile-tab-list-btn" data-open-sidebar="true">
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-              <span>Browse Units</span>
+              <span data-i18n="lobby.browseUnits">Browse Units</span>
             </button>
           </div>
           <div class="subbar lobby-subbar">
-            <div class="subbar-title" id="lobby-active-title">Interactive Home Lobby</div>
+            <div class="subbar-title" id="lobby-active-title" data-i18n="lobby.activeTitle">Interactive Home Lobby</div>
             <div class="subbar-actions">
-              <select id="lobby-bg-select" class="field compact" title="Background"></select>
-              <select id="lobby-bgm-select" class="field compact" title="Background Music"></select>
-              <button class="btn tiny" id="btn-lobby-bgm-toggle" title="Play / Pause Music">BGM</button>
-              <button class="btn tiny accent" id="btn-lobby-save" title="Save Setup">Set Active</button>
-              <button class="btn tiny primary" id="btn-lobby-shot" title="Save PNG">Save PNG</button>
-              <button class="btn tiny" id="btn-lobby-fs">Fullscreen</button>
+              <select id="lobby-bg-select" class="field compact" title="Background" data-i18n-title="lobby.bg"></select>
+              <select id="lobby-bgm-select" class="field compact" title="Background Music" data-i18n-title="lobby.bgm"></select>
+              <button class="btn tiny" id="btn-lobby-bgm-toggle" title="Play / Pause Music" data-i18n-title="lobby.bgmTip">BGM</button>
+              <button class="btn tiny accent" id="btn-lobby-save" title="Save Setup" data-i18n-title="lobby.saveSetup" data-i18n="lobby.setActive">Set Active</button>
+              <button class="btn tiny primary" id="btn-lobby-shot" title="Save PNG" data-i18n-title="scene.savePng" data-i18n="scene.savePng">Save PNG</button>
+              <button class="btn tiny" id="btn-lobby-fs" data-i18n="lobby.fullscreen">Fullscreen</button>
             </div>
           </div>
 
@@ -874,14 +874,14 @@
               <div class="stage-error hidden" id="lobby-error"></div>
 
               <div class="lobby-hud-top" id="lobby-hud-top">
-                <button class="adv-icon-btn" id="btn-lobby-hide-ui" title="Hide Interface">
+                <button class="adv-icon-btn" id="btn-lobby-hide-ui" title="Hide Interface" data-i18n-title="scene.hideUi">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M2.5 12s3.5-6 9.5-6c2 0 3.7.6 5.1 1.4M21.5 12s-3.5 6-9.5 6c-2 0-3.7-.6-5.1-1.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     <circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" stroke-width="2"/>
                     <path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
                   </svg>
                 </button>
-                <button class="adv-icon-btn adv-fs-inner" id="btn-lobby-fs-inner" title="Fullscreen">
+                <button class="adv-icon-btn adv-fs-inner" id="btn-lobby-fs-inner" title="Fullscreen" data-i18n-title="scene.fullscreenTip">
                   <svg class="ico-fs-enter" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M15 4h5v5M20 4l-6 6M9 20H4v-5M4 20l6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
@@ -901,12 +901,12 @@
           <div class="panel lobby-dock">
             <div class="lobby-dock-head">
               <div class="chips" id="lobby-tap-mode">
-                <button class="chip active" data-mode="all">Tap All</button>
-                <button class="chip" data-mode="motion">Special Motions</button>
-                <button class="chip" data-mode="normal">Home Lines</button>
-                <button class="chip" data-mode="seasonal">Seasonal &amp; Birthday</button>
+                <button class="chip active" data-mode="all" data-i18n="lobby.tapAll">Tap All</button>
+                <button class="chip" data-mode="motion" data-i18n="lobby.specialMotions">Special Motions</button>
+                <button class="chip" data-mode="normal" data-i18n="lobby.homeLines">Home Lines</button>
+                <button class="chip" data-mode="seasonal" data-i18n="lobby.seasonalBirthday">Seasonal &amp; Birthday</button>
               </div>
-              <span class="tile-meta" id="lobby-speech-meta">Select a motion or click the live Spine stage</span>
+              <span class="tile-meta" id="lobby-speech-meta" data-i18n="lobby.defaultMeta">Select a motion or click the live Spine stage</span>
             </div>
             <div class="lobby-speech-buttons" id="lobby-speech-buttons"></div>
           </div>
@@ -918,21 +918,21 @@
         <div class="gallery-bar panel compact-gallery-bar">
           <div class="gallery-top-row">
             <div class="chips gallery-l1-chips" id="gallery-filters">
-              <button class="chip active" data-group="all1080">All</button>
-              <button class="chip" data-group="story">Story &amp; Event</button>
-              <button class="chip" data-group="char">Characters</button>
-              <button class="chip" data-group="memory">Memories</button>
-              <button class="chip" data-group="cg">H-CG</button>
-              <button class="chip" data-group="bg">Backgrounds</button>
-              <button class="chip" data-group="collectibles">Collectibles</button>
-              <button class="chip" data-group="enemy">Enemies</button>
-              <button class="chip" data-group="direct">Media</button>
+              <button class="chip active" data-group="all1080" data-i18n="gal.all">All</button>
+              <button class="chip" data-group="story" data-i18n="gal.storyEvent">Story &amp; Event</button>
+              <button class="chip" data-group="char" data-i18n="gal.characters">Characters</button>
+              <button class="chip" data-group="memory" data-i18n="gal.memories">Memories</button>
+              <button class="chip" data-group="cg" data-i18n="gal.hcg">H-CG</button>
+              <button class="chip" data-group="bg" data-i18n="gal.backgrounds">Backgrounds</button>
+              <button class="chip" data-group="collectibles" data-i18n="gal.collectibles">Collectibles</button>
+              <button class="chip" data-group="enemy" data-i18n="gal.enemies">Enemies</button>
+              <button class="chip" data-group="direct" data-i18n="gal.media">Media</button>
             </div>
             <div class="gallery-tools">
               <label class="check"><input type="checkbox" id="chk-gallery-adult" checked /> R18</label>
               <div class="field-clear-wrap">
-                <input type="text" id="gallery-search" class="field compact" placeholder="Search artwork, character..." />
-                <button type="button" class="field-clear-x hidden" id="btn-gallery-search-clear" title="Clear search" aria-label="Clear search">×</button>
+                <input type="text" id="gallery-search" class="field compact" placeholder="Search artwork, character..." data-i18n-placeholder="gal.searchPlaceholder" />
+                <button type="button" class="field-clear-x hidden" id="btn-gallery-search-clear" title="Clear search" data-i18n-title="nav.clearSearch" aria-label="Clear search" data-i18n-aria-label="nav.clearSearch">×</button>
               </div>
               <span class="count-pill" id="gallery-count">0</span>
             </div>
@@ -948,28 +948,28 @@
       <section class="tab-pane" id="pane-audio">
         <div class="panel audio-bank-bar">
           <div class="chips" id="audio-bank-chips">
-            <button class="chip active" data-bank="ALL">All Voices &amp; SFX</button>
-            <button class="chip" data-bank="ASCS">Home &amp; Lounge</button>
-            <button class="chip" data-bank="ASS">Special</button>
-            <button class="chip" data-bank="ASCB">Battle</button>
-            <button class="chip" data-bank="ASCM">Expressions</button>
-            <button class="chip" data-bank="ASTM">Talk</button>
-            <button class="chip" data-bank="ASASE">Story SFX</button>
-            <button class="chip" data-bank="SE">Battle SFX</button>
-            <button class="chip" data-bank="LocalSFX">System SFX</button>
+            <button class="chip active" data-bank="ALL" data-i18n="audio.allVoicesSfx">All Voices &amp; SFX</button>
+            <button class="chip" data-bank="ASCS" data-i18n="audio.homeLounge">Home &amp; Lounge</button>
+            <button class="chip" data-bank="ASS" data-i18n="audio.special">Special</button>
+            <button class="chip" data-bank="ASCB" data-i18n="audio.battle">Battle</button>
+            <button class="chip" data-bank="ASCM" data-i18n="audio.expressions">Expressions</button>
+            <button class="chip" data-bank="ASTM" data-i18n="audio.talk">Talk</button>
+            <button class="chip" data-bank="ASASE" data-i18n="audio.storySfx">Story SFX</button>
+            <button class="chip" data-bank="SE" data-i18n="audio.battleSfx">Battle SFX</button>
+            <button class="chip" data-bank="LocalSFX" data-i18n="audio.systemSfx">System SFX</button>
           </div>
         </div>
         <div class="audio-columns">
           <aside class="panel audio-col-left">
             <div class="panel-head">
-              <span>Soundtrack BGM</span>
+              <span data-i18n="audio.soundtrackBgm">Soundtrack BGM</span>
             </div>
             <div class="panel-filter">
-              <input type="text" id="bgm-search" class="field" placeholder="Search BGM title or artist..." />
+              <input type="text" id="bgm-search" class="field" placeholder="Search BGM title or artist..." data-i18n-placeholder="audio.bgmSearch" />
               <div class="chips" id="bgm-category-chips">
-                <button class="chip active" data-cat="all">All</button>
-                <button class="chip" data-cat="instrumental">Instrumental</button>
-                <button class="chip" data-cat="vocal">Vocal</button>
+                <button class="chip active" data-cat="all" data-i18n="audio.all">All</button>
+                <button class="chip" data-cat="instrumental" data-i18n="audio.instrumental">Instrumental</button>
+                <button class="chip" data-cat="vocal" data-i18n="audio.vocal">Vocal</button>
               </div>
             </div>
             <div class="item-list" id="bgm-list"></div>
@@ -977,49 +977,49 @@
 
           <section class="panel audio-col-right">
             <div class="panel-head">
-              <span>Voices &amp; Sound Effects</span>
+              <span data-i18n="audio.voicesSfx">Voices &amp; Sound Effects</span>
             </div>
             <div class="audio-mini-split" id="audio-mini-split">
               <div class="mini-ch-card voice">
-                <span class="ch-pill voice">Voice</span>
+                <span class="ch-pill voice" data-i18n="audio.voice">Voice</span>
                 <div class="ch-info">
-                  <div class="ch-title" id="voice-ch-title">Idle</div>
-                  <div class="ch-sub" id="voice-ch-sub">Click a dialogue clip below</div>
+                  <div class="ch-title" id="voice-ch-title" data-i18n="audio.idle">Idle</div>
+                  <div class="ch-sub" id="voice-ch-sub" data-i18n="audio.clickClip">Click a dialogue clip below</div>
                 </div>
-                <button class="btn tiny" id="btn-voice-stop" title="Stop Voice">■</button>
-                <button class="btn tiny accent" id="btn-voice-duck" title="Lower music while speaking">Duck</button>
-                <input type="range" id="rng-voice-vol" class="ggx-vol-slider sm" min="0" max="1" step="0.02" value="0.95" title="Voice Volume" />
+                <button class="btn tiny" id="btn-voice-stop" title="Stop Voice" data-i18n-title="audio.stopVoice">■</button>
+                <button class="btn tiny accent" id="btn-voice-duck" title="Lower music while speaking" data-i18n-title="audio.duckTip" data-i18n="audio.duck">Duck</button>
+                <input type="range" id="rng-voice-vol" class="ggx-vol-slider sm" min="0" max="1" step="0.02" value="0.95" title="Voice Volume" data-i18n-title="audio.voiceVol" />
               </div>
               <div class="mini-ch-card sfx">
-                <span class="ch-pill sfx">SFX</span>
+                <span class="ch-pill sfx" data-i18n="audio.sfx">SFX</span>
                 <div class="ch-info">
-                  <div class="ch-title" id="sfx-ch-title">One-Shot Polyphonic</div>
+                  <div class="ch-title" id="sfx-ch-title" data-i18n="audio.sfxOneShot">One-Shot Polyphonic</div>
                   <div class="ch-sub"><span id="sfx-ch-active">0 active</span></div>
                 </div>
-                <button class="btn tiny" id="btn-sfx-stop" title="Stop Sound Effects">Clear</button>
-                <button class="btn tiny" id="btn-sfx-mute" title="Mute / Unmute">🔊</button>
-                <input type="range" id="rng-sfx-vol" class="ggx-vol-slider sm" min="0" max="1" step="0.02" value="0.85" title="Sound Effects Volume" />
+                <button class="btn tiny" id="btn-sfx-stop" title="Stop Sound Effects" data-i18n-title="audio.stopSfx" data-i18n="audio.clear">Clear</button>
+                <button class="btn tiny" id="btn-sfx-mute" title="Mute / Unmute" data-i18n-title="audio.muteTip">🔊</button>
+                <input type="range" id="rng-sfx-vol" class="ggx-vol-slider sm" min="0" max="1" step="0.02" value="0.85" title="Sound Effects Volume" data-i18n-title="audio.sfxVol" />
               </div>
             </div>
             <div class="voice-panes">
               <div class="voice-pane">
-                <input type="text" id="voice-group-search" class="field" placeholder="Filter character or category..." />
+                <input type="text" id="voice-group-search" class="field" placeholder="Filter character or category..." data-i18n-placeholder="audio.voiceGroupSearch" />
                 <div class="item-list" id="voice-group-list"></div>
               </div>
               <div class="voice-pane">
-                <div class="voice-pane-title" id="active-voice-group-title">Select a voice or SFX category</div>
+                <div class="voice-pane-title" id="active-voice-group-title" data-i18n="audio.selectVoiceCat">Select a voice or SFX category</div>
                 <div class="item-list" id="voice-track-list"></div>
               </div>
             </div>
           </section>
         </div>
 
-        <div class="panel audio-bar ggx-audio-deck bgm-deck" id="bgm-footer-deck" title="Open Player">
-          <img id="bgm-deck-cover" class="bgm-cover-thumb hidden" title="Open Player" alt="" />
+        <div class="panel audio-bar ggx-audio-deck bgm-deck" id="bgm-footer-deck" title="Open Player" data-i18n-title="audio.openPlayer">
+          <img id="bgm-deck-cover" class="bgm-cover-thumb hidden" title="Open Player" data-i18n-title="audio.openPlayer" alt="" />
           <div class="ggx-deck-transport">
-            <button class="ggx-deck-nav" id="btn-deck-prev" title="Previous Track">⏮</button>
-            <button class="ggx-play-btn" id="btn-deck-play" title="Play / Pause">▶</button>
-            <button class="ggx-deck-nav" id="btn-deck-next" title="Next Track">⏭</button>
+            <button class="ggx-deck-nav" id="btn-deck-prev" title="Previous Track" data-i18n-title="audio.prevTrack">⏮</button>
+            <button class="ggx-play-btn" id="btn-deck-play" title="Play / Pause" data-i18n-title="audio.playPause">▶</button>
+            <button class="ggx-deck-nav" id="btn-deck-next" title="Next Track" data-i18n-title="audio.nextTrack">⏭</button>
           </div>
           <div class="ggx-eq" id="deck-eq" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
@@ -1027,7 +1027,7 @@
           <div class="ggx-deck-center">
             <div class="ggx-deck-meta">
               <div class="row" style="min-width:0; gap:8px;">
-                <div class="audio-bar-title" id="deck-title">No BGM track selected</div>
+                <div class="audio-bar-title" id="deck-title" data-i18n="audio.noBgm">No BGM track selected</div>
                 <span class="badge hidden" id="bgm-loop-badge"></span>
               </div>
               <span class="ggx-time" id="deck-time">00:00 / 00:00</span>
@@ -1041,10 +1041,10 @@
             </div>
           </div>
           <div class="ggx-deck-right">
-            <button class="ggx-pill-toggle" id="btn-deck-loop" title="Loop Track">↻ Loop</button>
-            <button class="ggx-deck-nav" id="btn-deck-mute" title="Mute / Unmute">🔊</button>
-            <input type="range" id="rng-deck-vol" class="ggx-vol-slider" min="0" max="1" step="0.02" value="0.8" title="Music Volume" />
-            <span class="bgm-expand-chevron" aria-hidden="true" title="Expand Fullscreen Player">
+            <button class="ggx-pill-toggle" id="btn-deck-loop" title="Loop Track" data-i18n-title="audio.loopTrack" data-i18n="audio.loopBtn">↻ Loop</button>
+            <button class="ggx-deck-nav" id="btn-deck-mute" title="Mute / Unmute" data-i18n-title="audio.muteTip">🔊</button>
+            <input type="range" id="rng-deck-vol" class="ggx-vol-slider" min="0" max="1" step="0.02" value="0.8" title="Music Volume" data-i18n-title="audio.musicVol" />
+            <span class="bgm-expand-chevron" aria-hidden="true" title="Expand Fullscreen Player" data-i18n-title="audio.expandPlayer">
               <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
           </div>
@@ -1059,7 +1059,7 @@
               <div class="about-hero-head">
                 <h1 class="about-title">GGXView</h1>
               </div>
-              <p class="about-lead">
+              <p class="about-lead" data-i18n="about.heroDesc">
                 Interactive archive and viewer for Muv-Luv Girls Garden X — browse student directories, story &amp; event episodes, 2D live ADV scenes, Smart Device Talk &amp; Tweety, Lobby, Spine models, gallery artwork, and soundtracks.
               </p>
             </section>
@@ -1104,10 +1104,10 @@
                   <div class="about-sync-status hidden" id="about-sync-status" role="status" aria-live="polite"></div>
                 </div>
                 <div class="about-import-actions">
-                  <button type="button" class="btn accent" id="btn-import-data" title="Open Asset Importer" data-i18n="about.importer.openBtn">
+                  <button type="button" class="btn accent" id="btn-import-data" title="Open Asset Importer" data-i18n-title="about.importer.openBtn" data-i18n="about.importer.openBtn">
                     Open Asset Importer
                   </button>
-                  <button type="button" class="btn ggx-sync-btn" id="btn-sync-github-scenes" title="Sync community scenes from Git">
+                  <button type="button" class="btn ggx-sync-btn" id="btn-sync-github-scenes" title="Sync community scenes from Git" data-i18n-title="about.importer.syncTip">
                     <svg class="ggx-sync-icon" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
                       <path d="M16.2 10a6.2 6.2 0 1 1-1.6-4.15M16.2 3.8v2.9h-2.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
@@ -1125,7 +1125,7 @@
                     <div class="about-pref-head">
                       <span class="about-pref-label" data-i18n="prefs.theme.label">Theme</span>
                     </div>
-                    <div class="theme-slider-switch" id="pref-theme-switch" role="radiogroup" aria-label="Theme mode" data-mode="light">
+                    <div class="theme-slider-switch" id="pref-theme-switch" role="radiogroup" aria-label="Theme mode" data-i18n-aria-label="prefs.theme.aria" data-mode="light">
                       <span class="theme-slider-thumb" aria-hidden="true"></span>
                       <button type="button" class="theme-slider-opt is-active" role="radio" data-theme-choice="light" aria-checked="true">
                         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.2v2.1M10 15.7v2.1M2.2 10h2.1M15.7 10h2.1M4.5 4.5l1.5 1.5M14 14l1.5 1.5M15.5 4.5L14 6M6 14l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -1146,8 +1146,9 @@
                     <div class="about-pref-head">
                       <label class="about-pref-label" for="pref-language-select" data-i18n="prefs.lang.label">Language</label>
                     </div>
-                    <select class="field" id="pref-language-select" aria-label="Language">
+                    <select class="field" id="pref-language-select" aria-label="Language" data-i18n-aria-label="prefs.lang.label">
                       <option value="en" selected>English</option>
+                      <option value="id">Bahasa Indonesia</option>
                     </select>
                   </div>
                 </div>
@@ -1156,33 +1157,33 @@
 
             <section class="wiki-box about-credits-box">
               <div class="wiki-box-head">
-                <h2>Credits &amp; Non-Commercial Notice</h2>
+                <h2 data-i18n="about.credits.title">Credits &amp; Non-Commercial Notice</h2>
               </div>
               <footer class="wiki-copyright-footer about-cr-inline" id="about-copyright-footer">
                 <img class="wiki-cr-logo" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/curtain_logo.png" alt="Muv-Luv Girls Garden X" />
                 <div class="wiki-cr-legal">
                   <p class="wiki-cr-notice">© Muv-Luv: The Answer / EXNOA LLC / KMS, Inc. All rights reserved.</p>
-                  <p class="wiki-cr-disclaimer">
-                    All characters, illustrations, Spine &amp; Live2D animations, voice recordings, music, story scripts, UI graphics, names, and trademarks of <strong>Muv-Luv Girls Garden X</strong> are the exclusive property of their respective copyright holders and publishers (Muv-Luv: The Answer, EXNOA LLC, and KMS, Inc.).
+                  <p class="wiki-cr-disclaimer" data-i18n="about.credits.disclaimer">
+                    All characters, illustrations, Spine &amp; Live2D animations, voice recordings, music, story scripts, UI graphics, names, and trademarks of Muv-Luv Girls Garden X are the exclusive property of their respective copyright holders and publishers (Muv-Luv: The Answer, EXNOA LLC, and KMS, Inc.).
                   </p>
                 </div>
               </footer>
               <div class="about-legal-points">
                 <div class="about-legal-item">
-                  <strong>Strictly Non-Commercial &amp; Ad-Free</strong>
-                  <span>GGXView is operated entirely free of charge with no advertisements, paywalls, sponsorships, donations, or commercial monetization of any kind.</span>
+                  <strong data-i18n="about.credits.p1Title">Strictly Non-Commercial &amp; Ad-Free</strong>
+                  <span data-i18n="about.credits.p1Desc">GGXView is operated entirely free of charge with no advertisements, paywalls, sponsorships, donations, or commercial monetization of any kind.</span>
                 </div>
                 <div class="about-legal-item">
-                  <strong>Independent Fan Archive</strong>
-                  <span>Created strictly for archival preservation, study, and community reference. This project is unofficial and is not affiliated with, sponsored by, or endorsed by the rights holders.</span>
+                  <strong data-i18n="about.credits.p2Title">Independent Fan Archive</strong>
+                  <span data-i18n="about.credits.p2Desc">Created strictly for archival preservation, study, and community reference. This project is unofficial and is not affiliated with, sponsored by, or endorsed by the rights holders.</span>
                 </div>
                 <div class="about-legal-item">
-                  <strong>No Ownership Claimed</strong>
-                  <span>GGXView claims no ownership over any game assets displayed on this site. All original copyrights and trademarks remain solely with their respective creators and publishers.</span>
+                  <strong data-i18n="about.credits.p3Title">No Ownership Claimed</strong>
+                  <span data-i18n="about.credits.p3Desc">GGXView claims no ownership over any game assets displayed on this site. All original copyrights and trademarks remain solely with their respective creators and publishers.</span>
                 </div>
                 <div class="about-legal-item">
-                  <strong>Official Support &amp; Rights Holder Requests</strong>
-                  <span>Please support the official release of Muv-Luv Girls Garden X. Any legitimate removal or modification request from the copyright holders will be honored promptly.</span>
+                  <strong data-i18n="about.credits.p4Title">Official Support &amp; Rights Holder Requests</strong>
+                  <span data-i18n="about.credits.p4Desc">Please support the official release of Muv-Luv Girls Garden X. Any legitimate removal or modification request from the copyright holders will be honored promptly.</span>
                 </div>
               </div>
             </section>
@@ -1193,16 +1194,16 @@
   </div>
 
   <!-- Fullscreen Music Jukebox Overlay (expands from BGM Footer) -->
-  <div class="bgm-fs-overlay hidden" id="bgm-fs-overlay" role="dialog" aria-label="Soundtrack Player">
+  <div class="bgm-fs-overlay hidden" id="bgm-fs-overlay" role="dialog" aria-label="Soundtrack Player" data-i18n-aria-label="audio.soundtrackPlayer">
     <div class="bgm-fs-backdrop">
       <img id="bgm-fs-backdrop-img" alt="" />
     </div>
-    <div class="bgm-fs-topbar" id="bgm-fs-topbar" title="Click bar to minimize to footer">
+    <div class="bgm-fs-topbar" id="bgm-fs-topbar" title="Click bar to minimize to footer" data-i18n-title="audio.minimizeBar">
       <div class="bgm-fs-brand">
-        <span class="bgm-fs-now-pill">NOW PLAYING</span>
+        <span class="bgm-fs-now-pill" data-i18n="audio.nowPlaying">NOW PLAYING</span>
         <span class="badge hidden" id="bgm-fs-cat-badge"></span>
       </div>
-      <span class="bgm-min-chevron" id="btn-bgm-fs-close" aria-label="Minimize player" title="Minimize to footer">
+      <span class="bgm-min-chevron" id="btn-bgm-fs-close" aria-label="Minimize player" data-i18n-aria-label="audio.minimizePlayer" title="Minimize to footer" data-i18n-title="audio.minimizeFooter">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -1210,7 +1211,7 @@
     </div>
     <div class="bgm-fs-body">
       <div class="bgm-fs-art-col">
-        <div class="bgm-fs-cover-frame" id="bgm-fs-cover-trigger" title="View Cover Art">
+        <div class="bgm-fs-cover-frame" id="bgm-fs-cover-trigger" title="View Cover Art" data-i18n-title="audio.viewCover">
           <img id="bgm-fs-cover" class="hidden" alt="OST Cover Art" />
           <div class="bgm-fs-cover-placeholder" id="bgm-fs-cover-empty">♪</div>
           <span class="bgm-fs-art-zoom" id="bgm-fs-art-hint" aria-hidden="true">
@@ -1222,7 +1223,7 @@
         <div class="bgm-fs-eq ggx-eq" id="bgm-fs-eq" aria-hidden="true">
           <span></span><span></span><span></span><span></span><span></span>
         </div>
-        <h2 class="bgm-fs-title" id="bgm-fs-title">No BGM track selected</h2>
+        <h2 class="bgm-fs-title" id="bgm-fs-title" data-i18n="audio.noBgm">No BGM track selected</h2>
         <div class="bgm-fs-artist hidden" id="bgm-fs-artist"></div>
         <div class="bgm-fs-meta-row">
           <span class="badge hidden" id="bgm-fs-loop-badge"></span>
@@ -1236,19 +1237,19 @@
           </div>
         </div>
         <div class="bgm-fs-controls">
-          <button class="ggx-deck-nav lg" id="btn-bgm-fs-prev" title="Previous Track">⏮</button>
-          <button class="ggx-play-btn lg" id="btn-bgm-fs-play" title="Play / Pause">▶</button>
-          <button class="ggx-deck-nav lg" id="btn-bgm-fs-next" title="Next Track">⏭</button>
-          <button class="ggx-pill-toggle" id="btn-bgm-fs-loop" title="Loop Track">↻ Loop</button>
-          <button class="ggx-deck-nav" id="btn-bgm-fs-mute" title="Mute / Unmute">🔊</button>
-          <input type="range" id="rng-bgm-fs-vol" class="ggx-vol-slider" min="0" max="1" step="0.02" value="0.8" title="Music Volume" />
+          <button class="ggx-deck-nav lg" id="btn-bgm-fs-prev" title="Previous Track" data-i18n-title="audio.prevTrack">⏮</button>
+          <button class="ggx-play-btn lg" id="btn-bgm-fs-play" title="Play / Pause" data-i18n-title="audio.playPause">▶</button>
+          <button class="ggx-deck-nav lg" id="btn-bgm-fs-next" title="Next Track" data-i18n-title="audio.nextTrack">⏭</button>
+          <button class="ggx-pill-toggle" id="btn-bgm-fs-loop" title="Loop Track" data-i18n-title="audio.loopTrack" data-i18n="audio.loopBtn">↻ Loop</button>
+          <button class="ggx-deck-nav" id="btn-bgm-fs-mute" title="Mute / Unmute" data-i18n-title="audio.muteTip">🔊</button>
+          <input type="range" id="rng-bgm-fs-vol" class="ggx-vol-slider" min="0" max="1" step="0.02" value="0.8" title="Music Volume" data-i18n-title="audio.musicVol" />
         </div>
         <div class="bgm-fs-queue-head-row">
-          <span class="bgm-fs-queue-head">Playlist Queue</span>
+          <span class="bgm-fs-queue-head" data-i18n="audio.playlistQueue">Playlist Queue</span>
           <div class="chips" id="bgm-fs-cat-chips">
-            <button class="chip active" data-cat="all">All</button>
-            <button class="chip" data-cat="instrumental">Instrumental</button>
-            <button class="chip" data-cat="vocal">Vocal</button>
+            <button class="chip active" data-cat="all" data-i18n="audio.all">All</button>
+            <button class="chip" data-cat="instrumental" data-i18n="audio.instrumental">Instrumental</button>
+            <button class="chip" data-cat="vocal" data-i18n="audio.vocal">Vocal</button>
           </div>
         </div>
         <div class="bgm-fs-queue" id="bgm-fs-queue"></div>
@@ -1263,23 +1264,23 @@
       <div class="modal-head">
         <div>
           <div class="modal-title-row">
-            <div class="modal-title" id="lb-title">Illustration</div>
+            <div class="modal-title" id="lb-title" data-i18n="modal.illustration">Illustration</div>
             <span class="lb-index-pill hidden" id="lb-index-pill">1 / 1</span>
           </div>
           <div class="modal-sub" id="lb-sub"></div>
         </div>
         <div class="subbar-actions">
-          <button class="btn hidden" id="lb-jump-card">Card Info</button>
-          <button class="btn hidden" id="lb-jump-char">Open Character</button>
-          <button class="btn" id="lb-full">⛶ Fullscreen</button>
-          <a id="lb-download" class="btn accent" download>Save</a>
-          <button id="lb-close" class="btn primary">Close</button>
+          <button class="btn hidden" id="lb-jump-card" data-i18n="modal.cardInfo">Card Info</button>
+          <button class="btn hidden" id="lb-jump-char" data-i18n="modal.openChar">Open Character</button>
+          <button class="btn" id="lb-full" data-i18n="spine.fullscreen">⛶ Fullscreen</button>
+          <a id="lb-download" class="btn accent" download data-i18n="modal.save">Save</a>
+          <button id="lb-close" class="btn primary" data-i18n="modal.close">Close</button>
         </div>
       </div>
       <div class="modal-viewer-wrap">
-        <button type="button" class="lb-nav-btn lb-nav-prev hidden" id="lb-prev" title="Previous (←)" aria-label="Previous image">‹</button>
+        <button type="button" class="lb-nav-btn lb-nav-prev hidden" id="lb-prev" title="Previous (←)" data-i18n-title="modal.prevKey" aria-label="Previous image" data-i18n-aria-label="modal.prevImg">‹</button>
         <div class="modal-viewer" id="lb-body"></div>
-        <button type="button" class="lb-nav-btn lb-nav-next hidden" id="lb-next" title="Next (→)" aria-label="Next image">›</button>
+        <button type="button" class="lb-nav-btn lb-nav-next hidden" id="lb-next" title="Next (→)" data-i18n-title="modal.nextKey" aria-label="Next image" data-i18n-aria-label="modal.nextImg">›</button>
       </div>
     </div>
   </div>
@@ -1290,38 +1291,38 @@
     <div class="modal-sheet picker-sheet">
       <div class="modal-head">
         <div>
-          <div class="modal-title" id="picker-title">Assign Audio Clip</div>
-          <div class="modal-sub" id="picker-sub">Browse character voices &amp; sound effects with instant preview</div>
+          <div class="modal-title" id="picker-title" data-i18n="modal.assignAudio">Assign Audio Clip</div>
+          <div class="modal-sub" id="picker-sub" data-i18n="modal.assignAudioSub">Browse character voices &amp; sound effects with instant preview</div>
         </div>
         <div class="subbar-actions">
-          <button class="btn" id="btn-picker-clear">Set Silent</button>
-          <button class="btn primary" id="btn-picker-close">Close</button>
+          <button class="btn" id="btn-picker-clear" data-i18n="modal.setSilent">Set Silent</button>
+          <button class="btn primary" id="btn-picker-close" data-i18n="modal.close">Close</button>
         </div>
       </div>
 
       <div class="picker-bar">
         <div class="chips" id="picker-bank-chips">
-          <button class="chip active" data-bank="SUGGESTED">Suggested</button>
-          <button class="chip" data-bank="ASA">Scene</button>
-          <button class="chip" data-bank="ASCS">Home &amp; Lounge</button>
-          <button class="chip" data-bank="ASS">Special</button>
-          <button class="chip" data-bank="ASCB">Battle</button>
-          <button class="chip" data-bank="ASCM">Expressions</button>
-          <button class="chip" data-bank="ASTM">Talk</button>
-          <button class="chip" data-bank="ASASE">Story SFX</button>
-          <button class="chip" data-bank="SE">Battle SFX</button>
-          <button class="chip" data-bank="LocalSFX">System SFX</button>
-          <button class="chip" data-bank="ALL">All</button>
+          <button class="chip active" data-bank="SUGGESTED" data-i18n="modal.suggested">Suggested</button>
+          <button class="chip" data-bank="ASA" data-i18n="modal.scene">Scene</button>
+          <button class="chip" data-bank="ASCS" data-i18n="audio.homeLounge">Home &amp; Lounge</button>
+          <button class="chip" data-bank="ASS" data-i18n="audio.special">Special</button>
+          <button class="chip" data-bank="ASCB" data-i18n="audio.battle">Battle</button>
+          <button class="chip" data-bank="ASCM" data-i18n="audio.expressions">Expressions</button>
+          <button class="chip" data-bank="ASTM" data-i18n="audio.talk">Talk</button>
+          <button class="chip" data-bank="ASASE" data-i18n="audio.storySfx">Story SFX</button>
+          <button class="chip" data-bank="SE" data-i18n="audio.battleSfx">Battle SFX</button>
+          <button class="chip" data-bank="LocalSFX" data-i18n="audio.systemSfx">System SFX</button>
+          <button class="chip" data-bank="ALL" data-i18n="audio.all">All</button>
         </div>
-        <input type="text" id="picker-search" class="field" placeholder="Search character or clip title..." />
+        <input type="text" id="picker-search" class="field" placeholder="Search character or clip title..." data-i18n-placeholder="modal.searchClip" />
       </div>
 
       <div class="picker-preview-bar ggx-mini-player">
         <audio id="picker-preview-audio" class="hidden"></audio>
-        <button class="ggx-play-btn sm" id="btn-picker-play" title="Play / Pause preview">▶</button>
+        <button class="ggx-play-btn sm" id="btn-picker-play" title="Play / Pause preview" data-i18n-title="modal.previewTip">▶</button>
         <div class="ggx-mini-main">
           <div class="ggx-mini-top">
-            <span class="tile-meta" id="picker-preview-label">Click any clip to preview</span>
+            <span class="tile-meta" id="picker-preview-label" data-i18n="modal.clickPreview">Click any clip to preview</span>
             <div class="row" style="gap:8px">
               <span class="badge ok" id="picker-duration-info">—</span>
               <span class="ggx-time" id="picker-time">00:00 / 00:00</span>
@@ -1352,28 +1353,28 @@
     <div class="modal-sheet picker-sheet">
       <div class="modal-head">
         <div>
-          <div class="modal-title" id="spine-picker-title">Select Spine Model</div>
-          <div class="modal-sub" id="spine-picker-sub">Filter by category or search heroine/CG Spine model</div>
+          <div class="modal-title" id="spine-picker-title" data-i18n="modal.selectSpine">Select Spine Model</div>
+          <div class="modal-sub" id="spine-picker-sub" data-i18n="modal.selectSpineSub">Filter by category or search heroine/CG Spine model</div>
         </div>
         <div class="subbar-actions">
-          <button class="btn" id="btn-spine-picker-clear">No Spine</button>
-          <button class="btn primary" id="btn-spine-picker-close">Close</button>
+          <button class="btn" id="btn-spine-picker-clear" data-i18n="modal.noSpine">No Spine</button>
+          <button class="btn primary" id="btn-spine-picker-close" data-i18n="modal.close">Close</button>
         </div>
       </div>
 
       <div class="picker-bar">
         <div class="chips" id="spine-picker-chips">
-          <button class="chip active" data-prefix="ALL">All</button>
-          <button class="chip" data-prefix="SCS">Standing</button>
-          <button class="chip" data-prefix="SBSX">H-CG</button>
-          <button class="chip" data-prefix="SBCV">Cockpit</button>
-          <button class="chip" data-prefix="SCBS">Back View</button>
-          <button class="chip" data-prefix="SBES">Skill Cut-In</button>
-          <button class="chip" data-prefix="SBC">Battle</button>
-          <button class="chip" data-prefix="SBM">MG / Mecha</button>
-          <button class="chip" data-prefix="SAS">Title</button>
+          <button class="chip active" data-prefix="ALL" data-i18n="audio.all">All</button>
+          <button class="chip" data-prefix="SCS" data-i18n="spine.opt.standing">Standing</button>
+          <button class="chip" data-prefix="SBSX" data-i18n="spine.opt.hcg">H-CG</button>
+          <button class="chip" data-prefix="SBCV" data-i18n="spine.opt.cockpit">Cockpit</button>
+          <button class="chip" data-prefix="SCBS" data-i18n="spine.opt.backView">Back View</button>
+          <button class="chip" data-prefix="SBES" data-i18n="spine.opt.skillCutin">Skill Cut-In</button>
+          <button class="chip" data-prefix="SBC" data-i18n="spine.opt.battle">Battle</button>
+          <button class="chip" data-prefix="SBM" data-i18n="spine.opt.mecha">MG / Mecha</button>
+          <button class="chip" data-prefix="SAS" data-i18n="spine.opt.title">Title</button>
         </div>
-        <input type="text" id="spine-picker-search" class="field" placeholder="Search character or model..." />
+        <input type="text" id="spine-picker-search" class="field" placeholder="Search character or model..." data-i18n-placeholder="spine.searchModel" />
       </div>
 
       <div class="picker-col-right" style="padding:10px; overflow-y:auto;">
@@ -1388,18 +1389,18 @@
     <div class="modal-sheet card-detail-sheet">
       <div class="modal-head">
         <div>
-          <div class="modal-title" id="cd-modal-title">Card Details</div>
+          <div class="modal-title" id="cd-modal-title" data-i18n="modal.cardDetails">Card Details</div>
           <div class="modal-sub" id="cd-modal-sub"></div>
         </div>
         <div class="subbar-actions">
-          <button class="btn accent" id="cd-btn-full-art">View Full Art</button>
-          <a id="cd-btn-download" class="btn" download>Save PNG</a>
-          <button id="cd-btn-close" class="btn primary">Close</button>
+          <button class="btn accent" id="cd-btn-full-art" data-i18n="modal.viewFullArt">View Full Art</button>
+          <a id="cd-btn-download" class="btn" download data-i18n="spine.savePng">Save PNG</a>
+          <button id="cd-btn-close" class="btn primary" data-i18n="modal.close">Close</button>
         </div>
       </div>
       <div class="card-detail-body">
         <div class="card-detail-media-col" id="cd-media-stage">
-          <div class="card-detail-art-frame" id="cd-art-trigger" title="View Full Artwork">
+          <div class="card-detail-art-frame" id="cd-art-trigger" title="View Full Artwork" data-i18n-title="chars.viewFullArt">
             <img id="cd-modal-img" crossorigin="anonymous" alt="Card Artwork" />
             <img id="cd-modal-rarity-img" class="cd-rarity-img hidden" alt="" />
             <span class="char-card-rarity hidden" id="cd-modal-rarity">SSR</span>
@@ -1425,17 +1426,17 @@
     <div class="modal-sheet import-sheet">
       <div class="modal-head">
         <div>
-          <div class="modal-title">Import Data</div>
+          <div class="modal-title" data-i18n="modal.importData">Import Data</div>
           <div class="modal-sub" id="import-last-meta"></div>
         </div>
         <div class="subbar-actions">
-          <button id="btn-import-close" class="btn primary">Close</button>
+          <button id="btn-import-close" class="btn primary" data-i18n="modal.close">Close</button>
         </div>
       </div>
 
       <div class="import-modal-body">
         <div class="import-example-paths">
-          <div class="import-path-title">Default Game Data Locations</div>
+          <div class="import-path-title" data-i18n="modal.defaultLocations">Default Game Data Locations</div>
           <code>%USERPROFILE%\AppData\LocalLow\Unity\KMS_マブラヴ・ガールズガーデン</code>
           <code>%USERPROFILE%\AppData\LocalLow\KMS\マブラヴ・ガールズガーデン</code>
         </div>
@@ -1446,8 +1447,8 @@
             <span class="import-val-pill" id="val-unity-status"></span>
           </div>
           <div class="import-input-row">
-            <input type="text" id="inp-unity-dir" class="field" placeholder="Select folder..." autocomplete="off" />
-            <button type="button" class="btn" id="btn-browse-unity">Browse</button>
+            <input type="text" id="inp-unity-dir" class="field" placeholder="Select folder..." data-i18n-placeholder="modal.selectFolder" autocomplete="off" />
+            <button type="button" class="btn" id="btn-browse-unity" data-i18n="modal.browse">Browse</button>
           </div>
         </div>
 
@@ -1457,8 +1458,8 @@
             <span class="import-val-pill" id="val-local-status"></span>
           </div>
           <div class="import-input-row">
-            <input type="text" id="inp-local-dir" class="field" placeholder="Select folder..." autocomplete="off" />
-            <button type="button" class="btn" id="btn-browse-local">Browse</button>
+            <input type="text" id="inp-local-dir" class="field" placeholder="Select folder..." data-i18n-placeholder="modal.selectFolder" autocomplete="off" />
+            <button type="button" class="btn" id="btn-browse-local" data-i18n="modal.browse">Browse</button>
           </div>
         </div>
 
@@ -1477,19 +1478,19 @@
           <div class="import-stats-grid">
             <div class="import-stat-tile st-new">
               <span class="import-stat-v" id="imp-st-created">0</span>
-              <span class="import-stat-k">Added</span>
+              <span class="import-stat-k" data-i18n="modal.added">Added</span>
             </div>
             <div class="import-stat-tile st-upd">
               <span class="import-stat-v" id="imp-st-updated">0</span>
-              <span class="import-stat-k">Updated</span>
+              <span class="import-stat-k" data-i18n="modal.updated">Updated</span>
             </div>
             <div class="import-stat-tile st-skip">
               <span class="import-stat-v" id="imp-st-skipped">0</span>
-              <span class="import-stat-k">Skipped</span>
+              <span class="import-stat-k" data-i18n="modal.skipped">Skipped</span>
             </div>
             <div class="import-stat-tile st-err">
               <span class="import-stat-v" id="imp-st-errors">0</span>
-              <span class="import-stat-k">Errors</span>
+              <span class="import-stat-k" data-i18n="modal.errors">Errors</span>
             </div>
           </div>
           <div class="import-error-msg hidden" id="import-error-msg"></div>
@@ -1498,24 +1499,24 @@
 
       <div class="import-modal-foot">
         <div class="import-foot-left">
-          <button type="button" class="btn danger hidden" id="btn-import-cancel">Cancel</button>
+          <button type="button" class="btn danger hidden" id="btn-import-cancel" data-i18n="modal.cancel">Cancel</button>
         </div>
         <div class="import-foot-right">
-          <button type="button" class="btn accent" id="btn-import-start" disabled>Import</button>
+          <button type="button" class="btn accent" id="btn-import-start" disabled data-i18n="modal.importBtn">Import</button>
         </div>
       </div>
     </div>
   </div>
 
-  <button type="button" class="floating-top-btn hidden" id="btn-scroll-top" title="Back to top" aria-label="Back to top">
+  <button type="button" class="floating-top-btn hidden" id="btn-scroll-top" title="Back to top" data-i18n-title="nav.backToTop" aria-label="Back to top" data-i18n-aria-label="nav.backToTop">
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </button>
 
   <script src="./config.js"></script>
-  <script src="./cloud_adapter.js?v=86"></script>
+  <script src="./cloud_adapter.js?v=87"></script>
   <script src="./vfx_engine.js?v=8"></script>
-  <script src="./app.js?v=98"></script>
+  <script src="./app.js?v=99"></script>
 </body>
 </html>

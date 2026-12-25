@@ -11,6 +11,19 @@
   const API_BASE = String(cfg.apiBaseUrl || "https://api.ggxview.cc").replace(/\/+$/, "");
   const TURNSTILE_SITE_KEY = String(cfg.turnstileSiteKey || "").trim();
 
+  const _t = (key, fallback = "", vars = null) => {
+    if (window.GGXLocale && typeof window.GGXLocale.ui === "function") {
+      return window.GGXLocale.ui(key, fallback, vars);
+    }
+    let out = String(fallback || key);
+    if (vars && typeof vars === "object") {
+      for (const [vk, vv] of Object.entries(vars)) {
+        out = out.replace(new RegExp(`\\{${vk}\\}`, "g"), String(vv));
+      }
+    }
+    return out;
+  };
+
   const origFetch = window.fetch.bind(window);
 
   const state = {
@@ -92,7 +105,9 @@
           return _sessionToken;
         }
         if (res.status === 403 && data?.action === "turnstile_required" && !turnstileToken) {
-          const tsTok = await _promptTurnstileModal("Please complete verification to continue browsing.");
+          const tsTok = await _promptTurnstileModal(
+            _t("cloud.turnstile.browseSub", "Please complete verification to continue browsing.")
+          );
           if (tsTok) {
             const retry = await origFetch(`${API_BASE}/api/session`, {
               method: "POST",
@@ -193,8 +208,9 @@
     });
   }
 
-  function _promptTurnstileModal(subtitle = "Please complete verification to continue saving files.") {
+  function _promptTurnstileModal(subtitle = "") {
     if (!TURNSTILE_SITE_KEY) return Promise.resolve("");
+    const effectiveSubtitle = subtitle || _t("cloud.turnstile.sub", "Please complete verification to continue saving files.");
     return new Promise(async (resolve) => {
       const ok = await _ensureTurnstileScript();
       if (!ok || !window.turnstile) return resolve("");
@@ -210,15 +226,19 @@
         "display:flex;align-items:center;justify-content:center;padding:16px;";
       overlay.innerHTML = `
         <div style="background:${isDark ? "#121f36" : "#ffffff"};color:${isDark ? "#e6f0ff" : "#12253f"};border:1.5px solid ${isDark ? "#29436b" : "#cfe0f4"};border-radius:14px;padding:20px 22px;max-width:380px;width:100%;box-shadow:0 18px 48px rgba(0,0,0,0.42);text-align:center;">
-          <div style="font-size:16px;font-weight:800;margin-bottom:6px;">Verification Required</div>
+          <div id="ggx-stepup-title" style="font-size:16px;font-weight:800;margin-bottom:6px;"></div>
           <div id="ggx-stepup-sub" style="font-size:13px;color:${isDark ? "#94add0" : "#4a607a"};margin-bottom:14px;"></div>
           <div id="ggx-stepup-widget" style="display:flex;justify-content:center;min-height:68px;margin-bottom:12px;"></div>
-          <button type="button" id="ggx-stepup-cancel" style="padding:7px 16px;border-radius:8px;border:1px solid ${isDark ? "#2c466e" : "#cad8ea"};background:${isDark ? "#182946" : "#f4f8fd"};color:${isDark ? "#dce9ff" : "#274469"};font-weight:700;cursor:pointer;">Cancel</button>
+          <button type="button" id="ggx-stepup-cancel" style="padding:7px 16px;border-radius:8px;border:1px solid ${isDark ? "#2c466e" : "#cad8ea"};background:${isDark ? "#182946" : "#f4f8fd"};color:${isDark ? "#dce9ff" : "#274469"};font-weight:700;cursor:pointer;"></button>
         </div>
       `;
       document.body.appendChild(overlay);
+      const titleEl = overlay.querySelector("#ggx-stepup-title");
+      if (titleEl) titleEl.textContent = _t("cloud.turnstile.title", "Verification Required");
       const subEl = overlay.querySelector("#ggx-stepup-sub");
-      if (subEl) subEl.textContent = subtitle;
+      if (subEl) subEl.textContent = effectiveSubtitle;
+      const cancelEl = overlay.querySelector("#ggx-stepup-cancel");
+      if (cancelEl) cancelEl.textContent = _t("modal.cancel", "Cancel");
 
       let settled = false;
       let widgetId = null;
@@ -288,30 +308,36 @@
 
       if (res.status === 403 && data.action === "turnstile_required") {
         const tsTok = await _promptTurnstileModal(
-          "Please verify you are human to continue downloading."
+          _t("cloud.turnstile.downloadSub", "Please verify you are human to continue downloading.")
         );
         if (!tsTok) {
-          _showGuardToast("Download cancelled.", false);
+          _showGuardToast(_t("cloud.download.cancelled", "Download cancelled."), false);
           return { allowed: false, reason: "cancelled" };
         }
         const retryRes = await sendReq(tok, tsTok);
         const retryData = await retryRes.json().catch(() => ({}));
         if (retryRes.ok && retryData.ok) return { allowed: true, data: retryData };
         if (retryData.action === "cooldown") {
-          _showGuardToast(`Please wait ${retryData.retryAfterSec || 45}s before saving another file.`, true);
+          _showGuardToast(
+            _t("cloud.download.cooldown", "Please wait {sec}s before saving another file.", { sec: retryData.retryAfterSec || 45 }),
+            true
+          );
           return { allowed: false, reason: "cooldown" };
         }
-        _showGuardToast("Download limit reached. Please try again later.", true);
+        _showGuardToast(_t("cloud.download.limitReached", "Download limit reached. Please try again later."), true);
         return { allowed: false, reason: retryData.action || "denied" };
       }
 
       if (res.status === 429 && data.action === "cooldown") {
-        _showGuardToast(`Please wait ${data.retryAfterSec || 45}s before saving another file.`, true);
+        _showGuardToast(
+          _t("cloud.download.cooldown", "Please wait {sec}s before saving another file.", { sec: data.retryAfterSec || 45 }),
+          true
+        );
         return { allowed: false, reason: "cooldown" };
       }
 
       if (res.status === 429 || res.status === 403) {
-        _showGuardToast("Download limit reached. Please try again later.", true);
+        _showGuardToast(_t("cloud.download.limitReached", "Download limit reached. Please try again later."), true);
         return { allowed: false, reason: data.action || "blocked" };
       }
 
@@ -944,24 +970,24 @@
     modalBody.innerHTML = `
       <div class="import-field-card">
         <div class="import-field-head">
-          <label class="import-field-label" for="cloud-inp-unity">1. Unity Data Folder</label>
+          <label class="import-field-label" for="cloud-inp-unity" data-i18n="cloud.import.unityLabel">1. Unity Data Folder</label>
           <span class="import-val-pill" id="cloud-unity-pill"></span>
         </div>
-        <div class="import-copy-path" data-copy-path="${UNITY_DEFAULT_PATH}" title="Click to copy path">
+        <div class="import-copy-path" data-copy-path="${UNITY_DEFAULT_PATH}" title="Click to copy path" data-i18n-title="cloud.import.copyTip">
           <code>${UNITY_DEFAULT_PATH}</code>
-          <button type="button" class="import-copy-btn">Copy</button>
+          <button type="button" class="import-copy-btn" data-i18n="cloud.import.copy">Copy</button>
         </div>
         <input type="file" id="cloud-inp-unity" webkitdirectory multiple class="field" />
       </div>
 
       <div class="import-field-card">
         <div class="import-field-head">
-          <label class="import-field-label" for="cloud-inp-local">2. Local Data Folder</label>
+          <label class="import-field-label" for="cloud-inp-local" data-i18n="cloud.import.localLabel">2. Local Data Folder</label>
           <span class="import-val-pill" id="cloud-local-pill"></span>
         </div>
-        <div class="import-copy-path" data-copy-path="${LOCAL_DEFAULT_PATH}" title="Click to copy path">
+        <div class="import-copy-path" data-copy-path="${LOCAL_DEFAULT_PATH}" title="Click to copy path" data-i18n-title="cloud.import.copyTip">
           <code>${LOCAL_DEFAULT_PATH}</code>
-          <button type="button" class="import-copy-btn">Copy</button>
+          <button type="button" class="import-copy-btn" data-i18n="cloud.import.copy">Copy</button>
         </div>
         <input type="file" id="cloud-inp-local" webkitdirectory multiple class="field" />
       </div>
@@ -970,7 +996,7 @@
 
       <div class="import-progress-box hidden" id="cloud-progress-box">
         <div class="import-prog-head">
-          <span class="import-phase-lbl" id="cloud-phase-lbl">Preparing...</span>
+          <span class="import-phase-lbl" id="cloud-phase-lbl" data-i18n="cloud.import.preparing">Preparing...</span>
           <span class="import-pct-lbl" id="cloud-pct-lbl">0%</span>
         </div>
         <div class="import-bar-track">
@@ -983,6 +1009,9 @@
         <div class="import-error-msg hidden" id="cloud-error-msg"></div>
       </div>
     `;
+    if (window.GGXLocale && typeof window.GGXLocale.applyUiTranslations === "function") {
+      window.GGXLocale.applyUiTranslations(modalBody);
+    }
 
     modalBody.querySelectorAll(".import-copy-path").forEach((box) => {
       const copyText = box.getAttribute("data-copy-path") || "";
@@ -1001,10 +1030,10 @@
           ta.remove();
         }
         if (btn) {
-          btn.textContent = "Copied!";
+          btn.textContent = _t("cloud.import.copied", "Copied!");
           btn.classList.add("copied");
           setTimeout(() => {
-            btn.textContent = "Copy";
+            btn.textContent = _t("cloud.import.copy", "Copy");
             btn.classList.remove("copied");
           }, 1400);
         }
@@ -1078,7 +1107,9 @@
     function showSanitizedError(code, hint = "") {
       progBox.classList.remove("hidden");
       errMsgEl.classList.remove("hidden");
-      errMsgEl.textContent = hint ? `${hint} (Code: ${code})` : `Import error (Code: ${code})`;
+      errMsgEl.textContent = hint
+        ? _t("cloud.import.errHint", "{hint} (Code: {code})", { hint, code })
+        : _t("cloud.import.errCode", "Import error (Code: {code})", { code });
     }
 
     function clearError() {
@@ -1105,21 +1136,43 @@
       }
     }
 
-    inpUnity.addEventListener("change", () => {
-      cachedScanSig = "";
-      cachedDeltaFiles = null;
-      const valid = [...inpUnity.files].filter((f) => ALLOWED_UNITY_RE.test(normalizeSubPath(f.webkitRelativePath)));
-      validUnityCount = valid.length;
+    function renderSelectionPills() {
       if (validUnityCount > 0) {
-        pillUnity.textContent = `${validUnityCount.toLocaleString()} bundles detected`;
+        pillUnity.textContent = _t("cloud.import.bundlesDetected", "{count} bundles detected", { count: validUnityCount.toLocaleString() });
         pillUnity.className = "import-val-pill ok";
-      } else if (inpUnity.files.length > 0) {
-        pillUnity.textContent = "No valid bundles";
+      } else if (inpUnity.files && inpUnity.files.length > 0) {
+        pillUnity.textContent = _t("cloud.import.noValidBundles", "No valid bundles");
         pillUnity.className = "import-val-pill err";
       } else {
         pillUnity.textContent = "";
         pillUnity.className = "import-val-pill";
       }
+
+      if (validLocalCount > 0) {
+        pillLocal.textContent = _t("cloud.import.validFilesDetected", "{count} valid files detected", { count: validLocalCount.toLocaleString() });
+        pillLocal.className = "import-val-pill ok";
+      } else if (inpLocal.files && inpLocal.files.length > 0) {
+        pillLocal.textContent = _t("cloud.import.noValidCache", "No valid cache files");
+        pillLocal.className = "import-val-pill err";
+      } else {
+        pillLocal.textContent = "";
+        pillLocal.className = "import-val-pill";
+      }
+    }
+
+    window.addEventListener("ggx:languagechange", () => {
+      if (window.GGXLocale && typeof window.GGXLocale.applyUiTranslations === "function") {
+        window.GGXLocale.applyUiTranslations(modalBody);
+      }
+      renderSelectionPills();
+    });
+
+    inpUnity.addEventListener("change", () => {
+      cachedScanSig = "";
+      cachedDeltaFiles = null;
+      const valid = [...inpUnity.files].filter((f) => ALLOWED_UNITY_RE.test(normalizeSubPath(f.webkitRelativePath)));
+      validUnityCount = valid.length;
+      renderSelectionPills();
       syncImportButton();
     });
 
@@ -1131,16 +1184,7 @@
         return ALLOWED_CATALOG_RE.test(rel) || ALLOWED_HTTP_RE.test(rel) || ALLOWED_DIRECT_RE.test(rel);
       });
       validLocalCount = valid.length;
-      if (validLocalCount > 0) {
-        pillLocal.textContent = `${validLocalCount.toLocaleString()} valid files detected`;
-        pillLocal.className = "import-val-pill ok";
-      } else if (inpLocal.files.length > 0) {
-        pillLocal.textContent = "No valid cache files";
-        pillLocal.className = "import-val-pill err";
-      } else {
-        pillLocal.textContent = "";
-        pillLocal.className = "import-val-pill";
-      }
+      renderSelectionPills();
       syncImportButton();
     });
 
@@ -1178,9 +1222,17 @@
 
         if (cachedDeltaFiles && cachedScanSig === scanSig) {
           deltaFiles = cachedDeltaFiles;
-          setProgress(40, "Scan ready", `${deltaFiles.length.toLocaleString()} new/changed files`);
+          setProgress(
+            40,
+            _t("cloud.import.scanReady", "Scan ready"),
+            _t("cloud.import.newChanged", "{count} new/changed files", { count: deltaFiles.length.toLocaleString() })
+          );
         } else {
-          setProgress(5, "Checking archive state...", "Comparing local files with archive");
+          setProgress(
+            5,
+            _t("cloud.import.checkingState", "Checking archive state..."),
+            _t("cloud.import.comparing", "Comparing local files with archive")
+          );
           let stateRes;
           try {
             stateRes = await origFetch(`${API_BASE}/api/import/state`, { cache: "no-store" });
@@ -1224,8 +1276,11 @@
               if (checkedCount % 12 === 0 || checkedCount === totalCand) {
                 setProgress(
                   5 + Math.round((checkedCount / totalCand) * 35),
-                  "Scanning local files...",
-                  `${checkedCount.toLocaleString()} / ${totalCand.toLocaleString()} files checked`
+                  _t("cloud.import.scanning", "Scanning local files..."),
+                  _t("cloud.import.checked", "{done} / {total} files checked", {
+                    done: checkedCount.toLocaleString(),
+                    total: totalCand.toLocaleString(),
+                  })
                 );
               }
             }
@@ -1237,7 +1292,11 @@
         }
 
         if (deltaFiles.length === 0) {
-          setProgress(100, "Up to date", "No new or changed files detected.");
+          setProgress(
+            100,
+            _t("cloud.import.upToDate", "Up to date"),
+            _t("cloud.import.noNewFiles", "No new or changed files detected.")
+          );
           return;
         }
 
@@ -1245,11 +1304,18 @@
           shouldResetTurnstile = false;
           throw new ImportCodeError(
             "ERR_CAPTCHA",
-            "Scan complete! Please verify Turnstile above, then click Import again (no re-scan needed)."
+            _t(
+              "cloud.import.captchaHint",
+              "Scan complete! Please verify Turnstile above, then click Import again (no re-scan needed)."
+            )
           );
         }
 
-        setProgress(42, "Preparing upload...", `${deltaFiles.length.toLocaleString()} new/changed files`);
+        setProgress(
+          42,
+          _t("cloud.import.preparingUpload", "Preparing upload..."),
+          _t("cloud.import.newChanged", "{count} new/changed files", { count: deltaFiles.length.toLocaleString() })
+        );
         let prepRes;
         try {
           prepRes = await origFetch(`${API_BASE}/api/import/prepare`, {
@@ -1316,14 +1382,21 @@
             uploadedCount += 1;
             setProgress(
               45 + Math.round((uploadedCount / Math.max(1, totalUploads)) * 35),
-              "Uploading files...",
-              `${uploadedCount.toLocaleString()} / ${totalUploads.toLocaleString()} uploaded`
+              _t("cloud.import.uploading", "Uploading files..."),
+              _t("cloud.import.uploaded", "{done} / {total} uploaded", {
+                done: uploadedCount.toLocaleString(),
+                total: totalUploads.toLocaleString(),
+              })
             );
           }
         };
         await Promise.all(Array.from({ length: Math.min(4, uploadQueue.length) }, runWorker));
 
-        setProgress(82, "Starting import...", "Submitting update");
+        setProgress(
+          82,
+          _t("cloud.import.starting", "Starting import..."),
+          _t("cloud.import.submitting", "Submitting update")
+        );
         let commitRes;
         try {
           commitRes = await origFetch(`${API_BASE}/api/import/commit`, {
@@ -1363,7 +1436,11 @@
           if (!stRes.ok) continue;
           const st = await stRes.json();
           if (st.status === "completed") {
-            setProgress(100, "Import complete!", "Reloading archive...");
+            setProgress(
+              100,
+              _t("cloud.import.complete", "Import complete!"),
+              _t("cloud.import.reloading", "Reloading archive...")
+            );
             setTimeout(() => window.location.reload(), 1800);
             return;
           }
@@ -1371,21 +1448,24 @@
             throw new ImportCodeError("ERR_JOB_FAILED");
           }
           const rawPhase = String(st.phase || st.status || "").toLowerCase();
-          let safeDetail = "Processing update...";
-          if (rawPhase.includes("queue")) safeDetail = "Queued for processing...";
-          else if (rawPhase.includes("download") || rawPhase.includes("receiv") || rawPhase.includes("load") || rawPhase.includes("prepar")) safeDetail = "Preparing update files...";
-          else if (rawPhase.includes("validat") || rawPhase.includes("verif")) safeDetail = "Verifying file integrity...";
-          else if (rawPhase.includes("index")) safeDetail = "Updating archive index...";
-          else if (rawPhase.includes("extract") || rawPhase.includes("direct") || rawPhase.includes("media")) safeDetail = "Extracting archive assets...";
-          else if (rawPhase.includes("build") || rawPhase.includes("final")) safeDetail = "Finalizing archive data...";
-          else if (rawPhase.includes("upload") || rawPhase.includes("publish")) safeDetail = "Publishing update...";
-          setProgress(88, "Processing update...", safeDetail);
+          let safeDetail = _t("cloud.import.processing", "Processing update...");
+          if (rawPhase.includes("queue")) safeDetail = _t("cloud.import.queued", "Queued for processing...");
+          else if (rawPhase.includes("download") || rawPhase.includes("receiv") || rawPhase.includes("load") || rawPhase.includes("prepar")) safeDetail = _t("cloud.import.prepFiles", "Preparing update files...");
+          else if (rawPhase.includes("validat") || rawPhase.includes("verif")) safeDetail = _t("cloud.import.verifying", "Verifying file integrity...");
+          else if (rawPhase.includes("index")) safeDetail = _t("cloud.import.updatingIdx", "Updating archive index...");
+          else if (rawPhase.includes("extract") || rawPhase.includes("direct") || rawPhase.includes("media")) safeDetail = _t("cloud.import.extracting", "Extracting archive assets...");
+          else if (rawPhase.includes("build") || rawPhase.includes("final")) safeDetail = _t("cloud.import.finalizing", "Finalizing archive data...");
+          else if (rawPhase.includes("upload") || rawPhase.includes("publish")) safeDetail = _t("cloud.import.publishing", "Publishing update...");
+          setProgress(88, _t("cloud.import.processing", "Processing update..."), safeDetail);
         }
         throw new ImportCodeError("ERR_TIMEOUT");
       } catch (err) {
         const code = err instanceof ImportCodeError ? err.code : "ERR_UNKNOWN";
         const hint = err instanceof ImportCodeError ? err.userHint : "";
-        phaseLbl.textContent = code === "ERR_CAPTCHA" ? "Verification needed" : "Import failed";
+        phaseLbl.textContent =
+          code === "ERR_CAPTCHA"
+            ? _t("cloud.import.verifyNeeded", "Verification needed")
+            : _t("cloud.import.failed", "Import failed");
         showSanitizedError(code, hint);
       } finally {
         stopTimer();
@@ -1434,24 +1514,24 @@
       btn.disabled = true;
       btn.classList.add("is-syncing");
     }
-    setStatus("Checking Git scenes repository...", "busy");
+    setStatus(_t("cloud.sync.checking", "Checking Git scenes repository..."), "busy");
 
     try {
       let res;
       try {
         res = await origFetch(`${API_BASE}/api/import/sync-github`, { method: "POST" });
       } catch (_) {
-        setStatus("Network error while contacting sync server.", "err");
+        setStatus(_t("cloud.sync.netErr", "Network error while contacting sync server."), "err");
         return;
       }
 
       const data = await res.json().catch(() => ({}));
       if (res.status === 429) {
-        setStatus("Please wait a minute before checking again.", "err");
+        setStatus(_t("cloud.sync.rateLimit", "Please wait a minute before checking again."), "err");
         return;
       }
       if (!res.ok || !data.ok) {
-        setStatus("Sync check failed. Please try again later.", "err");
+        setStatus(_t("cloud.sync.failedCheck", "Sync check failed. Please try again later."), "err");
         return;
       }
 
@@ -1459,8 +1539,8 @@
         const cnt = Number(data.sceneCount || 0);
         setStatus(
           cnt > 0
-            ? `Already up to date (${cnt.toLocaleString()} scenes).`
-            : "Already up to date.",
+            ? _t("cloud.sync.upToDateCount", "Already up to date ({count} scenes).", { count: cnt.toLocaleString() })
+            : _t("cloud.sync.upToDate", "Already up to date."),
           "ok"
         );
         return;
@@ -1468,12 +1548,14 @@
 
       const jobId = String(data.jobId || "").trim();
       if (!jobId) {
-        setStatus("Sync check completed.", "ok");
+        setStatus(_t("cloud.sync.completed", "Sync check completed."), "ok");
         return;
       }
 
       setStatus(
-        data.reused ? "Joining active Git scenes sync..." : "Queued Git scenes sync...",
+        data.reused
+          ? _t("cloud.sync.joining", "Joining active Git scenes sync...")
+          : _t("cloud.sync.queued", "Queued Git scenes sync..."),
         "busy"
       );
 
@@ -1496,19 +1578,24 @@
             const added = Number(st.added || 0);
             const updated = Number(st.updated || 0);
             const parts = [];
-            if (added > 0) parts.push(`+${added.toLocaleString()} new`);
-            if (updated > 0) parts.push(`${updated.toLocaleString()} updated`);
-            const detail = parts.length ? parts.join(", ") : "updated";
+            if (added > 0) parts.push(_t("cloud.sync.newPart", "+{count} new", { count: added.toLocaleString() }));
+            if (updated > 0) parts.push(_t("cloud.sync.updPart", "{count} updated", { count: updated.toLocaleString() }));
+            const detail = parts.length ? parts.join(", ") : _t("cloud.sync.updWord", "updated");
             setStatus(
-              `Synced (${detail}; ${total.toLocaleString()} total scenes). Reloading...`,
+              _t("cloud.sync.syncedReload", "Synced ({detail}; {total} total scenes). Reloading...", {
+                detail,
+                total: total.toLocaleString(),
+              }),
               "ok"
             );
             setTimeout(() => window.location.reload(), 1500);
           } else {
             setStatus(
               total > 0
-                ? `Already up to date — no scene changes (${total.toLocaleString()} scenes).`
-                : "Already up to date — no scene changes.",
+                ? _t("cloud.sync.noChangesCount", "Already up to date — no scene changes ({count} scenes).", {
+                    count: total.toLocaleString(),
+                  })
+                : _t("cloud.sync.noChanges", "Already up to date — no scene changes."),
               "ok"
             );
           }
@@ -1516,22 +1603,25 @@
         }
 
         if (st.status === "error") {
-          setStatus("Scene sync failed. Please try again later.", "err");
+          setStatus(_t("cloud.sync.failed", "Scene sync failed. Please try again later."), "err");
           return;
         }
 
         const rawPhase = String(st.phase || st.status || "").toLowerCase();
-        let phaseText = "Syncing scenes from Git...";
-        if (rawPhase.includes("queue")) phaseText = "Queued for Git sync...";
-        else if (rawPhase.includes("fetch") || rawPhase.includes("clone")) phaseText = "Fetching Git repository...";
-        else if (rawPhase.includes("cross") || rawPhase.includes("check")) phaseText = "Crosschecking scene files...";
-        else if (rawPhase.includes("index")) phaseText = "Updating archive index...";
-        else if (rawPhase.includes("final")) phaseText = "Finalizing archive data...";
-        else if (rawPhase.includes("publish")) phaseText = "Publishing archive update...";
+        let phaseText = _t("cloud.sync.syncing", "Syncing scenes from Git...");
+        if (rawPhase.includes("queue")) phaseText = _t("cloud.sync.queuedPhase", "Queued for Git sync...");
+        else if (rawPhase.includes("fetch") || rawPhase.includes("clone")) phaseText = _t("cloud.sync.fetching", "Fetching Git repository...");
+        else if (rawPhase.includes("cross") || rawPhase.includes("check")) phaseText = _t("cloud.sync.crosschecking", "Crosschecking scene files...");
+        else if (rawPhase.includes("index")) phaseText = _t("cloud.sync.updatingIdx", "Updating archive index...");
+        else if (rawPhase.includes("final")) phaseText = _t("cloud.sync.finalizing", "Finalizing archive data...");
+        else if (rawPhase.includes("publish")) phaseText = _t("cloud.sync.publishing", "Publishing archive update...");
         setStatus(phaseText, "busy");
       }
 
-      setStatus("Sync timed out while waiting for server. Refresh page shortly to check.", "err");
+      setStatus(
+        _t("cloud.sync.timeout", "Sync timed out while waiting for server. Refresh page shortly to check."),
+        "err"
+      );
     } finally {
       _ghSyncRunning = false;
       if (btn) {

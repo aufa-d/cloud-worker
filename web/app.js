@@ -13,6 +13,21 @@
     ASASE: "Story SFX",
     LocalSFX: "System SFX",
   };
+  const VOICE_BUCKET_I18N = {
+    ASCS: "audio.homeLounge",
+    ASS: "audio.special",
+    ASCB: "audio.battle",
+    ASCM: "audio.expressions",
+    ASTM: "audio.talk",
+    ASA: "modal.scene",
+    SE: "audio.battleSfx",
+    ASASE: "audio.storySfx",
+    LocalSFX: "audio.systemSfx",
+  };
+  function _voiceBucketLabel(bucket) {
+    const k = VOICE_BUCKET_I18N[bucket];
+    return k ? _uiText(k, VOICE_BUCKET_LABELS[bucket] || bucket) : (VOICE_BUCKET_LABELS[bucket] || bucket);
+  }
   const SPINE_ROLE_LABELS = {
     SCS: "Standing",
     SBSX: "H-CG",
@@ -3334,7 +3349,7 @@
       if (studioStage.paused !== _studioLastPaused) {
         _studioLastPaused = studioStage.paused;
         if (!_studioToggleBtn) _studioToggleBtn = $("#btn-anim-toggle");
-        if (_studioToggleBtn) _studioToggleBtn.textContent = studioStage.paused ? "Play" : "Pause";
+        if (_studioToggleBtn) _studioToggleBtn.textContent = studioStage.paused ? _uiText("spine.play", "Play") : _uiText("spine.pause", "Pause");
       }
     },
   });
@@ -4424,6 +4439,7 @@
       _rawIndex = await res.json();
       if (window.GGXLocale) {
         await window.GGXLocale.ensureLocalePack(window.GGXLocale.getLang());
+        window.GGXLocale.applyUiTranslations(document);
         state.index = window.GGXLocale.localizeIndex(_rawIndex);
       } else {
         state.index = _rawIndex;
@@ -4432,6 +4448,8 @@
       // Boot lightweight: only render the active Home tab immediately; defer heavy hidden-tab
       // selectors (~2k <option> nodes), Spine/Scene lists, Lobby selectors, and About page until visited.
       renderWikiHome();
+      document.querySelectorAll(".mobile-has-dropdown").forEach((s) => s.__ggxSyncMobileChips?.());
+      _syncAllThemedSelects();
 
       if (typeof _checkImportStartupState === "function") {
         _checkImportStartupState(Boolean(state.index?.needsImport));
@@ -4469,7 +4487,7 @@
     const hubTeamSel = $("#hub-team-select");
     if (!hubTeamSel) return;
     const prevVal = hubTeamSel.value || state.hubTeam || "ALL";
-    hubTeamSel.innerHTML = `<option value="ALL">All Squads</option>`;
+    hubTeamSel.innerHTML = `<option value="ALL" data-i18n="chars.allSquads">${escapeHtml(_uiText("chars.allSquads", "All Squads"))}</option>`;
     const frag = document.createDocumentFragment();
     Array.from(teams).forEach((t) => {
       const o1 = document.createElement("option");
@@ -4491,7 +4509,7 @@
     const spTeamSel = $("#spine-team-select");
     if (spTeamSel) {
       const prevTeam = spTeamSel.value || state.spineTeam || "ALL";
-      spTeamSel.innerHTML = `<option value="ALL">All Categories</option>`;
+      spTeamSel.innerHTML = `<option value="ALL" data-i18n="spine.allCategories">${escapeHtml(_uiText("spine.allCategories", "All Categories"))}</option>`;
       const frag = document.createDocumentFragment();
       const spTeams = Array.from(new Set(state.index.spines.map((s) => s.teamName).filter(Boolean)));
       spTeams.forEach((t) => {
@@ -4598,17 +4616,17 @@
       .join("");
 
     const otherGroupHtml = otherBgs.length
-      ? `<optgroup label="Other Locations">${sortBgItems(otherBgs)
+      ? `<optgroup label="${escapeHtml(_uiText("spine.bg.otherLocations", "Other Locations"))}" data-i18n-label="spine.bg.otherLocations">${sortBgItems(otherBgs)
           .map((it) => `<option value="${escapeHtml(it.key)}">${escapeHtml(it.label)}</option>`)
           .join("")}</optgroup>`
       : "";
 
     studioSel.innerHTML = `
-      <optgroup label="Studio">
-        <option value="zartum-card" selected>Default</option>
-        <option value="navy">Stage</option>
-        <option value="grid">Checkered</option>
-        <option value="green">Green Screen</option>
+      <optgroup label="${escapeHtml(_uiText("spine.bg.studio", "Studio"))}" data-i18n-label="spine.bg.studio">
+        <option value="zartum-card" selected data-i18n="spine.bg.default">${escapeHtml(_uiText("spine.bg.default", "Default"))}</option>
+        <option value="navy" data-i18n="spine.bg.stage">${escapeHtml(_uiText("spine.bg.stage", "Stage"))}</option>
+        <option value="grid" data-i18n="spine.bg.checkered">${escapeHtml(_uiText("spine.bg.checkered", "Checkered"))}</option>
+        <option value="green" data-i18n="spine.bg.greenScreen">${escapeHtml(_uiText("spine.bg.greenScreen", "Green Screen"))}</option>
       </optgroup>
       ${schoolGroupsHtml}
       ${otherGroupHtml}
@@ -4624,7 +4642,7 @@
     const compBgSel = $("#comp-bg-select");
     if (compBgSel) {
       const prevBg = compBgSel.value || "";
-      compBgSel.innerHTML = `<option value="">-- None --</option>${bgs
+      compBgSel.innerHTML = `<option value="" data-i18n="scene.noneOpt">${escapeHtml(_uiText("scene.noneOpt", "-- None --"))}</option>${bgs
         .map((bg) => `<option value="${escapeHtml(bg.key)}">${escapeHtml(`${bg.title} (${bg.stem})`)}</option>`)
         .join("")}`;
       if (prevBg) compBgSel.value = prevBg;
@@ -4633,7 +4651,7 @@
     const compSpineSel = $("#comp-spine-select");
     if (compSpineSel) {
       const prevSp = compSpineSel.value || "";
-      compSpineSel.innerHTML = `<option value="">-- Choose Spine --</option>${state.index.spines
+      compSpineSel.innerHTML = `<option value="" data-i18n="scene.chooseSpineOpt">${escapeHtml(_uiText("scene.chooseSpineOpt", "-- Choose Spine --"))}</option>${state.index.spines
         .map((sp) => `<option value="${escapeHtml(sp.key)}">${escapeHtml(`[${sp.prefix}] ${sp.label} (${sp.stem})`)}</option>`)
         .join("")}`;
       if (prevSp) compSpineSel.value = prevSp;
@@ -4642,7 +4660,7 @@
     const compBgmSel = $("#comp-bgm-select");
     if (compBgmSel) {
       const prevBgm = compBgmSel.value || "";
-      compBgmSel.innerHTML = `<option value="">-- None --</option>${state.index.bgm
+      compBgmSel.innerHTML = `<option value="" data-i18n="scene.noneOpt">${escapeHtml(_uiText("scene.noneOpt", "-- None --"))}</option>${state.index.bgm
         .map((b) => `<option value="${escapeHtml(b.key)}">${escapeHtml(`${b.title} (${b.assetId})`)}</option>`)
         .join("")}`;
       if (prevBgm) compBgmSel.value = prevBgm;
@@ -4825,9 +4843,9 @@
 
       const iconKey = sd.emblemKey || sd.logoKey;
       const slideNum = String(sIdx + 1).padStart(2, "0");
-      const metaParts = [`SQUAD ${slideNum}`];
+      const metaParts = [_uiText("home.squadLabel", "SQUAD {num}", { num: slideNum })];
       if (sd.schoolName) metaParts.push(sd.schoolName.toUpperCase());
-      metaParts.push(`${String(sd.members.length).padStart(2, "0")} UNITS`);
+      metaParts.push(_uiText("home.unitsCount", "{count} UNITS", { count: String(sd.members.length).padStart(2, "0") }));
 
       const initHero = pickHeroVisual(firstMember);
       const initNpKey = firstMember?.nameplateKey || "";
@@ -4858,7 +4876,7 @@
 
           <div class="squad-roster-block">
             <div class="squad-roster-head">
-              <span class="squad-roster-lbl">FEATURED UNIT</span>
+              <span class="squad-roster-lbl">${escapeHtml(_uiText("home.featuredUnit", "FEATURED UNIT"))}</span>
               <button type="button" class="squad-featured-link" data-action="open-featured">
                 <span class="squad-featured-name">${escapeHtml(firstMember?.name || "")}</span>
                 <span class="squad-featured-arrow" aria-hidden="true">&rsaquo;</span>
@@ -4868,11 +4886,11 @@
           </div>
 
           <div class="squad-slide-actions">
-            <button type="button" class="btn squad-slide-cta"><span>Explore Squad</span><span class="cta-arrow" aria-hidden="true">&rarr;</span></button>
+            <button type="button" class="btn squad-slide-cta"><span>${escapeHtml(_uiText("home.exploreSquad", "Explore Squad"))}</span><span class="cta-arrow" aria-hidden="true">&rarr;</span></button>
           </div>
         </div>
 
-        <div class="squad-spotlight-stage is-mode-${initHero.mode}" role="button" tabindex="0" title="Open ${escapeHtml(firstMember?.name || sd.teamName)} profile">
+        <div class="squad-spotlight-stage is-mode-${initHero.mode}" role="button" tabindex="0" title="${escapeHtml(_uiText("home.openProfile", "Open {name} profile", { name: firstMember?.name || sd.teamName }))}">
           <div class="squad-stage-bg" aria-hidden="true">
             <div class="squad-stage-np"${initNpKey ? ` style="background-image:url('${window.GGXCloud.imgUrl(initNpKey)}')"` : ""}></div>
             ${iconKey ? `<img class="squad-stage-watermark" crossorigin="anonymous" src="${window.GGXCloud.imgUrl(iconKey)}" alt="" />` : ""}
@@ -4915,7 +4933,7 @@
 
         if (featNameEl) featNameEl.textContent = m.name || "";
         if (capNameEl) capNameEl.textContent = m.name || "";
-        if (stageEl) stageEl.title = `Open ${m.name || sd.teamName} profile`;
+        if (stageEl) stageEl.title = _uiText("home.openProfile", "Open {name} profile", { name: m.name || sd.teamName });
 
         if (npEl) {
           npEl.style.backgroundImage = m.nameplateKey ? `url('${window.GGXCloud.imgUrl(m.nameplateKey)}')` : "";
@@ -5293,14 +5311,14 @@
     const totalVoiceClips = (state.index.voiceGroups || []).reduce((acc, g) => acc + (g.count || 0), 0);
 
     const kpis = [
-      { val: st.characterHubCount || 0, lbl: "Characters", action: () => openWikiDirectoryMode("chars", "ALL") },
-      { val: st.spineCount || 0, lbl: "Spine Models", action: () => switchTab("spine") },
-      { val: st.lobbyUnitCount || 0, lbl: "Home Lobby", action: () => switchTab("lobby") },
-      { val: st.sceneCount || 0, lbl: "Scenes & Stories", action: () => switchTab("scene") },
-      { val: st.illustrationCount || 0, lbl: "Art & CGs", action: () => switchTab("gallery") },
+      { val: st.characterHubCount || 0, lbl: _uiText("home.kpi.chars", "Characters"), action: () => openWikiDirectoryMode("chars", "ALL") },
+      { val: st.spineCount || 0, lbl: _uiText("home.kpi.spines", "Spine Models"), action: () => switchTab("spine") },
+      { val: st.lobbyUnitCount || 0, lbl: _uiText("home.kpi.lobby", "Home Lobby"), action: () => switchTab("lobby") },
+      { val: st.sceneCount || 0, lbl: _uiText("home.kpi.scenes", "Scenes & Stories"), action: () => switchTab("scene") },
+      { val: st.illustrationCount || 0, lbl: _uiText("home.kpi.art", "Art & CGs"), action: () => switchTab("gallery") },
       {
         val: st.collectiblesCount || 0,
-        lbl: "Collectibles",
+        lbl: _uiText("home.kpi.collectibles", "Collectibles"),
         action: () => {
           state.galleryGroup = "collectibles";
           state.gallerySubGroup = "ALL";
@@ -5312,8 +5330,8 @@
           switchTab("gallery");
         },
       },
-      { val: st.bgmCount || 0, lbl: "OST Tracks", action: () => switchTab("audio") },
-      { val: totalVoiceClips, lbl: "Voice & SFX Clips", action: () => switchTab("audio") },
+      { val: st.bgmCount || 0, lbl: _uiText("home.kpi.ost", "OST Tracks"), action: () => switchTab("audio") },
+      { val: totalVoiceClips, lbl: _uiText("home.kpi.voices", "Voice & SFX Clips"), action: () => switchTab("audio") },
     ];
     const kpiWrap = $("#home-kpi-strip");
     if (kpiWrap) {
@@ -5329,43 +5347,43 @@
 
     const portalDefs = [
       {
-        title: "Characters & Squads",
+        title: _uiText("home.qb.charsSquads", "Characters & Squads"),
         accent: "#0b84f3",
         onHead: () => openWikiDirectoryMode("chars", "ALL"),
         links: [
-          { label: "All Characters", fn: () => openWikiDirectoryMode("chars", "ALL") },
-          { label: "Squads", fn: () => openWikiDirectoryMode("squads") },
-          { label: "NPCs", fn: () => openWikiDirectoryMode("npcs") },
+          { label: _uiText("home.qb.allChars", "All Characters"), fn: () => openWikiDirectoryMode("chars", "ALL") },
+          { label: _uiText("home.qb.squads", "Squads"), fn: () => openWikiDirectoryMode("squads") },
+          { label: _uiText("home.qb.npcs", "NPCs"), fn: () => openWikiDirectoryMode("npcs") },
         ],
       },
       {
-        title: "Stories & Episodes",
+        title: _uiText("home.qb.storiesEps", "Stories & Episodes"),
         accent: "#f13083",
         onHead: () => switchTab("episodes"),
         links: [
           {
-            label: "Main Story",
+            label: _uiText("home.qb.mainStory", "Main Story"),
             fn: () => {
               epPageState.mode = "main";
               switchTab("episodes");
             },
           },
           {
-            label: "Event Stories",
+            label: _uiText("home.qb.eventStories", "Event Stories"),
             fn: () => {
               epPageState.mode = "events";
               switchTab("episodes");
             },
           },
           {
-            label: "Character Stories",
+            label: _uiText("home.qb.charStories", "Character Stories"),
             fn: () => {
               epPageState.mode = "char";
               switchTab("episodes");
             },
           },
           {
-            label: "Scene Player",
+            label: _uiText("home.qb.scenePlayer", "Scene Player"),
             fn: () => {
               state.sceneMode = "full";
               $$("#scene-filters .chip").forEach((c) => c.classList.toggle("active", c.dataset.mode === "full"));
@@ -5376,24 +5394,24 @@
         ],
       },
       {
-        title: "Smart Device & Lobby",
+        title: _uiText("home.qb.sdLobby", "Smart Device & Lobby"),
         accent: "#0ea5c6",
         onHead: () => openSmartDevice({ app: "talk" }),
         links: [
-          { label: "Talk Calls", fn: () => openSmartDevice({ app: "talk" }) },
-          { label: "Tweety Chat", fn: () => openSmartDevice({ app: "tweety" }) },
-          { label: "Interactive Lobby", fn: () => switchTab("lobby") },
+          { label: _uiText("home.qb.talkCalls", "Talk Calls"), fn: () => openSmartDevice({ app: "talk" }) },
+          { label: _uiText("home.qb.tweetyChat", "Tweety Chat"), fn: () => openSmartDevice({ app: "tweety" }) },
+          { label: _uiText("home.qb.interactiveLobby", "Interactive Lobby"), fn: () => switchTab("lobby") },
         ],
       },
       {
-        title: "Spine Models",
+        title: _uiText("home.qb.spineModels", "Spine Models"),
         accent: "#4263eb",
         onHead: () => switchTab("spine"),
         links: [
-          ["SCS", "Standing"],
-          ["SBC", "Battle"],
-          ["SBCV", "Cockpit"],
-          ["SBES", "Skill Cut-In"],
+          ["SCS", _uiText("spine.opt.standing", "Standing")],
+          ["SBC", _uiText("spine.opt.battle", "Battle")],
+          ["SBCV", _uiText("spine.opt.cockpit", "Cockpit")],
+          ["SBES", _uiText("spine.opt.skillCutin", "Skill Cut-In")],
         ].map(([pref, lbl]) => ({
           label: lbl,
           fn: () => {
@@ -5406,14 +5424,14 @@
         })),
       },
       {
-        title: "Gallery & Collectibles",
+        title: _uiText("home.qb.galleryCol", "Gallery & Collectibles"),
         accent: "#14a37f",
         onHead: () => switchTab("gallery"),
         links: [
-          ["story", "Story & Event"],
-          ["cg", "H-CG"],
-          ["memory", "Memories"],
-          ["collectibles", "Collectibles"],
+          ["story", _uiText("home.qb.storyEvent", "Story & Event")],
+          ["cg", _uiText("gal.hcg", "H-CG")],
+          ["memory", _uiText("home.qb.memories", "Memories")],
+          ["collectibles", _uiText("home.qb.collectibles", "Collectibles")],
         ].map(([grp, lbl]) => ({
           label: lbl,
           fn: () => {
@@ -5430,14 +5448,14 @@
         })),
       },
       {
-        title: "Audio & OST",
+        title: _uiText("home.qb.audioOst", "Audio & OST"),
         accent: "#e68a15",
         onHead: () => switchTab("audio"),
         links: [
-          ["ALL", "Soundtrack"],
-          ["ASCS", "Home Voices"],
-          ["ASCB", "Battle Voices"],
-          ["ASASE", "SFX"],
+          ["ALL", _uiText("home.qb.soundtrack", "Soundtrack")],
+          ["ASCS", _uiText("home.qb.homeVoices", "Home Voices")],
+          ["ASCB", _uiText("home.qb.battleVoices", "Battle Voices")],
+          ["ASASE", _uiText("audio.sfx", "SFX")],
         ].map(([bk, lbl]) => ({
           label: lbl,
           fn: () => {
@@ -5528,7 +5546,7 @@
             ${teamIconKey ? `<img crossorigin="anonymous" class="squad-emblem-ico" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(teamIconKey)}" alt="" />` : ""}
             <span class="squad-block-title">${escapeHtml(teamName)}</span>
           </div>
-          <span class="badge squad-count-badge">${members.length} Members</span>
+          <span class="badge squad-count-badge">${escapeHtml(_uiText("home.membersCount", "{count} Members", { count: members.length }))}</span>
         </div>
         <div class="roster-grid"></div>
       `;
@@ -5567,32 +5585,32 @@
     state.index.illustrations.forEach((i) => (countMap[i.prefix] = (countMap[i.prefix] || 0) + 1));
     state.index.voiceGroups.forEach((g) => (countMap[g.bucket] = (countMap[g.bucket] || 0) + g.count));
     const rows = [
-      ["Standing Models", countMap.SCS || 0],
-      ["H-CG Animations", countMap.SBSX || 0],
-      ["Cockpit Models", countMap.SBCV || 0],
-      ["Back View Models", countMap.SCBS || 0],
-      ["Battle Unit Models", countMap.SBC || 0],
-      ["MG / Mecha Models", countMap.SBM || 0],
-      ["Skill Cut-In Animations", countMap.SBES || 0],
-      ["Minigame Chibi Models", countMap.SSD || 0],
-      ["Title Animations", countMap.SAS || 0],
-      ["H-CG Illustrations", countMap.TCBX || 0],
-      ["Key Art & Cards", countMap.TMB || 0],
-      ["Memory Scenes", countMap.TMCB || 0],
-      ["Backgrounds", countMap.TAB || 0],
-      ["Battlefields", countMap.BFA || 0],
-      ["Character Portraits", countMap.ICV || 0],
-      ["Lobby Interactive Units", st.lobbyUnitCount || 0],
-      ["Collectibles & Icons", st.collectiblesCount || 0],
-      ["Soundtrack BGM", st.bgmCount || 0],
-      ["Home & Lounge Voices", countMap.ASCS || 0],
-      ["Special Voices", countMap.ASS || 0],
-      ["Battle Voices", countMap.ASCB || 0],
-      ["Expression Voices", countMap.ASCM || 0],
-      ["Talk Voices", countMap.ASTM || 0],
-      ["Story SFX", countMap.ASASE || 0],
-      ["Battle SFX", countMap.SE || 0],
-      ["System SFX", countMap.LocalSFX || 0],
+      [_uiText("home.ov.standing", "Standing Models"), countMap.SCS || 0],
+      [_uiText("home.ov.hcgAnim", "H-CG Animations"), countMap.SBSX || 0],
+      [_uiText("home.ov.cockpit", "Cockpit Models"), countMap.SBCV || 0],
+      [_uiText("home.ov.backView", "Back View Models"), countMap.SCBS || 0],
+      [_uiText("home.ov.battleUnit", "Battle Unit Models"), countMap.SBC || 0],
+      [_uiText("home.ov.mecha", "MG / Mecha Models"), countMap.SBM || 0],
+      [_uiText("home.ov.skillCutin", "Skill Cut-In Animations"), countMap.SBES || 0],
+      [_uiText("home.ov.chibi", "Minigame Chibi Models"), countMap.SSD || 0],
+      [_uiText("home.ov.titleAnim", "Title Animations"), countMap.SAS || 0],
+      [_uiText("home.ov.hcgIll", "H-CG Illustrations"), countMap.TCBX || 0],
+      [_uiText("home.ov.keyArt", "Key Art & Cards"), countMap.TMB || 0],
+      [_uiText("home.ov.memScenes", "Memory Scenes"), countMap.TMCB || 0],
+      [_uiText("home.ov.backgrounds", "Backgrounds"), countMap.TAB || 0],
+      [_uiText("home.ov.battlefields", "Battlefields"), countMap.BFA || 0],
+      [_uiText("home.ov.portraits", "Character Portraits"), countMap.ICV || 0],
+      [_uiText("home.ov.lobbyUnits", "Lobby Interactive Units"), st.lobbyUnitCount || 0],
+      [_uiText("home.ov.collectiblesIcons", "Collectibles & Icons"), st.collectiblesCount || 0],
+      [_uiText("home.ov.bgm", "Soundtrack BGM"), st.bgmCount || 0],
+      [_uiText("home.ov.homeVoices", "Home & Lounge Voices"), countMap.ASCS || 0],
+      [_uiText("home.ov.specialVoices", "Special Voices"), countMap.ASS || 0],
+      [_uiText("home.ov.battleVoices", "Battle Voices"), countMap.ASCB || 0],
+      [_uiText("home.ov.exprVoices", "Expression Voices"), countMap.ASCM || 0],
+      [_uiText("home.ov.talkVoices", "Talk Voices"), countMap.ASTM || 0],
+      [_uiText("home.ov.storySfx", "Story SFX"), countMap.ASASE || 0],
+      [_uiText("home.ov.battleSfx", "Battle SFX"), countMap.SE || 0],
+      [_uiText("home.ov.systemSfx", "System SFX"), countMap.LocalSFX || 0],
     ];
     rows.forEach(([cat, cnt]) => {
       const tr = document.createElement("tr");
@@ -5614,9 +5632,9 @@
     state.index.characterHubs.forEach((h) => {
       if (h.name.toLowerCase().includes(q) || h.teamName.toLowerCase().includes(q) || h.baseId.includes(q)) {
         hits.push({
-          tag: "Character",
+          tag: _uiText("home.search.char", "Character"),
           title: h.name,
-          sub: h.teamName || "Character",
+          sub: h.teamName || _uiText("home.search.char", "Character"),
           fn: () => {
             switchTab("characters");
             openCharacterHub(h.baseId);
@@ -5627,7 +5645,7 @@
     (state.index.namedCategories?.chapters || []).forEach((c) => {
       if (c.title.toLowerCase().includes(q) || c.subtitle.toLowerCase().includes(q)) {
         hits.push({
-          tag: "Chapter",
+          tag: _uiText("home.search.chapter", "Chapter"),
           title: c.title,
           sub: c.subtitle,
           fn: () => {
@@ -5640,7 +5658,7 @@
     (state.index.namedCategories?.npcs || []).forEach((n) => {
       if (n.name.toLowerCase().includes(q) || n.assetId.toLowerCase().includes(q)) {
         hits.push({
-          tag: "NPC",
+          tag: _uiText("home.search.npc", "NPC"),
           title: n.name || n.assetId,
           sub: n.handle || `${n.portraits.length} Portraits`,
           fn: () => {
@@ -5653,7 +5671,7 @@
     state.index.scenes.forEach((s) => {
       if (hits.length < 36 && (s.title.toLowerCase().includes(q) || s.id.toLowerCase().includes(q))) {
         hits.push({
-          tag: s.hasFullScript ? "Story" : "Scene",
+          tag: s.hasFullScript ? _uiText("scene.story", "Story") : _uiText("home.search.scene", "Scene"),
           title: s.title,
           sub: s.episodeTitle || s.chapterTitle || s.id,
           fn: () => {
@@ -5666,9 +5684,9 @@
     state.index.bgm.forEach((b) => {
       if (hits.length < 44 && (b.title.toLowerCase().includes(q) || b.key.toLowerCase().includes(q))) {
         hits.push({
-          tag: "BGM",
+          tag: _uiText("home.search.bgm", "BGM"),
           title: b.title,
-          sub: "Soundtrack",
+          sub: _uiText("home.qb.soundtrack", "Soundtrack"),
           fn: () => {
             switchTab("audio");
             gameBgmPlayer.playTrack(b, state.index.bgm);
@@ -5679,7 +5697,7 @@
     state.index.voiceGroups.forEach((vg) => {
       if (hits.length < 52 && (vg.label.toLowerCase().includes(q) || vg.bucket.toLowerCase().includes(q))) {
         hits.push({
-          tag: VOICE_BUCKET_LABELS[vg.bucket] || "Audio",
+          tag: _voiceBucketLabel(vg.bucket) || _uiText("home.search.voice", "Voice"),
           title: vg.label,
           sub: `${vg.count} tracks`,
           fn: () => {
@@ -5692,7 +5710,7 @@
     (state.index.talks || []).forEach((tk) => {
       if (hits.length < 58 && (tk.title.toLowerCase().includes(q) || tk.preview.toLowerCase().includes(q))) {
         hits.push({
-          tag: "Tweety",
+          tag: _uiText("home.search.talk", "Tweety"),
           title: tk.title,
           sub: `${tk.messageCount} msgs · ${tk.preview}`,
           fn: () => {
@@ -5704,7 +5722,7 @@
     (state.index.namedCategories?.guides || []).forEach((gd) => {
       if (hits.length < 64 && (gd.title.toLowerCase().includes(q) || gd.description.toLowerCase().includes(q))) {
         hits.push({
-          tag: "Guide",
+          tag: _uiText("home.search.guide", "Guide"),
           title: gd.title,
           sub: gd.description,
           fn: () => {
@@ -5717,7 +5735,7 @@
     (state.index.lobbyUnits || []).forEach((lu) => {
       if (hits.length < 70 && (lu.title.toLowerCase().includes(q) || lu.spineKey.toLowerCase().includes(q))) {
         hits.push({
-          tag: "Lobby",
+          tag: _uiText("nav.lobby", "Lobby"),
           title: lu.title,
           sub: `${lu.kind.toUpperCase()} · ${lu.speeches.length} home speeches`,
           fn: () => {
@@ -5739,7 +5757,7 @@
         charsTxt.includes(q)
       ) {
         hits.push({
-          tag: it.subLabel || "Art",
+          tag: it.subLabel || _uiText("home.search.art", "Art"),
           title: it.title || it.stem,
           sub: it.subtitle || it.key,
           fn: () =>
@@ -5770,7 +5788,7 @@
     _gsActiveIdx = -1;
     _gsRenderedHits = hits.slice(0, 20);
     if (!hits.length) {
-      pop.innerHTML = `<div class="hint-text" style="padding:10px">No matching archive entries for "${escapeHtml(query)}".</div>`;
+      pop.innerHTML = `<div class="hint-text" style="padding:10px">${escapeHtml(_uiText("home.search.noResultsFor", 'No matching archive entries for "{query}".', { query }))}</div>`;
       pop.classList.remove("hidden");
       return;
     }
@@ -5945,7 +5963,7 @@
 
       const cHdr = document.createElement("div");
       cHdr.className = "group-hdr";
-      cHdr.textContent = "Story Chapters";
+      cHdr.textContent = _uiText("chars.storyChapters", "Story Chapters");
       frag.appendChild(cHdr);
       chs.forEach((ch) => {
         if (q && !ch.title.toLowerCase().includes(q) && !ch.subtitle.toLowerCase().includes(q)) return;
@@ -5958,7 +5976,7 @@
 
       const eHdr = document.createElement("div");
       eHdr.className = "group-hdr";
-      eHdr.textContent = "Events & Campaigns";
+      eHdr.textContent = _uiText("chars.eventsCampaigns", "Events & Campaigns");
       frag.appendChild(eHdr);
       evs.forEach((ev) => {
         if (q && !ev.title.toLowerCase().includes(q)) return;
@@ -6596,9 +6614,9 @@
 
     const squadMembers = state.index.characterHubs.filter((h) => h.teamName === hub.teamName);
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Characters", onClick: () => openWikiDirectoryMode("chars", "ALL") },
-      { label: hub.teamName || "Squad", onClick: () => renderSquadDetailView(hub.teamName, squadMembers) },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("nav.characters", "Characters"), onClick: () => openWikiDirectoryMode("chars", "ALL") },
+      { label: hub.teamName || _uiText("chars.bio.team", "Squad"), onClick: () => renderSquadDetailView(hub.teamName, squadMembers) },
       { label: hub.name },
     ]);
 
@@ -6621,12 +6639,12 @@
     const pickRandomCg = (excludeKey = null) => pickRandomFromPool(cgPool, excludeKey);
     const cgArt = pickRandomCg();
     const mediaTabs = [
-      portraitArt && { label: "Portrait", key: portraitArt.key, isPort: true },
+      portraitArt && { label: _uiText("chars.media.portrait", "Portrait"), key: portraitArt.key, isPort: true },
       keyArt && { label: "Key Art", key: keyArt.key, isPort: false, isRandomKeyArt: true },
-      cgArt && { label: tcbxPool.length ? "CG" : "Memory", key: cgArt.key, isPort: false, isRandomCg: true },
+      cgArt && { label: tcbxPool.length ? "CG" : _uiText("chars.media.memory", "Memory"), key: cgArt.key, isPort: false, isRandomCg: true },
     ].filter(Boolean);
     if (!mediaTabs.length && hub.coverImage) {
-      mediaTabs.push({ label: "Portrait", key: hub.coverImage, isPort: hub.coverImage.startsWith("ICV/") });
+      mediaTabs.push({ label: _uiText("chars.media.portrait", "Portrait"), key: hub.coverImage, isPort: hub.coverImage.startsWith("ICV/") });
     }
 
     const totalVoices = hub.voiceBanks.reduce((a, b) => a + (b.count || 0), 0) + hub.sfxKeys.length;
@@ -6639,13 +6657,13 @@
     _applyHubTheme(charAccent, charSoft);
 
     const profileFacts = [
-      { label: "Team", val: hub.teamName || "—" },
-      hub.schoolName ? { label: "School", val: hub.schoolName } : null,
-      hub.birthday ? { label: "Birthday", val: hub.birthday } : null,
-      hub.height ? { label: "Height", val: `${hub.height} cm` } : null,
-      hub.birthPlace ? { label: "Origin", val: hub.birthPlace } : null,
-      hub.hobby ? { label: "Hobbies", val: hub.hobby } : null,
-      hub.favorite ? { label: "Likes", val: hub.favorite } : null,
+      { label: _uiText("chars.bio.team", "Team"), val: hub.teamName || "—" },
+      hub.schoolName ? { label: _uiText("chars.bio.school", "School"), val: hub.schoolName } : null,
+      hub.birthday ? { label: _uiText("chars.bio.birthday", "Birthday"), val: hub.birthday } : null,
+      hub.height ? { label: _uiText("chars.bio.height", "Height"), val: `${hub.height} cm` } : null,
+      hub.birthPlace ? { label: _uiText("chars.bio.origin", "Origin"), val: hub.birthPlace } : null,
+      hub.hobby ? { label: _uiText("chars.bio.hobbies", "Hobbies"), val: hub.hobby } : null,
+      hub.favorite ? { label: _uiText("chars.bio.likes", "Likes"), val: hub.favorite } : null,
     ].filter(Boolean);
     const factsHtml = profileFacts
       .map((f, idx) => {
@@ -6658,7 +6676,7 @@
       <div class="wiki-main-col" style="--squad-color: ${escapeHtml(hub.themeColor || "#0092f8")}; --char-color: ${escapeHtml(charAccent)}; --char-color-soft: ${escapeHtml(charSoft)}">
         <section class="portal-hero">
           <div class="portal-stage-col">
-            <div class="portal-art-stage${mediaTabs[0]?.isPort ? "" : " cg-mode"}" id="infobox-media-box" title="View Full Artwork">
+            <div class="portal-art-stage${mediaTabs[0]?.isPort ? "" : " cg-mode"}" id="infobox-media-box" title="${escapeHtml(_uiText("chars.viewFullArt", "View Full Artwork"))}">
               ${mediaTabs[0] ? `<img crossorigin="anonymous" id="infobox-img" src="${window.GGXCloud.imgUrl(mediaTabs[0].key)}" alt="${escapeHtml(hub.name)}" />` : ""}
             </div>
             ${mediaTabs.length > 1 ? `<div class="portal-art-tabs" id="infobox-media-tabs">${mediaTabs.map((mt, idx) => `<button class="portal-art-tab${idx === 0 ? " active" : ""}" data-idx="${idx}">${escapeHtml(mt.label)}</button>`).join("")}</div>` : ""}
@@ -6675,38 +6693,38 @@
             </div>
             <div class="portal-facts-grid">${factsHtml}</div>
             <div class="portal-bio-box">
-              <div class="portal-bio-scroll">${escapeHtml(hub.bio || "No profile biography available.")}</div>
+              <div class="portal-bio-scroll">${escapeHtml(hub.bio || _uiText("chars.noBio", "No profile biography available."))}</div>
             </div>
           </div>
         </section>
 
         <nav class="profile-jump-bar" id="profile-jump-bar">
-          <button class="jump-pill" data-target="sec-variants">Cards</button>
-          <button class="jump-pill" data-target="sec-models">Spine Models</button>
-          <button class="jump-pill" data-target="sec-artwork">Gallery</button>
-          <button class="jump-pill" data-target="sec-scenes">Scenes</button>
-          <button class="jump-pill" data-target="sec-talks">Tweety Talks</button>
-          <button class="jump-pill" data-target="sec-voices">Voices &amp; SFX</button>
+          <button class="jump-pill" data-target="sec-variants">${escapeHtml(_uiText("chars.tab.cards", "Cards"))}</button>
+          <button class="jump-pill" data-target="sec-models">${escapeHtml(_uiText("chars.tab.spines", "Spine Models"))}</button>
+          <button class="jump-pill" data-target="sec-artwork">${escapeHtml(_uiText("chars.tab.gallery", "Gallery"))}</button>
+          <button class="jump-pill" data-target="sec-scenes">${escapeHtml(_uiText("chars.tab.scenes", "Scenes"))}</button>
+          <button class="jump-pill" data-target="sec-talks">${escapeHtml(_uiText("chars.tab.talks", "Tweety Talks"))}</button>
+          <button class="jump-pill" data-target="sec-voices">${escapeHtml(_uiText("chars.tab.voices", "Voices & SFX"))}</button>
         </nav>
 
         <section id="sec-variants">
-          <h3 class="hub-section-title"><span>Character Cards</span></h3>
+          <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.sec.cards", "Character Cards"))}</span></h3>
           <div class="char-cards-grid" id="hub-cards-grid"></div>
           <div id="hub-memory-cards-wrap"></div>
         </section>
 
         <section id="sec-models">
-          <h3 class="hub-section-title"><span>Spine Models</span></h3>
+          <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.sec.spines", "Spine Models"))}</span></h3>
           <div class="hub-cards" id="hub-spines-grid"></div>
         </section>
 
         <section id="sec-artwork">
-          <h3 class="hub-section-title"><span>Gallery</span></h3>
+          <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.sec.gallery", "Gallery"))}</span></h3>
           <div id="hub-art-sections"></div>
         </section>
 
         <section id="sec-scenes">
-          <h3 class="hub-section-title"><span>Scenes &amp; Talk</span></h3>
+          <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.sec.scenes", "Scenes & Talk"))}</span></h3>
           <div class="wiki-table-wrap">
             <table class="wiki-table hub-equal-table" id="hub-scenes-table">
               <colgroup>
@@ -6715,19 +6733,19 @@
                 <col style="width:144px" />
                 <col style="width:92px" />
               </colgroup>
-              <thead><tr><th>Category</th><th>Title</th><th class="num">Content</th><th class="act">Action</th></tr></thead>
+              <thead><tr><th>${escapeHtml(_uiText("chars.tbl.category", "Category"))}</th><th>${escapeHtml(_uiText("chars.tbl.title", "Title"))}</th><th class="num">${escapeHtml(_uiText("chars.tbl.content", "Content"))}</th><th class="act">${escapeHtml(_uiText("chars.tbl.action", "Action"))}</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
         </section>
 
         <section id="sec-talks">
-          <h3 class="hub-section-title"><span>Tweety Talks</span></h3>
+          <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.tab.talks", "Tweety Talks"))}</span></h3>
           <div class="hub-cards" id="hub-talks-grid"></div>
         </section>
 
         <section id="sec-voices">
-          <h3 class="hub-section-title"><span>Voices &amp; SFX</span></h3>
+          <h3 class="hub-section-title"><span>${escapeHtml(_uiText("chars.tab.voices", "Voices & SFX"))}</span></h3>
           <div class="chips" id="hub-voice-bucket-tabs" style="margin-bottom:8px"></div>
           <div class="hub-voice-banks" id="hub-voices-wrap"></div>
         </section>
@@ -7054,7 +7072,7 @@
         .forEach((vb) => {
           const box = document.createElement("div");
           box.className = "voice-bank-box";
-          const bankTitle = vb.label || VOICE_BUCKET_LABELS[vb.bucket] || vb.bucket;
+          const bankTitle = vb.label || _voiceBucketLabel(vb.bucket) || vb.bucket;
           box.innerHTML = `<div class="lr-top"><strong>${escapeHtml(bankTitle)}</strong><span class="badge">${vb.count}</span></div><div class="voice-bank-clips"></div>`;
           const clipWrap = box.querySelector(".voice-bank-clips");
           const subs = state.index.voiceSubtitles || {};
@@ -7092,7 +7110,7 @@
     bucketsPresent.forEach((bk) => {
       const chip = document.createElement("button");
       chip.className = `chip${bk === "ALL" ? " active" : ""}`;
-      chip.textContent = bk === "ALL" ? "All Audio" : (VOICE_BUCKET_LABELS[bk] || bk);
+      chip.textContent = bk === "ALL" ? _uiText("chars.allAudio", "All Audio") : (_voiceBucketLabel(bk) || bk);
       chip.addEventListener("click", () => {
         curVoiceBucket = bk;
         $$("#hub-voice-bucket-tabs .chip").forEach((c) => c.classList.toggle("active", c === chip));
@@ -7621,7 +7639,7 @@
         if (lastAt) {
           const dt = new Date(lastAt);
           const dtStr = isNaN(dt.getTime()) ? String(lastAt) : dt.toLocaleString();
-          metaEl.textContent = `Last import: ${dtStr}`;
+          metaEl.textContent = _uiText("about.importer.lastImport", "Last import: {date}", { date: dtStr });
           metaEl.classList.remove("hidden");
         } else {
           metaEl.classList.add("hidden");
@@ -7687,7 +7705,9 @@
     btn.type = "button";
     btn.className = "mobile-sheet-close";
     btn.title = "Close List";
+    btn.setAttribute("data-i18n-title", "chars.closeList");
     btn.setAttribute("aria-label", "Close List");
+    btn.setAttribute("data-i18n-aria-label", "chars.closeList");
     btn.textContent = "×";
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -7702,7 +7722,7 @@
     const btn = $("#btn-mobile-composer-toggle");
     if (!panel || !btn) return;
     const collapsed = panel.classList.toggle("mobile-collapsed");
-    btn.textContent = collapsed ? "Show Timeline" : "Hide Timeline";
+    btn.textContent = collapsed ? _uiText("scene.showTimeline", "Show Timeline") : _uiText("scene.hideTimeline", "Hide Timeline");
     btn.setAttribute("aria-expanded", String(!collapsed));
   });
 
@@ -7809,10 +7829,11 @@
         if (target && !target.classList.contains("active")) target.click();
       });
 
+      strip.__ggxSyncMobileChips = syncFromChips;
       syncFromChips();
       if (typeof MutationObserver !== "undefined") {
         const mo = new MutationObserver(syncFromChips);
-        mo.observe(strip, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+        mo.observe(strip, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
         if (subRowId) {
           const subRow = document.getElementById(subRowId);
           if (subRow) mo.observe(subRow, { attributes: true, attributeFilter: ["class"] });
@@ -8431,9 +8452,9 @@
       if (cfg.lastImportAt) {
         try {
           const dt = new Date(cfg.lastImportAt);
-          lastEl.textContent = `Last import: ${dt.toLocaleString()}`;
+          lastEl.textContent = _uiText("about.importer.lastImport", "Last import: {date}", { date: dt.toLocaleString() });
         } catch (_) {
-          lastEl.textContent = `Last import: ${cfg.lastImportAt}`;
+          lastEl.textContent = _uiText("about.importer.lastImport", "Last import: {date}", { date: cfg.lastImportAt });
         }
       } else {
         lastEl.textContent = "";
@@ -8642,7 +8663,7 @@
       btn.textContent = a;
       btn.addEventListener("click", () => {
         studioStage.setAnimation(a, $("#chk-anim-loop").checked);
-        $("#btn-anim-toggle").textContent = "Pause";
+        $("#btn-anim-toggle").textContent = _uiText("spine.pause", "Pause");
         renderStudioAnimGrid();
       });
       frag.appendChild(btn);
@@ -8690,7 +8711,7 @@
       }
       if (targetAnim) {
         studioStage.setAnimation(targetAnim, $("#chk-anim-loop").checked);
-        $("#btn-anim-toggle").textContent = "Pause";
+        $("#btn-anim-toggle").textContent = _uiText("spine.pause", "Pause");
         renderStudioAnimGrid();
       }
     }
@@ -8698,9 +8719,9 @@
     const isCutin = spMeta?.prefix === "SBES" || spMeta?.audioMode === "cutin";
     const sfxList = (!isCutin && Array.isArray(ma.sfxKeys)) ? ma.sfxKeys.slice() : [];
     const parts = [];
-    if (ma.voiceKey) parts.push("Voice");
-    if (sfxList.length) parts.push("SFX");
-    const playingLabel = parts.length ? `Playing ${parts.join(" + ")}` : "Playing audio";
+    if (ma.voiceKey) parts.push(_uiText("audio.voice", "Voice"));
+    if (sfxList.length) parts.push(_uiText("audio.sfx", "SFX"));
+    const playingLabel = parts.length ? `▶ ${parts.join(" + ")}` : `▶ ${_uiText("spine.audio", "Audio")}`;
     $("#studio-voice-status").textContent = playingLabel;
     $("#studio-audio-status-line").textContent = playingLabel;
 
@@ -8708,8 +8729,8 @@
       studioAudio
         .playUrl(`${window.GGXCloud.audioUrl(ma.voiceKey)}`, () => {
           if (tok === studioMatchToken) {
-            $("#studio-voice-status").textContent = "Ready";
-            $("#studio-audio-status-line").textContent = "Ready";
+            $("#studio-voice-status").textContent = _uiText("spine.ready", "Ready");
+            $("#studio-audio-status-line").textContent = _uiText("spine.ready", "Ready");
           }
         })
         .catch(() => {});
@@ -8771,9 +8792,9 @@
         vg.bucket === "ASTM" && bid && state.index.homeScenarios.some((h) => h.id === vg.groupId && h.baseId === bid);
       const isSameBase = bid && vg.baseId === bid;
       if (isExactAid || isHomeScenario) {
-        vg.tracks.forEach((t) => exactMatches.push({ key: t, name: `${VOICE_BUCKET_LABELS[vg.bucket] || vg.bucket} · ${t.split("/").pop().replace(/\.ogg$/i, "")}`, tag: vg.bucket }));
+        vg.tracks.forEach((t) => exactMatches.push({ key: t, name: `${_voiceBucketLabel(vg.bucket)} · ${t.split("/").pop().replace(/\.ogg$/i, "")}`, tag: vg.bucket }));
       } else if (isSameBase) {
-        vg.tracks.slice(0, 40).forEach((t) => sisterMatches.push({ key: t, name: `${VOICE_BUCKET_LABELS[vg.bucket] || vg.bucket} · ${t.split("/").pop().replace(/\.ogg$/i, "")}`, tag: vg.bucket }));
+        vg.tracks.slice(0, 40).forEach((t) => sisterMatches.push({ key: t, name: `${_voiceBucketLabel(vg.bucket)} · ${t.split("/").pop().replace(/\.ogg$/i, "")}`, tag: vg.bucket }));
       }
     });
 
@@ -8791,7 +8812,7 @@
 
   function updateInspectorCapabilities(spMeta) {
     const mode = spMeta ? spMeta.audioMode : "lipsync";
-    $("#studio-role-badge").textContent = spMeta ? spMeta.category : "Model";
+    $("#studio-role-badge").textContent = spMeta ? spMeta.category : _uiText("spine.model", "Model");
 
     // Eyes visibility: only when model has runtime eyeMap and animation doesn't overwrite eye
     const canEyes = Boolean(
@@ -8833,25 +8854,27 @@
     tileNoAudio.classList.add("hidden");
 
     if (canLipSync) {
-      $("#studio-audio-title").textContent = "Dialogue Voice (Lip-Sync)";
+      $("#studio-audio-title").textContent = _uiText("spine.dialogueVoiceLipSync", "Dialogue Voice (Lip-Sync)");
       lipSection.classList.remove("hidden");
       statusLine.classList.add("hidden");
     } else if (mode === "ambient") {
-      $("#studio-audio-title").textContent = "Background Music";
+      $("#studio-audio-title").textContent = _uiText("spine.bgMusic", "Background Music");
       lipSection.classList.add("hidden");
       statusLine.classList.remove("hidden");
-      statusLine.textContent = "Select BGM track";
+      statusLine.textContent = _uiText("spine.selectBgmTrack", "Select BGM track");
     } else if (mode === "cutin") {
-      $("#studio-audio-title").textContent = "Skill Voice";
+      $("#studio-audio-title").textContent = _uiText("spine.skillVoice", "Skill Voice");
       lipSection.classList.add("hidden");
       statusLine.classList.remove("hidden");
-      statusLine.textContent = "Built-in skill voice";
+      statusLine.textContent = _uiText("spine.builtinSkillVoice", "Built-in skill voice");
     } else {
       $("#studio-audio-title").textContent =
-        mode === "cg_scene" ? "Scene Audio & BGM" : "Unit Voice & SFX";
+        mode === "cg_scene"
+          ? _uiText("spine.sceneAudioBgm", "Scene Audio & BGM")
+          : _uiText("spine.unitVoiceSfx", "Unit Voice & SFX");
       lipSection.classList.add("hidden");
       statusLine.classList.remove("hidden");
-      statusLine.textContent = "Built-in model audio";
+      statusLine.textContent = _uiText("spine.builtinModelAudio", "Built-in model audio");
     }
   }
 
@@ -8884,7 +8907,7 @@
       const wantLoop = Boolean($("#chk-anim-loop")?.checked);
       await studioStage.load(key, { loop: wantLoop });
       $("#chk-pma").checked = studioStage.pma;
-      $("#btn-anim-toggle").textContent = studioStage.paused ? "Play" : "Pause";
+      $("#btn-anim-toggle").textContent = studioStage.paused ? _uiText("spine.play", "Play") : _uiText("spine.pause", "Pause");
       renderStudioAnimGrid();
       updateInspectorCapabilities(spMeta);
 
@@ -8950,7 +8973,7 @@
     );
 
     if (filtered.length === 0) {
-      wrap.innerHTML = `<div class="hint-text" style="padding:6px">No built-in voice or SFX matched for this model.</div>`;
+      wrap.innerHTML = `<div class="hint-text" style="padding:6px">${escapeHtml(_uiText("spine.noBuiltInClips", "No built-in voice or SFX matched for this model."))}</div>`;
       return;
     }
 
@@ -8976,8 +8999,8 @@
         try {
           await studioAudio.playUrl(`${window.GGXCloud.audioUrl(t.key)}`, () => {
             div.classList.remove("playing");
-            $("#studio-voice-status").textContent = "Ready";
-            $("#studio-audio-status-line").textContent = "Ready";
+            $("#studio-voice-status").textContent = _uiText("spine.ready", "Ready");
+            $("#studio-audio-status-line").textContent = _uiText("spine.ready", "Ready");
           }, isLoopBgm);
         } catch (err) {
           $("#studio-voice-status").textContent = `Error: ${err.message}`;
@@ -9014,11 +9037,11 @@
       }
     }
     studioStage.paused = nextPaused;
-    $("#btn-anim-toggle").textContent = studioStage.paused ? "Play" : "Pause";
+    $("#btn-anim-toggle").textContent = studioStage.paused ? _uiText("spine.play", "Play") : _uiText("spine.pause", "Pause");
   });
   $("#btn-anim-restart").addEventListener("click", () => {
     studioStage.setAnimation(studioStage.currentAnim, $("#chk-anim-loop").checked);
-    $("#btn-anim-toggle").textContent = "Pause";
+    $("#btn-anim-toggle").textContent = _uiText("spine.pause", "Pause");
   });
   $("#btn-studio-play-matched")?.addEventListener("click", () => {
     playStudioMatchedAudio({ restartAnim: true });
@@ -9042,7 +9065,7 @@
           tr.trackTime = 0;
           tr.animationLast = -1;
           studioStage.paused = false;
-          $("#btn-anim-toggle").textContent = "Pause";
+          $("#btn-anim-toggle").textContent = _uiText("spine.pause", "Pause");
         }
       }
     } else if (studioStage.currentAnim) {
@@ -10050,7 +10073,7 @@
       if (pKey) av.src = `${window.GGXCloud.imgUrl(pKey)}`;
       else av.removeAttribute("src");
     }
-    $("#talk-caller-name").textContent = hs?.charName || "Select a Home Talk";
+    $("#talk-caller-name").textContent = hs?.charName || _uiText("sd.selectHomeTalk", "Select a Home Talk");
     $("#talk-call-topic").textContent = hs?.title || "";
 
     const stEl = $("#talk-caller-status");
@@ -10071,13 +10094,13 @@
     if (stEl) {
       stEl.classList.toggle("ringing", ph === "incoming");
       if (ph === "incoming") {
-        stEl.textContent = "Receiving";
+        stEl.textContent = _uiText("sd.receiving", "Receiving");
       } else if (ph === "active") {
         stEl.textContent = _formatCallTimer(phoneCall.elapsedSec);
       } else if (ph === "paused") {
-        stEl.textContent = `Call paused · ${_formatCallTimer(phoneCall.elapsedSec)}`;
+        stEl.textContent = _uiText("sd.callPaused", "Call paused · {time}", { time: _formatCallTimer(phoneCall.elapsedSec) });
       } else if (ph === "ended") {
-        stEl.textContent = `Call ended · ${_formatCallTimer(phoneCall.elapsedSec)}`;
+        stEl.textContent = _uiText("sd.callEnded", "Call ended · {time}", { time: _formatCallTimer(phoneCall.elapsedSec) });
       } else {
         stEl.textContent = "";
       }
@@ -10088,7 +10111,7 @@
         (ph === "active" || ph === "paused") && total
           ? `${Math.min(total, phoneCall.lineIndex + 1)} / ${total}`
           : total
-            ? `${total} lines`
+            ? _uiText("sd.linesCount", "{count} lines", { count: total })
             : "";
     }
     const prevBtn = $("#btn-talk-prev");
@@ -13124,8 +13147,10 @@
     const duration = totalSec > 0 ? ` · ~${totalSec.toFixed(1)}s` : "";
     meta.textContent = `${current} / ${total}${duration}`;
     const label = total
-      ? `Cue ${current} of ${total}${totalSec > 0 ? `, about ${totalSec.toFixed(1)} seconds` : ""}`
-      : "No cues in timeline";
+      ? (totalSec > 0
+          ? _uiText("scene.cueMetaDur", "Cue {cur} of {total}, about {sec} seconds", { cur: current, total, sec: totalSec.toFixed(1) })
+          : _uiText("scene.cueMeta", "Cue {cur} of {total}", { cur: current, total }))
+      : _uiText("scene.noCues", "No cues in timeline");
     meta.title = label;
     meta.setAttribute("aria-label", label);
   }
@@ -13160,7 +13185,7 @@
     Array.from(src.options).forEach((o, idx) => {
       const clone = document.createElement("option");
       clone.value = o.value;
-      clone.textContent = idx === 0 ? "Default" : o.textContent;
+      clone.textContent = idx === 0 ? _uiText("scene.default", "Default") : o.textContent;
       frag.appendChild(clone);
     });
     if (curVal && !Array.from(src.options).some((o) => o.value === curVal)) {
@@ -13213,26 +13238,34 @@
         .join("");
 
       const voiceDur = cue.audioKey ? (cue.audioDurationSec || state.audioDurationCache[cue.audioKey] || 0) : 0;
-      const voiceLabel = cue.audioKey ? cue.audioKey.split("/").slice(-2).join("/") : "Silent / Pause";
+      const voiceLabel = cue.audioKey ? cue.audioKey.split("/").slice(-2).join("/") : _uiText("scene.silentPause", "Silent / Pause");
       const seLabel = cue.seKey ? cue.seKey.split("/").pop() : "+ SFX";
 
-      const spOptsHtml = _buildCompactSelectOpts(relevantSpines, cue.spineKey, (k) => spineLabelMap.get(k) || k, "Default / None") + `<option value="__PICK__">Browse All Spines...</option>`;
-      const bgOptsHtml = _buildCompactSelectOpts(relevantBgs, cue.bgKey, (k) => bgLabelMap.get(k) || k, "Default");
+      const spOptsHtml =
+        _buildCompactSelectOpts(relevantSpines, cue.spineKey, (k) => spineLabelMap.get(k) || k, _uiText("scene.defaultNone", "Default / None")) +
+        `<option value="__PICK__">${escapeHtml(_uiText("scene.browseAllSpines", "Browse All Spines..."))}</option>`;
+      const bgOptsHtml = _buildCompactSelectOpts(relevantBgs, cue.bgKey, (k) => bgLabelMap.get(k) || k, _uiText("scene.default", "Default"));
 
+      const eyeModeLabels = {
+        auto: _uiText("spine.eyeAuto", "Auto"),
+        opened: _uiText("spine.eyeOpen", "Open"),
+        halfed: _uiText("spine.eyeHalf", "Half"),
+        closed: _uiText("spine.eyeClosed", "Closed"),
+      };
       const eyeOpts = ["auto", "opened", "halfed", "closed"]
-        .map((m) => `<option value="${m}"${(cue.eyeMode || "auto") === m ? " selected" : ""}>Eyes: ${m}</option>`)
+        .map((m) => `<option value="${m}"${(cue.eyeMode || "auto") === m ? " selected" : ""}>${escapeHtml(_uiText("scene.eyesMode", "Eyes: {mode}", { mode: eyeModeLabels[m] || m }))}</option>`)
         .join("");
 
       tr.innerHTML = `
         <td>${idx + 1}</td>
         <td>
-          <button class="composer-cue-btn ${cue.audioKey ? "" : "empty"} c-pick-voice" title="Select Voice">
+          <button class="composer-cue-btn ${cue.audioKey ? "" : "empty"} c-pick-voice" title="${escapeHtml(_uiText("scene.selectVoice", "Select Voice"))}">
             <span class="clip-lbl">${cue.audioKey ? "♪ " : ""}${escapeHtml(voiceLabel)}</span>
             ${voiceDur > 0 ? `<span class="cue-dur">${voiceDur.toFixed(1)}s</span>` : ""}
           </button>
         </td>
         <td>
-          <button class="composer-cue-btn ${cue.seKey ? "" : "empty"} c-pick-se" title="Select Sound Effect">
+          <button class="composer-cue-btn ${cue.seKey ? "" : "empty"} c-pick-se" title="${escapeHtml(_uiText("scene.selectSfx", "Select Sound Effect"))}">
             <span class="clip-lbl">${escapeHtml(seLabel)}</span>
           </button>
         </td>
@@ -13255,11 +13288,11 @@
         <td><input type="text" class="c-sub" value="${escapeHtml(cue.subtitle || "")}"></td>
         <td>
           <div class="cue-actions">
-            <button class="btn micro accent c-test" title="Play">▶</button>
-            <button class="btn micro c-up" title="Move up">↑</button>
-            <button class="btn micro c-down" title="Move down">↓</button>
-            <button class="btn micro c-dup" title="Duplicate">⧉</button>
-            <button class="btn micro c-del" title="Remove">✕</button>
+            <button class="btn micro accent c-test" title="${escapeHtml(_uiText("spine.play", "Play"))}">▶</button>
+            <button class="btn micro c-up" title="${escapeHtml(_uiText("scene.moveUp", "Move up"))}">↑</button>
+            <button class="btn micro c-down" title="${escapeHtml(_uiText("scene.moveDown", "Move down"))}">↓</button>
+            <button class="btn micro c-dup" title="${escapeHtml(_uiText("scene.duplicate", "Duplicate"))}">⧉</button>
+            <button class="btn micro c-del" title="${escapeHtml(_uiText("scene.remove", "Remove"))}">✕</button>
           </div>
         </td>
       `;
@@ -13996,7 +14029,7 @@
     const btn = $("#btn-vn-hud-toggle");
     if (!wrap || !btn) return;
     const collapsed = wrap.classList.toggle("collapsed");
-    btn.title = collapsed ? "Expand menu" : "Hide menu";
+    btn.title = collapsed ? _uiText("scene.expandMenu", "Expand menu") : _uiText("scene.collapseMenu", "Hide menu");
     btn.setAttribute("aria-expanded", String(!collapsed));
   });
 
@@ -15297,7 +15330,7 @@
       moreBtn.type = "button";
       moreBtn.className = "btn tiny";
       moreBtn.style.cssText = "width:100%;margin:8px 0 4px;";
-      moreBtn.textContent = `Load more (${list.length - limit} remaining)`;
+      moreBtn.textContent = _uiText("lobby.loadMore", "Load more ({count} remaining)", { count: list.length - limit });
       moreBtn.addEventListener("click", () => {
         const nextLimit = limit + 120;
         state.lobbyLimit = nextLimit;
@@ -15403,7 +15436,7 @@
     wrap.innerHTML = "";
     const speeches = unit.speeches || [];
     if (!speeches.length) {
-      if (meta) meta.textContent = `${unit.title} · Click stage to cycle motions`;
+      if (meta) meta.textContent = _uiText("lobby.cycleMotions", "{title} · Click stage to cycle motions", { title: unit.title });
       lobbyStage.animations.forEach((aname) => {
         const b = document.createElement("button");
         b.className = "lobby-speech-btn";
@@ -15416,7 +15449,7 @@
       });
       return;
     }
-    if (meta) meta.textContent = `${speeches.length} interactive speeches · Click character on stage to react`;
+    if (meta) meta.textContent = _uiText("lobby.interactiveSpeeches", "{count} interactive speeches · Click character on stage to react", { count: speeches.length });
     speeches.forEach((sp) => {
       const btn = document.createElement("button");
       btn.className = `lobby-speech-btn${sp.category === "motion" ? " motion" : ""}`;
@@ -15956,10 +15989,10 @@
         : "";
       const isVoc = Boolean(b.isVocal || b.category === "vocal");
       const badgeHtml = isVoc
-        ? `<span class="badge pink">Vocal</span>`
+        ? `<span class="badge pink">${escapeHtml(_uiText("audio.vocal", "Vocal"))}</span>`
         : `<span class="badge ok">Inst</span>`;
       const durTxt = b.durationSec ? formatAudioTime(b.durationSec) : "";
-      const subParts = [durTxt, b.artist || (isVoc ? "Vocal Track" : "Instrumental")].filter(Boolean);
+      const subParts = [durTxt, b.artist || (isVoc ? _uiText("audio.vocalTrack", "Vocal Track") : _uiText("audio.instrumental", "Instrumental"))].filter(Boolean);
       div.innerHTML = `
         ${coverHtml}
         <div class="lr-body">
@@ -16004,7 +16037,7 @@
         state.activeVoiceGroup.bucket === g.bucket &&
         state.activeVoiceGroup.groupId === g.groupId;
       div.className = `list-row${active ? " active" : ""}`;
-      const bktName = VOICE_BUCKET_LABELS[g.bucket] || g.bucket;
+      const bktName = _voiceBucketLabel(g.bucket);
       div.innerHTML = `
         <div class="lr-top">
           <span class="lr-title">${escapeHtml(g.label)}</span>
@@ -16019,7 +16052,7 @@
       const more = document.createElement("button");
       more.className = "btn tiny accent";
       more.style.margin = "6px auto";
-      more.textContent = `Show More (${groups.length - visible.length} remaining)`;
+      more.textContent = _uiText("audio.showMore", "Show More ({count} remaining)", { count: groups.length - visible.length });
       more.addEventListener("click", () => {
         state.voiceGroupLimit += 250;
         renderVoiceGroupList();
@@ -16044,7 +16077,7 @@
       const file = key.split("/").pop().replace(/\.ogg$/i, "");
       const sub = subs[key];
       const title = sub?.title || file;
-      const bktName = VOICE_BUCKET_LABELS[g.bucket] || g.bucket;
+      const bktName = _voiceBucketLabel(g.bucket);
       div.innerHTML = `
         <div class="lr-top">
           <span class="lr-title">${isSfxBucket ? "⚡" : "▶"} ${escapeHtml(title)}</span>
@@ -16148,16 +16181,20 @@
   function _updateVoiceChannelUi() {
     const tEl = $("#voice-ch-title");
     const sEl = $("#voice-ch-sub");
-    if (tEl) tEl.textContent = gameVoicePlayer.isPlaying ? gameVoicePlayer.title : (gameVoicePlayer.title ? `${gameVoicePlayer.title} (Done)` : "Idle");
-    if (sEl) sEl.textContent = gameVoicePlayer.sub || "Select a dialogue clip to play";
+    if (tEl) {
+      tEl.textContent = gameVoicePlayer.isPlaying
+        ? gameVoicePlayer.title
+        : (gameVoicePlayer.title ? _uiText("audio.doneSuffix", "{title} (Done)", { title: gameVoicePlayer.title }) : _uiText("audio.idle", "Idle"));
+    }
+    if (sEl) sEl.textContent = gameVoicePlayer.sub || _uiText("audio.selectClipPlay", "Select a dialogue clip to play");
   }
 
   function _updateSfxChannelUi() {
     const tEl = $("#sfx-ch-title");
     const cEl = $("#sfx-ch-active");
     const mBtn = $("#btn-sfx-mute");
-    if (tEl) tEl.textContent = gameSePlayer.lastTitle || "Ready (One-Shot Polyphonic)";
-    if (cEl) cEl.textContent = `${gameSePlayer._active.size} active`;
+    if (tEl) tEl.textContent = gameSePlayer.lastTitle || _uiText("audio.sfxReady", "Ready (One-Shot Polyphonic)");
+    if (cEl) cEl.textContent = _uiText("audio.sfxActive", "{count} active", { count: gameSePlayer._active.size });
     if (mBtn) mBtn.textContent = gameSePlayer._muted || gameSePlayer._volume === 0 ? "🔇" : "🔊";
   }
 
@@ -16170,7 +16207,7 @@
     const frag = document.createDocumentFragment();
     list.forEach((b, qIdx) => {
       const isVoc = Boolean(b.isVocal || b.category === "vocal");
-      const subParts = [b.durationSec ? formatAudioTime(b.durationSec) : "", b.artist || (isVoc ? "Vocal" : "Instrumental")].filter(Boolean);
+      const subParts = [b.durationSec ? formatAudioTime(b.durationSec) : "", b.artist || (isVoc ? _uiText("audio.vocal", "Vocal") : _uiText("audio.instrumental", "Instrumental"))].filter(Boolean);
       const row = document.createElement("div");
       row.className = `bgm-fs-q-item${b.key === activeKey ? " active" : ""}`;
       row.dataset.bgmKey = b.key;
@@ -16323,7 +16360,7 @@
     if (d.muteBtn) d.muteBtn.textContent = muteIco;
     if (d.fsMuteBtn) d.fsMuteBtn.textContent = muteIco;
 
-    const titleText = tr ? tr.title : "No BGM track selected";
+    const titleText = tr ? tr.title : _uiText("audio.noBgm", "No BGM track selected");
     if (d.titleEl) d.titleEl.textContent = titleText;
     if (d.fsTitleEl) d.fsTitleEl.textContent = titleText;
 
@@ -16333,7 +16370,7 @@
     }
     if (d.catBadge) {
       const isVoc = Boolean(tr && (tr.isVocal || tr.category === "vocal"));
-      d.catBadge.textContent = tr ? (isVoc ? "VOCAL" : "INSTRUMENTAL") : "";
+      d.catBadge.textContent = tr ? (isVoc ? _uiText("audio.vocalUpper", "VOCAL") : _uiText("audio.instUpper", "INSTRUMENTAL")) : "";
       d.catBadge.className = `badge ${isVoc ? "pink" : "ok"}${tr ? "" : " hidden"}`;
     }
 
@@ -16583,6 +16620,417 @@
           "nav.gallery": "Gallery",
           "nav.audio": "Audio",
           "nav.about": "About",
+          "nav.menu": "Menu",
+          "nav.openMenu": "Open navigation menu",
+          "nav.closeMenu": "Close navigation menu",
+          "nav.mobileNav": "Mobile Navigation",
+          "nav.search": "Search",
+          "nav.searchPlaceholder": "Search...",
+          "nav.toggleSearch": "Toggle search",
+          "nav.clearSearch": "Clear search",
+          "nav.backToTop": "Back to top",
+
+          "home.featuredSquads": "Featured Squads",
+          "home.prevSquad": "Previous Squad",
+          "home.nextSquad": "Next Squad",
+          "home.squadSlides": "Squad Slides",
+          "home.quickBrowse": "Quick Browse",
+          "home.squadsAndChars": "Squads & Characters",
+          "home.squads": "Squads",
+          "home.portalOverview": "Portal Overview",
+          "home.category": "Category",
+          "home.total": "Total",
+          "home.featuredUnit": "FEATURED UNIT",
+          "home.exploreSquad": "Explore Squad",
+          "home.openProfile": "Open {name} profile",
+          "home.membersCount": "{count} Members",
+          "home.unitsCount": "{count} UNITS",
+          "home.squadLabel": "SQUAD {num}",
+          "home.kpi.chars": "Characters",
+          "home.kpi.spines": "Spine Models",
+          "home.kpi.lobby": "Home Lobby",
+          "home.kpi.scenes": "Scenes & Stories",
+          "home.kpi.art": "Art & CGs",
+          "home.kpi.collectibles": "Collectibles",
+          "home.kpi.ost": "OST Tracks",
+          "home.kpi.voices": "Voice & SFX Clips",
+          "home.qb.charsSquads": "Characters & Squads",
+          "home.qb.allChars": "All Characters",
+          "home.qb.squads": "Squads",
+          "home.qb.npcs": "NPCs",
+          "home.qb.storiesEps": "Stories & Episodes",
+          "home.qb.mainStory": "Main Story",
+          "home.qb.eventStories": "Event Stories",
+          "home.qb.charStories": "Character Stories",
+          "home.qb.scenePlayer": "Scene Player",
+          "home.qb.sdLobby": "Smart Device & Lobby",
+          "home.qb.talkCalls": "Talk Calls",
+          "home.qb.tweetyChat": "Tweety Chat",
+          "home.qb.interactiveLobby": "Interactive Lobby",
+          "home.qb.spineModels": "Spine Models",
+          "home.qb.galleryCol": "Gallery & Collectibles",
+          "home.qb.storyEvent": "Story & Event",
+          "home.qb.memories": "Memories",
+          "home.qb.collectibles": "Collectibles",
+          "home.qb.audioOst": "Audio & OST",
+          "home.qb.soundtrack": "Soundtrack",
+          "home.qb.homeVoices": "Home Voices",
+          "home.qb.battleVoices": "Battle Voices",
+          "home.ov.standing": "Standing Models",
+          "home.ov.hcgAnim": "H-CG Animations",
+          "home.ov.cockpit": "Cockpit Models",
+          "home.ov.backView": "Back View Models",
+          "home.ov.battleUnit": "Battle Unit Models",
+          "home.ov.mecha": "MG / Mecha Models",
+          "home.ov.skillCutin": "Skill Cut-In Animations",
+          "home.ov.chibi": "Minigame Chibi Models",
+          "home.ov.titleAnim": "Title Animations",
+          "home.ov.hcgIll": "H-CG Illustrations",
+          "home.ov.keyArt": "Key Art & Cards",
+          "home.ov.memScenes": "Memory Scenes",
+          "home.ov.backgrounds": "Backgrounds",
+          "home.ov.battlefields": "Battlefields",
+          "home.ov.portraits": "Character Portraits",
+          "home.ov.lobbyUnits": "Lobby Interactive Units",
+          "home.ov.collectiblesIcons": "Collectibles & Icons",
+          "home.ov.bgm": "Soundtrack BGM",
+          "home.ov.homeVoices": "Home & Lounge Voices",
+          "home.ov.specialVoices": "Special Voices",
+          "home.ov.battleVoices": "Battle Voices",
+          "home.ov.exprVoices": "Expression Voices",
+          "home.ov.talkVoices": "Talk Voices",
+          "home.ov.storySfx": "Story SFX",
+          "home.ov.battleSfx": "Battle SFX",
+          "home.ov.systemSfx": "System SFX",
+          "home.search.noResults": "No matching results.",
+          "home.search.noResultsFor": "No matching archive entries for \"{query}\".",
+          "home.search.char": "Character",
+          "home.search.chapter": "Chapter",
+          "home.search.npc": "NPC",
+          "home.search.scene": "Scene",
+          "home.search.bgm": "BGM",
+          "home.search.voice": "Voice",
+          "home.search.talk": "Tweety",
+          "home.search.guide": "Guide",
+          "home.search.art": "Art",
+
+          "chars.directory": "Directory",
+          "chars.filterDir": "Filter directory...",
+          "chars.dirCategory": "Directory Category",
+          "chars.allSquads": "All Squads",
+          "chars.browseChars": "Browse Characters",
+          "chars.selectEntry": "Select an entry from the list.",
+          "chars.opt.chars": "Characters",
+          "chars.opt.squads": "Squads",
+          "chars.opt.chapters": "Chapters & Events",
+          "chars.opt.talks": "Talks",
+          "chars.opt.guides": "Guides & Lore",
+          "chars.opt.npcs": "NPCs",
+          "chars.opt.mecha": "Enemies & Mecha",
+          "chars.opt.ambient": "Title Spines",
+          "chars.storyChapters": "Story Chapters",
+          "chars.eventsCampaigns": "Events & Campaigns",
+          "chars.viewFullArt": "View Full Artwork",
+          "chars.noBio": "No profile biography available.",
+          "chars.bio.team": "Team",
+          "chars.bio.school": "School",
+          "chars.bio.birthday": "Birthday",
+          "chars.bio.height": "Height",
+          "chars.bio.origin": "Origin",
+          "chars.bio.hobbies": "Hobbies",
+          "chars.bio.likes": "Likes",
+          "chars.tab.cards": "Cards",
+          "chars.tab.spines": "Spine Models",
+          "chars.tab.gallery": "Gallery",
+          "chars.tab.scenes": "Scenes",
+          "chars.tab.talks": "Tweety Talks",
+          "chars.tab.voices": "Voices & SFX",
+          "chars.sec.cards": "Character Cards",
+          "chars.sec.spines": "Spine Models",
+          "chars.sec.gallery": "Gallery",
+          "chars.sec.scenes": "Scenes & Talk",
+          "chars.tbl.category": "Category",
+          "chars.tbl.title": "Title",
+          "chars.tbl.content": "Content",
+          "chars.tbl.action": "Action",
+          "chars.closeList": "Close List",
+          "chars.media.portrait": "Portrait",
+          "chars.media.memory": "Memory",
+          "chars.allAudio": "All Audio",
+
+          "spine.models": "Models",
+          "spine.searchModel": "Search character or model...",
+          "spine.allCategories": "All Categories",
+          "spine.modelType": "Spine Model Type",
+          "spine.allTypes": "All Types",
+          "spine.browseModels": "Browse Models",
+          "spine.selectModel": "Select a Spine model",
+          "spine.opt.standing": "Standing",
+          "spine.opt.hcg": "H-CG",
+          "spine.opt.cockpit": "Cockpit",
+          "spine.opt.battle": "Battle",
+          "spine.opt.backView": "Back View",
+          "spine.opt.mecha": "MG / Mecha",
+          "spine.opt.skillCutin": "Skill Cut-In",
+          "spine.opt.chibi": "Minigame Chibi",
+          "spine.opt.enemyNpc": "Enemy / NPC",
+          "spine.opt.title": "Title",
+          "spine.bg.studio": "Studio",
+          "spine.bg.default": "Default",
+          "spine.bg.stage": "Stage",
+          "spine.bg.checkered": "Checkered",
+          "spine.bg.greenScreen": "Green Screen",
+          "spine.bg.otherLocations": "Other Locations",
+          "spine.fit": "Fit",
+          "spine.freeCam": "Free Cam",
+          "spine.setLobby": "Set as Lobby",
+          "spine.openInLobby": "Open in Lobby",
+          "spine.fullscreen": "⛶ Fullscreen",
+          "spine.savePng": "Save PNG",
+          "spine.inspector": "Inspector",
+          "spine.model": "Model",
+          "spine.motion": "Motion",
+          "spine.pause": "Pause",
+          "spine.play": "Play",
+          "spine.restart": "Restart",
+          "spine.loop": "Loop",
+          "spine.displayRender": "Display & Render",
+          "spine.eyes": "Eyes",
+          "spine.eyeAuto": "Auto",
+          "spine.eyeOpen": "Open",
+          "spine.eyeHalf": "Half",
+          "spine.eyeClosed": "Closed",
+          "spine.physics": "Physics",
+          "spine.pmaAlpha": "PMA Alpha",
+          "spine.skin": "Skin",
+          "spine.voiceLipSync": "Voice Lip-Sync",
+          "spine.dialogueVoiceLipSync": "Dialogue Voice (Lip-Sync)",
+          "spine.bgMusic": "Background Music",
+          "spine.selectBgmTrack": "Select BGM track",
+          "spine.skillVoice": "Skill Voice",
+          "spine.builtinSkillVoice": "Built-in skill voice",
+          "spine.sceneAudioBgm": "Scene Audio & BGM",
+          "spine.unitVoiceSfx": "Unit Voice & SFX",
+          "spine.builtinModelAudio": "Built-in model audio",
+          "spine.noBuiltInClips": "No built-in voice or SFX matched for this model.",
+          "spine.stop": "Stop",
+          "spine.ready": "Ready",
+          "spine.mouthThreshold": "Mouth Threshold",
+          "spine.playWithAudio": "▶ Play with Audio",
+          "spine.filterClips": "Filter built-in clips...",
+          "spine.audio": "Audio",
+          "spine.noAudioMsg": "Visual animation only — no native voice or lip-sync for this model.",
+          "spine.slots": "Slots",
+          "spine.all": "All",
+          "spine.hideFx": "Hide FX",
+          "spine.filterSlots": "Filter slots...",
+
+          "ep.mainStory": "Main Story",
+          "ep.events": "Events",
+          "ep.character": "Character",
+          "ep.date": "Date",
+          "ep.memoryCards": "Memory Cards",
+          "ep.specialIntro": "Special / Intro",
+          "ep.searchPlaceholder": "Search chapter, event, character, or card...",
+          "ep.synopsis": "Synopsis",
+          "ep.synopsisTitle": "Show / Hide Part Synopsis",
+          "ep.mainStoryPart": "Main Story Part",
+          "ep.part1": "Part 1",
+          "ep.part2": "Part 2",
+          "ep.chapterSection": "Chapter Section",
+          "ep.prologueCode": "PROLOGUE",
+          "ep.prologue": "Prologue",
+
+          "scene.title": "Scenes",
+          "scene.searchPlaceholder": "Search story scenes or episodes...",
+          "scene.story": "Story",
+          "scene.voiced": "Voiced",
+          "scene.all": "All",
+          "scene.browseEpisodes": "Browse Episodes",
+          "scene.selectScene": "Select a scene to play or compose",
+          "scene.prevTop": "◀ Prev",
+          "scene.playTop": "▶ Play",
+          "scene.stopTop": "■ Stop",
+          "scene.nextTop": "Next ▶",
+          "scene.savePng": "Save PNG",
+          "scene.fullscreen": "⛶ Fullscreen",
+          "scene.choiceCaution": "This choice will affect the story",
+          "scene.prevLine": "Previous Line",
+          "scene.nextLine": "Next Line",
+          "scene.fastForward": "Fast Forward",
+          "scene.dialogueLog": "Dialogue Log",
+          "scene.autoPlay": "Auto-Play",
+          "scene.replayVoice": "Replay Voice",
+          "scene.hideUi": "Hide Interface",
+          "scene.fullscreenTip": "Fullscreen",
+          "scene.expandMenu": "Expand menu",
+          "scene.collapseMenu": "Hide menu",
+          "scene.selectToBegin": "Select a story scene or talk scenario to begin.",
+          "scene.closeBacklog": "Close Backlog",
+          "scene.resizeHint": "Drag to resize Scene & Timeline (double-click to reset)",
+          "scene.showTimeline": "Show Timeline",
+          "scene.hideTimeline": "Hide Timeline",
+          "scene.composer": "Timeline Composer",
+          "scene.noCues": "No cues in timeline",
+          "scene.cueMeta": "Cue {cur} of {total}",
+          "scene.cueMetaDur": "Cue {cur} of {total}, about {sec} seconds",
+          "scene.vol": "Vol",
+          "scene.bgmVol": "BGM Volume",
+          "scene.addCue": "+ Cue",
+          "scene.addPause": "+ Pause",
+          "scene.reset": "Reset",
+          "scene.resetScene": "Reset Scene",
+          "scene.downloadScene": "Download Scene",
+          "scene.downloadSceneTip": "Download this scene's timeline as a reusable JSON file",
+          "scene.uploadScene": "Upload Scene",
+          "scene.uploadSceneTip": "Upload a timeline JSON file to this scene",
+          "scene.col.voice": "Voice Audio",
+          "scene.col.sfx": "Sound Effect",
+          "scene.col.spineBg": "Spine / BG",
+          "scene.col.motionEyes": "Motion / Eyes",
+          "scene.col.speed": "Speed",
+          "scene.col.hold": "Hold ms",
+          "scene.col.lip": "Lip",
+          "scene.col.speaker": "Speaker",
+          "scene.col.subtitle": "Subtitle",
+          "scene.col.actions": "Actions",
+          "scene.silentPause": "Silent / Pause",
+          "scene.defaultNone": "Default / None",
+          "scene.default": "Default",
+          "scene.selectVoice": "Select Voice",
+          "scene.selectSfx": "Select Sound Effect",
+          "scene.moveUp": "Move up",
+          "scene.moveDown": "Move down",
+          "scene.duplicate": "Duplicate",
+          "scene.remove": "Remove",
+          "scene.noneOpt": "-- None --",
+          "scene.chooseSpineOpt": "-- Choose Spine --",
+          "scene.browseAllSpines": "Browse All Spines...",
+          "scene.eyesMode": "Eyes: {mode}",
+
+          "sd.title": "Smart Device",
+          "sd.talk": "Talk",
+          "sd.tweety": "Tweety",
+          "sd.searchPlaceholder": "Search character, call, or Tweety...",
+          "sd.browseContacts": "Browse Contacts",
+          "sd.main": "Main",
+          "sd.solo": "Solo",
+          "sd.backToTalk": "Back to Talk List",
+          "sd.selectTalk": "Select a Talk",
+          "sd.selectHomeTalk": "Select a Home Talk",
+          "sd.receiving": "Receiving",
+          "sd.callPaused": "Call paused · {time}",
+          "sd.callEnded": "Call ended · {time}",
+          "sd.linesCount": "{count} lines",
+          "sd.later": "Later",
+          "sd.respond": "Respond",
+          "sd.clickNextLine": "Click for next line",
+          "sd.endCall": "End Call",
+          "sd.resume": "Resume",
+          "sd.ringAgain": "Ring Again",
+          "sd.subtitles": "Subtitles",
+          "sd.toggleSubtitles": "Toggle Subtitles",
+          "sd.voices": "Voices",
+          "sd.toggleVoices": "Toggle Voices",
+          "sd.backToTweety": "Back to Tweety Feed",
+          "sd.chooseTweety": "Choose a Tweety thread from the list to read.",
+
+          "lobby.title": "Lobby Stage",
+          "lobby.searchPlaceholder": "Search character or unit...",
+          "lobby.category": "Lobby Stage Category",
+          "lobby.opt.all": "All",
+          "lobby.opt.sbc": "Animated Cards",
+          "lobby.opt.character": "Characters",
+          "lobby.opt.costume": "Outfits",
+          "lobby.opt.sbsx": "Event CG",
+          "lobby.opt.sas": "Title Screens",
+          "lobby.opt.memoryArt": "Memory Art",
+          "lobby.opt.hcgArt": "H-CG Stills",
+          "lobby.opt.storyArt": "Story Art",
+          "lobby.browseUnits": "Browse Units",
+          "lobby.activeTitle": "Interactive Home Lobby",
+          "lobby.bg": "Background",
+          "lobby.bgm": "Background Music",
+          "lobby.bgmTip": "Play / Pause Music",
+          "lobby.setActive": "Set Active",
+          "lobby.saveSetup": "Save Setup",
+          "lobby.fullscreen": "Fullscreen",
+          "lobby.tapAll": "Tap All",
+          "lobby.specialMotions": "Special Motions",
+          "lobby.homeLines": "Home Lines",
+          "lobby.seasonalBirthday": "Seasonal & Birthday",
+          "lobby.defaultMeta": "Select a motion or click the live Spine stage",
+          "lobby.cycleMotions": "{title} · Click stage to cycle motions",
+          "lobby.interactiveSpeeches": "{count} interactive speeches · Click character on stage to react",
+          "lobby.loadMore": "Load more ({count} remaining)",
+
+          "gal.all": "All",
+          "gal.storyEvent": "Story & Event",
+          "gal.characters": "Characters",
+          "gal.memories": "Memories",
+          "gal.hcg": "H-CG",
+          "gal.backgrounds": "Backgrounds",
+          "gal.collectibles": "Collectibles",
+          "gal.enemies": "Enemies",
+          "gal.media": "Media",
+          "gal.searchPlaceholder": "Search artwork, character...",
+
+          "audio.allVoicesSfx": "All Voices & SFX",
+          "audio.homeLounge": "Home & Lounge",
+          "audio.special": "Special",
+          "audio.battle": "Battle",
+          "audio.expressions": "Expressions",
+          "audio.talk": "Talk",
+          "audio.storySfx": "Story SFX",
+          "audio.battleSfx": "Battle SFX",
+          "audio.systemSfx": "System SFX",
+          "audio.soundtrackBgm": "Soundtrack BGM",
+          "audio.bgmSearch": "Search BGM title or artist...",
+          "audio.all": "All",
+          "audio.instrumental": "Instrumental",
+          "audio.vocal": "Vocal",
+          "audio.vocalUpper": "VOCAL",
+          "audio.instUpper": "INSTRUMENTAL",
+          "audio.vocalTrack": "Vocal Track",
+          "audio.voicesSfx": "Voices & Sound Effects",
+          "audio.voice": "Voice",
+          "audio.idle": "Idle",
+          "audio.doneSuffix": "{title} (Done)",
+          "audio.clickClip": "Click a dialogue clip below",
+          "audio.selectClipPlay": "Select a dialogue clip to play",
+          "audio.stopVoice": "Stop Voice",
+          "audio.duck": "Duck",
+          "audio.duckTip": "Lower music while speaking",
+          "audio.voiceVol": "Voice Volume",
+          "audio.sfx": "SFX",
+          "audio.sfxOneShot": "One-Shot Polyphonic",
+          "audio.sfxReady": "Ready (One-Shot Polyphonic)",
+          "audio.sfxActive": "{count} active",
+          "audio.clear": "Clear",
+          "audio.stopSfx": "Stop Sound Effects",
+          "audio.muteTip": "Mute / Unmute",
+          "audio.sfxVol": "Sound Effects Volume",
+          "audio.voiceGroupSearch": "Filter character or category...",
+          "audio.selectVoiceCat": "Select a voice or SFX category",
+          "audio.openPlayer": "Open Player",
+          "audio.prevTrack": "Previous Track",
+          "audio.playPause": "Play / Pause",
+          "audio.nextTrack": "Next Track",
+          "audio.noBgm": "No BGM track selected",
+          "audio.loopBtn": "↻ Loop",
+          "audio.loopTrack": "Loop Track",
+          "audio.musicVol": "Music Volume",
+          "audio.expandPlayer": "Expand Fullscreen Player",
+          "audio.soundtrackPlayer": "Soundtrack Player",
+          "audio.minimizeBar": "Click bar to minimize to footer",
+          "audio.nowPlaying": "NOW PLAYING",
+          "audio.minimizePlayer": "Minimize player",
+          "audio.minimizeFooter": "Minimize to footer",
+          "audio.viewCover": "View Cover Art",
+          "audio.playlistQueue": "Playlist Queue",
+          "audio.showMore": "Show More ({count} remaining)",
+
+          "about.heroDesc": "Interactive archive and viewer for Muv-Luv Girls Garden X — browse student directories, story & event episodes, 2D live ADV scenes, Smart Device Talk & Tweety, Lobby, Spine models, gallery artwork, and soundtracks.",
           "about.modules.title": "Modules",
           "about.modules.charsTitle": "Characters & Episodes",
           "about.modules.charsDesc": "Student profiles, squad rosters, card stats, memories, and full Main Story & Event episode browser.",
@@ -16594,15 +17042,132 @@
           "about.modules.mediaDesc": "Spine animation inspector (including MG Units & H-CG), artwork gallery, and lossless audio player.",
           "about.importer.title": "Data Importer",
           "about.importer.desc": "Import or update PC game files into GGXView. Unchanged files are skipped via MD5 check.",
+          "about.importer.lastImport": "Last import: {date}",
           "about.importer.mobileNote": "Open GGXView on PC to import or update local game files.",
           "about.importer.openBtn": "Open Asset Importer",
           "about.importer.syncBtn": "Sync Scenes",
+          "about.importer.syncTip": "Sync community scenes from Git",
           "about.prefs.title": "Preferences",
           "prefs.theme.label": "Theme",
+          "prefs.theme.aria": "Theme mode",
           "prefs.theme.light": "Light",
           "prefs.theme.auto": "Auto",
           "prefs.theme.dark": "Dark",
           "prefs.lang.label": "Language",
+          "about.credits.title": "Credits & Non-Commercial Notice",
+          "about.credits.disclaimer": "All characters, illustrations, Spine & Live2D animations, voice recordings, music, story scripts, UI graphics, names, and trademarks of Muv-Luv Girls Garden X are the exclusive property of their respective copyright holders and publishers (Muv-Luv: The Answer, EXNOA LLC, and KMS, Inc.).",
+          "about.credits.p1Title": "Strictly Non-Commercial & Ad-Free",
+          "about.credits.p1Desc": "GGXView is operated entirely free of charge with no advertisements, paywalls, sponsorships, donations, or commercial monetization of any kind.",
+          "about.credits.p2Title": "Independent Fan Archive",
+          "about.credits.p2Desc": "Created strictly for archival preservation, study, and community reference. This project is unofficial and is not affiliated with, sponsored by, or endorsed by the rights holders.",
+          "about.credits.p3Title": "No Ownership Claimed",
+          "about.credits.p3Desc": "GGXView claims no ownership over any game assets displayed on this site. All original copyrights and trademarks remain solely with their respective creators and publishers.",
+          "about.credits.p4Title": "Official Support & Rights Holder Requests",
+          "about.credits.p4Desc": "Please support the official release of Muv-Luv Girls Garden X. Any legitimate removal or modification request from the copyright holders will be honored promptly.",
+
+          "modal.illustration": "Illustration",
+          "modal.cardInfo": "Card Info",
+          "modal.openChar": "Open Character",
+          "modal.save": "Save",
+          "modal.close": "Close",
+          "modal.prevKey": "Previous (←)",
+          "modal.nextKey": "Next (→)",
+          "modal.prevImg": "Previous image",
+          "modal.nextImg": "Next image",
+          "modal.assignAudio": "Assign Audio Clip",
+          "modal.assignAudioSub": "Browse character voices & sound effects with instant preview",
+          "modal.setSilent": "Set Silent",
+          "modal.suggested": "Suggested",
+          "modal.scene": "Scene",
+          "modal.searchClip": "Search character or clip title...",
+          "modal.previewTip": "Play / Pause preview",
+          "modal.clickPreview": "Click any clip to preview",
+          "modal.selectSpine": "Select Spine Model",
+          "modal.selectSpineSub": "Filter by category or search heroine/CG Spine model",
+          "modal.noSpine": "No Spine",
+          "modal.cardDetails": "Card Details",
+          "modal.viewFullArt": "View Full Art",
+          "modal.importData": "Import Data",
+          "modal.defaultLocations": "Default Game Data Locations",
+          "modal.selectFolder": "Select folder...",
+          "modal.browse": "Browse",
+          "modal.added": "Added",
+          "modal.updated": "Updated",
+          "modal.skipped": "Skipped",
+          "modal.errors": "Errors",
+          "modal.cancel": "Cancel",
+          "modal.importBtn": "Import",
+
+          "cloud.turnstile.title": "Verification Required",
+          "cloud.turnstile.sub": "Please complete verification to continue saving files.",
+          "cloud.turnstile.browseSub": "Please complete verification to continue browsing.",
+          "cloud.turnstile.downloadSub": "Please verify you are human to continue downloading.",
+          "cloud.download.cancelled": "Download cancelled.",
+          "cloud.download.cooldown": "Please wait {sec}s before saving another file.",
+          "cloud.download.limitReached": "Download limit reached. Please try again later.",
+          "cloud.import.unityLabel": "1. Unity Data Folder",
+          "cloud.import.localLabel": "2. Local Data Folder",
+          "cloud.import.copyTip": "Click to copy path",
+          "cloud.import.copy": "Copy",
+          "cloud.import.copied": "Copied!",
+          "cloud.import.preparing": "Preparing...",
+          "cloud.import.bundlesDetected": "{count} bundles detected",
+          "cloud.import.noValidBundles": "No valid bundles",
+          "cloud.import.validFilesDetected": "{count} valid files detected",
+          "cloud.import.noValidCache": "No valid cache files",
+          "cloud.import.scanReady": "Scan ready",
+          "cloud.import.newChanged": "{count} new/changed files",
+          "cloud.import.checkingState": "Checking archive state...",
+          "cloud.import.comparing": "Comparing local files with archive",
+          "cloud.import.scanning": "Scanning local files...",
+          "cloud.import.checked": "{done} / {total} files checked",
+          "cloud.import.upToDate": "Up to date",
+          "cloud.import.noNewFiles": "No new or changed files detected.",
+          "cloud.import.captchaHint": "Scan complete! Please verify Turnstile above, then click Import again (no re-scan needed).",
+          "cloud.import.preparingUpload": "Preparing upload...",
+          "cloud.import.uploading": "Uploading files...",
+          "cloud.import.uploaded": "{done} / {total} uploaded",
+          "cloud.import.starting": "Starting import...",
+          "cloud.import.submitting": "Submitting update",
+          "cloud.import.complete": "Import complete!",
+          "cloud.import.reloading": "Reloading archive...",
+          "cloud.import.processing": "Processing update...",
+          "cloud.import.queued": "Queued for processing...",
+          "cloud.import.prepFiles": "Preparing update files...",
+          "cloud.import.verifying": "Verifying file integrity...",
+          "cloud.import.updatingIdx": "Updating archive index...",
+          "cloud.import.extracting": "Extracting archive assets...",
+          "cloud.import.finalizing": "Finalizing archive data...",
+          "cloud.import.publishing": "Publishing update...",
+          "cloud.import.verifyNeeded": "Verification needed",
+          "cloud.import.failed": "Import failed",
+          "cloud.import.errCode": "Import error (Code: {code})",
+          "cloud.import.errHint": "{hint} (Code: {code})",
+
+          "cloud.sync.checking": "Checking Git scenes repository...",
+          "cloud.sync.netErr": "Network error while contacting sync server.",
+          "cloud.sync.rateLimit": "Please wait a minute before checking again.",
+          "cloud.sync.failedCheck": "Sync check failed. Please try again later.",
+          "cloud.sync.upToDateCount": "Already up to date ({count} scenes).",
+          "cloud.sync.upToDate": "Already up to date.",
+          "cloud.sync.completed": "Sync check completed.",
+          "cloud.sync.joining": "Joining active Git scenes sync...",
+          "cloud.sync.queued": "Queued Git scenes sync...",
+          "cloud.sync.newPart": "+{count} new",
+          "cloud.sync.updPart": "{count} updated",
+          "cloud.sync.updWord": "updated",
+          "cloud.sync.syncedReload": "Synced ({detail}; {total} total scenes). Reloading...",
+          "cloud.sync.noChangesCount": "Already up to date — no scene changes ({count} scenes).",
+          "cloud.sync.noChanges": "Already up to date — no scene changes.",
+          "cloud.sync.failed": "Scene sync failed. Please try again later.",
+          "cloud.sync.syncing": "Syncing scenes from Git...",
+          "cloud.sync.queuedPhase": "Queued for Git sync...",
+          "cloud.sync.fetching": "Fetching Git repository...",
+          "cloud.sync.crosschecking": "Crosschecking scene files...",
+          "cloud.sync.updatingIdx": "Updating archive index...",
+          "cloud.sync.finalizing": "Finalizing archive data...",
+          "cloud.sync.publishing": "Publishing archive update...",
+          "cloud.sync.timeout": "Sync timed out while waiting for server. Refresh page shortly to check.",
         },
         strings: null,
         domains: null,
@@ -16611,8 +17176,28 @@
         index: null,
       },
     ],
+    [
+      "id",
+      {
+        code: "id",
+        label: "Bahasa Indonesia",
+        ui: null,
+        strings: null,
+        domains: null,
+        scenes: null,
+        talks: null,
+        index: null,
+      },
+    ],
   ]);
-  const _localePackLoaders = [];
+  const _localePackLoaders = [
+    async (lang) => {
+      if (lang !== "id") return null;
+      const res = await fetch("./locales/id.json?v=1");
+      if (!res.ok) return null;
+      return res.json();
+    },
+  ];
   const _loadedPackCodes = new Set(["en"]);
 
   let _activeLang = "en";
@@ -16936,6 +17521,12 @@
       const val = _uiText(k, el.getAttribute("aria-label") || "");
       if (val) el.setAttribute("aria-label", val);
     });
+    root.querySelectorAll("[data-i18n-label]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-label");
+      if (!k) return;
+      const val = _uiText(k, el.getAttribute("label") || "");
+      if (val) el.setAttribute("label", val);
+    });
   }
 
   function _syncLanguageDropdown() {
@@ -16956,12 +17547,40 @@
 
   function _rerenderAllForLanguage() {
     _applyUiTranslations(document);
-    if (!_rawIndex) return;
+    renderAboutPage();
+    _updateBgmDeckUi();
+    _updateVoiceChannelUi();
+    _updateSfxChannelUi();
+    const animBtn = $("#btn-anim-toggle");
+    if (animBtn) animBtn.textContent = studioStage.paused ? _uiText("spine.play", "Play") : _uiText("spine.pause", "Pause");
+    const compToggle = $("#btn-mobile-composer-toggle");
+    const compPanel = $("#composer-panel");
+    if (compToggle && compPanel) {
+      const collapsed = compPanel.classList.contains("mobile-collapsed");
+      compToggle.textContent = collapsed ? _uiText("scene.showTimeline", "Show Timeline") : _uiText("scene.hideTimeline", "Hide Timeline");
+    }
+    const hudToggle = $("#btn-vn-hud-toggle");
+    const hudWrap = $("#adv-hud-actions");
+    if (hudToggle && hudWrap) {
+      const collapsed = hudWrap.classList.contains("collapsed");
+      hudToggle.title = collapsed ? _uiText("scene.expandMenu", "Expand menu") : _uiText("scene.collapseMenu", "Hide menu");
+    }
+    if (!_rawIndex) {
+      document.querySelectorAll(".mobile-has-dropdown").forEach((s) => s.__ggxSyncMobileChips?.());
+      _syncAllThemedSelects();
+      return;
+    }
 
     state.index = _localizeIndex(_rawIndex, _activeLang);
     populateSelectors();
     renderWikiHome();
-    if (_lazyTabsReady.spine) renderSpineList();
+    if (_lazyTabsReady.spine) {
+      renderSpineList();
+      if (state.activeSpineMeta) {
+        updateInspectorCapabilities(state.activeSpineMeta);
+        renderStudioVoices();
+      }
+    }
     if (_lazyTabsReady.scene) renderSceneList();
     if (_lazyTabsReady.characters) {
       renderHubSidebar();
@@ -16969,10 +17588,20 @@
     }
     if (_lazyTabsReady.episodes && typeof renderEpisodesPage === "function") renderEpisodesPage();
     if (_lazyTabsReady.gallery && typeof renderGallery === "function") renderGallery();
-    if (_lazyTabsReady.audio && typeof renderAudioArchive === "function") renderAudioArchive();
-    if (_lazyTabsReady.lobby && typeof renderLobbyList === "function") renderLobbyList();
+    if (_lazyTabsReady.audio && typeof renderAudioArchive === "function") {
+      renderAudioArchive();
+      if ($("#bgm-fs-overlay")?.classList.contains("open")) _renderBgmFsQueue();
+    }
+    if (_lazyTabsReady.lobby && typeof renderLobbyList === "function") {
+      renderLobbyList();
+      if (state.lobbyActiveId && typeof _findLobbyUnit === "function") {
+        const curUnit = _findLobbyUnit(state.lobbyActiveId);
+        if (curUnit) _renderLobbySpeechButtons(curUnit);
+      }
+    }
     if (_lazyTabsReady.smartDevice && typeof renderSmartDeviceList === "function") {
       renderSmartDeviceList();
+      _renderPhoneUiState();
       if (smartDevice.app === "tweety" && smartDevice.activeTalkId && _rawTalkCache.has(String(smartDevice.activeTalkId))) {
         const bodyEl = $("#sd-tweety-body");
         if (bodyEl) {
@@ -17008,6 +17637,7 @@
         }
       }
     }
+    document.querySelectorAll(".mobile-has-dropdown").forEach((s) => s.__ggxSyncMobileChips?.());
     _syncAllThemedSelects();
   }
 
@@ -17129,8 +17759,16 @@
 
   function _initPreferencesUi() {
     _applyTheme(_themeMode, { persist: false });
+    document.documentElement.lang = _activeLang;
     _syncLanguageDropdown();
     _applyUiTranslations(document);
+    if (_activeLang !== "en") {
+      _ensureLocalePack(_activeLang).then(() => {
+        _applyUiTranslations(document);
+        document.querySelectorAll(".mobile-has-dropdown").forEach((s) => s.__ggxSyncMobileChips?.());
+        _syncAllThemedSelects();
+      });
+    }
 
     const sw = $("#pref-theme-switch");
     if (sw) {
