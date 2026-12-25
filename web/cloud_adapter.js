@@ -1653,6 +1653,64 @@
     }
   }
 
+  const _localeIndexCache = new Map(); // lang -> overlay obj | null
+  const _localeItemCache = new Map(); // `${lang}:${kind}:${id}` -> overlay obj | null
+
+  async function fetchLocaleIndex(lang) {
+    const code = String(lang || "").trim().toLowerCase();
+    if (!isCloud || !code || code === "en") return null;
+    if (_localeIndexCache.has(code)) return _localeIndexCache.get(code);
+    try {
+      const res = await _workerAuthedFetch(`/api/locale/${encodeURIComponent(code)}/index`, { method: "GET" });
+      if (!res.ok) {
+        _localeIndexCache.set(code, null);
+        return null;
+      }
+      const data = await res.json().catch(() => null);
+      if (!data || data.available === false) {
+        _localeIndexCache.set(code, null);
+        return null;
+      }
+      _localeIndexCache.set(code, data);
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function _fetchLocaleItem(lang, kind, itemId) {
+    const code = String(lang || "").trim().toLowerCase();
+    const idStr = String(itemId || "").trim();
+    if (!isCloud || !code || code === "en" || !idStr) return null;
+    const ck = `${code}:${kind}:${idStr}`;
+    if (_localeItemCache.has(ck)) return _localeItemCache.get(ck);
+    try {
+      const res = await _workerAuthedFetch(
+        `/api/locale/${encodeURIComponent(code)}/${kind}/${encodeURIComponent(idStr)}`,
+        { method: "GET" }
+      );
+      if (!res.ok) {
+        _localeItemCache.set(ck, null);
+        return null;
+      }
+      const meta = await res.json().catch(() => null);
+      if (!meta || !meta.available || !meta.blob) {
+        _localeItemCache.set(ck, null);
+        return null;
+      }
+      const blobRes = await origFetch(`${ASSETS_BASE}/locales/${encodeURIComponent(code)}/blobs/${encodeURIComponent(meta.blob)}`);
+      if (!blobRes.ok) {
+        _localeItemCache.set(ck, null);
+        return null;
+      }
+      const overlay = await blobRes.json().catch(() => null);
+      _localeItemCache.set(ck, overlay);
+      return overlay;
+    } catch (_) {
+      return null;
+    }
+  }
+
   window.GGXCloud = {
     isCloud,
     assetsBaseUrl: ASSETS_BASE,
@@ -1671,6 +1729,9 @@
     audioUrl,
     directUrl,
     engineUrl,
+    fetchLocaleIndex,
+    fetchLocaleScene: (lang, sid) => _fetchLocaleItem(lang, "scene", sid),
+    fetchLocaleTalk: (lang, tid) => _fetchLocaleItem(lang, "talk", tid),
     initCloudImportModal,
     syncGithubScenes: runGithubScenesSync,
     syncImportButton: () => {

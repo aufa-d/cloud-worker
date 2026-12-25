@@ -690,3 +690,63 @@ test("Indonesian UI localization has 100% key, placeholder, HTML, and JS parity 
   const missingJs = [...jsKeys].filter((k) => !Object.prototype.hasOwnProperty.call(enUi, k) || !Object.prototype.hasOwnProperty.call(idUi, k));
   assert.deepEqual(missingJs, [], `JS _uiText/_t keys missing from dictionaries: ${missingJs.join(", ")}`);
 });
+
+test("Isolated locale overlay endpoints (/api/locale/:lang/index, /scene/:id, /talk/:id) degrade gracefully and serve published overlays", async () => {
+  await withMockFetch(async ({ store }) => {
+    const env = makeMockEnv();
+    const sRes = await worker.fetch(
+      new Request("https://worker.test/api/session", {
+        method: "POST",
+        headers: { Origin: "https://ggxview.pages.dev", "CF-Connecting-IP": "198.51.100.66", "User-Agent": "TestUA" },
+        body: "{}",
+      }),
+      env
+    );
+    const { token } = await sRes.json();
+    const hdrs = {
+      Origin: "https://ggxview.pages.dev",
+      "CF-Connecting-IP": "198.51.100.66",
+      "User-Agent": "TestUA",
+      "X-GGX-Session": token,
+    };
+
+    // Unauthenticated rejected (401)
+    const unauth = await worker.fetch(new Request("https://worker.test/api/locale/id/index"), env);
+    assert.equal(unauth.status, 401);
+
+    // Before locale push: returns 200 { available: false } cleanly (no 404 console spam)
+    const preIdx = await worker.fetch(new Request("https://worker.test/api/locale/ja/index", { headers: hdrs }), env);
+    assert.equal(preIdx.status, 200);
+    assert.equal((await preIdx.json()).available, false);
+
+    const preSc = await worker.fetch(new Request("https://worker.test/api/locale/ja/scene/10010101", { headers: hdrs }), env);
+    assert.equal(preSc.status, 200);
+    assert.equal((await preSc.json()).available, false);
+
+    // Seed published isolated Indonesian overlay in ggx-private/locales/id/
+    const tver = "20261225T130000Z_id_abcd1234";
+    store.set("/ggx-private/locales/id/latest.json", JSON.stringify({ translationVersion: tver, lang: "id" }));
+    store.set(`/ggx-private/locales/id/releases/${tver}/index_overlay.json.gz`, JSON.stringify({ v: 1, lang: "id", speakerMap: { Commander: "Komandan" }, domains: {} }));
+    store.set(`/ggx-private/locales/id/releases/${tver}/idx/scenes.json`, JSON.stringify({ "40000102": "hcg_blob_id.json" }));
+    store.set(`/ggx-private/locales/id/releases/${tver}/idx/talks.json`, JSON.stringify({ "100001": "talk_blob_id.json" }));
+
+    const liveIdx = await worker.fetch(new Request("https://worker.test/api/locale/id/index", { headers: hdrs }), env);
+    assert.equal(liveIdx.status, 200);
+    assert.equal(liveIdx.headers.get("content-encoding"), "gzip");
+    assert.equal(liveIdx.headers.get("x-ggx-locale-version"), tver);
+
+    const liveSc = await worker.fetch(new Request("https://worker.test/api/locale/id/scene/40000102", { headers: hdrs }), env);
+    assert.equal(liveSc.status, 200);
+    const scJson = await liveSc.json();
+    assert.equal(scJson.available, true);
+    assert.equal(scJson.blob, "hcg_blob_id.json");
+
+    const missSc = await worker.fetch(new Request("https://worker.test/api/locale/id/scene/99999999", { headers: hdrs }), env);
+    assert.equal(missSc.status, 200);
+    assert.equal((await missSc.json()).available, false);
+
+    const liveTk = await worker.fetch(new Request("https://worker.test/api/locale/id/talk/100001", { headers: hdrs }), env);
+    assert.equal(liveTk.status, 200);
+    assert.equal((await liveTk.json()).blob, "talk_blob_id.json");
+  });
+});

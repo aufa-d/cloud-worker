@@ -771,6 +771,45 @@ async function fetchRemoteGitHeadSha(repoUrl, branch, nowMs) {
   return sha;
 }
 
+const _localeLatestCache = new Map(); // lang -> { data, loadedAt }
+const _localeIdxCache = new Map(); // `${lang}:${tver}:${kind}` -> { data, loadedAt }
+const LOCALE_LATEST_TTL_MS = 60 * 1000;
+const LOCALE_IDX_TTL_MS = 15 * 60 * 1000;
+
+async function getLocaleLatest(env, lang, nowMs) {
+  const cached = _localeLatestCache.get(lang);
+  if (cached && nowMs - cached.loadedAt < LOCALE_LATEST_TTL_MS) {
+    return cached.data;
+  }
+  const privBucket = String(env.S3_PRIVATE_BUCKET || "").trim();
+  const res = await s3Request(env, "GET", privBucket, `locales/${lang}/latest.json`);
+  if (res.status === 404) {
+    _localeLatestCache.set(lang, { data: null, loadedAt: nowMs });
+    return null;
+  }
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  if (_localeLatestCache.size > 32) _localeLatestCache.clear();
+  _localeLatestCache.set(lang, { data, loadedAt: nowMs });
+  return data;
+}
+
+async function getLocaleIndexMap(env, lang, tver, kind, nowMs) {
+  const ck = `${lang}:${tver}:${kind}`;
+  const cached = _localeIdxCache.get(ck);
+  if (cached && nowMs - cached.loadedAt < LOCALE_IDX_TTL_MS) {
+    return cached.data;
+  }
+  const privBucket = String(env.S3_PRIVATE_BUCKET || "").trim();
+  const fname = kind === "scene" ? "scenes.json" : "talks.json";
+  const res = await s3Request(env, "GET", privBucket, `locales/${lang}/releases/${tver}/idx/${fname}`);
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => null);
+  if (_localeIdxCache.size > 64) _localeIdxCache.clear();
+  _localeIdxCache.set(ck, { data, loadedAt: nowMs });
+  return data;
+}
+
 // ==================== MAIN WORKER HANDLER ====================
 
 export default {
@@ -1041,6 +1080,86 @@ export default {
         if (!blob) return jsonResp(request, env, { detail: `${kind} not found: ${itemId}` }, 404);
 
         return jsonResp(request, env, { ok: true, id: itemId, blob });
+      }
+
+      // 0F-2. Isolated Locale Overlay APIs (GET /api/locale/:lang/index, /scene/:id, /talk/:id)
+      const localeIdxMatch = path.match(/^\/api\/locale\/([a-z]{2,8})\/index$/);
+      if (localeIdxMatch && request.method === "GET") {
+        const isAdmin = isAdminRequest(request, env);
+        const reqOrigin = request.headers.get("Origin") || "";
+        if (!isAdmin && reqOrigin && !isAllowedOrigin(reqOrigin, env)) {
+          return jsonResp(request, env, { error: "Origin not allowed." }, 403);
+        }
+        const id = await getClientIdentity(request, env);
+        const sessToken = String(request.headers.get("X-GGX-Session") || "").trim();
+        const sess = await verifySessionToken(env, sessToken, id.ipPrefix, id.uaHash);
+        if (!isAdmin && !sess) {
+          return jsonResp(request, env, { ok: false, action: "session_required" }, 401);
+        }
+        const lang = localeIdxMatch[1];
+        const latest = await getLocaleLatest(env, lang, nowMs);
+        if (!latest || !latest.translationVersion) {
+          return jsonResp(request, env, { ok: true, available: false, lang }, 200);
+        }
+        const privBucket = String(env.S3_PRIVATE_BUCKET || "").trim();
+        const gzRes = await s3Request(
+          env,
+          "GET",
+          privBucket,
+          `locales/${lang}/releases/${latest.translationVersion}/index_overlay.json.gz`
+        );
+        if (gzRes.status === 404) {
+          return jsonResp(request, env, { ok: true, available: false, lang }, 200);
+        }
+        if (!gzRes.ok) {
+          return jsonResp(request, env, { error: `Failed to load locale index (${gzRes.status})` }, 502);
+        }
+        return new Response(gzRes.body, {
+          status: 200,
+          encodeBody: "manual",
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Content-Encoding": "gzip",
+            "Cache-Control": "private, max-age=120",
+            "X-GGX-Locale-Version": String(latest.translationVersion),
+            ...corsHeaders(request, env),
+          },
+        });
+      }
+
+      const localeItemMatch = path.match(/^\/api\/locale\/([a-z]{2,8})\/(scene|talk)\/([^/]+)$/);
+      if (localeItemMatch && request.method === "GET") {
+        const isAdmin = isAdminRequest(request, env);
+        const reqOrigin = request.headers.get("Origin") || "";
+        if (!isAdmin && reqOrigin && !isAllowedOrigin(reqOrigin, env)) {
+          return jsonResp(request, env, { error: "Origin not allowed." }, 403);
+        }
+        const id = await getClientIdentity(request, env);
+        const sessToken = String(request.headers.get("X-GGX-Session") || "").trim();
+        const sess = await verifySessionToken(env, sessToken, id.ipPrefix, id.uaHash);
+        if (!isAdmin && !sess) {
+          return jsonResp(request, env, { ok: false, action: "session_required" }, 401);
+        }
+        const lang = localeItemMatch[1];
+        const kind = localeItemMatch[2];
+        const itemId = decodeURIComponent(localeItemMatch[3]);
+        const latest = await getLocaleLatest(env, lang, nowMs);
+        if (!latest || !latest.translationVersion) {
+          return jsonResp(request, env, { ok: true, available: false, lang, id: itemId }, 200);
+        }
+        const idxMap = (await getLocaleIndexMap(env, lang, latest.translationVersion, kind, nowMs)) || {};
+        const blob = idxMap[itemId];
+        if (!blob) {
+          return jsonResp(request, env, { ok: true, available: false, lang, id: itemId }, 200);
+        }
+        return jsonResp(request, env, {
+          ok: true,
+          available: true,
+          lang,
+          id: itemId,
+          blob,
+          version: String(latest.translationVersion),
+        });
       }
 
       // 0G. Synchronous Fallback Passthrough Stream (/m/i, /m/a, /m/d) -> 0 redirects, 0 Origin:null CORS issues!

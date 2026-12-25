@@ -7255,7 +7255,10 @@
     container.classList.remove("hidden");
     container.innerHTML = `<div class="hint-text" style="padding:10px">Loading Tweety conversation...</div>`;
     try {
-      const res = await fetch(`/api/talk/${encodeURIComponent(talkId)}`);
+      const [res] = await Promise.all([
+        fetch(`/api/talk/${encodeURIComponent(talkId)}`),
+        window.GGXLocale?.ensureLocaleTalk ? window.GGXLocale.ensureLocaleTalk(window.GGXLocale.getLang(), talkId) : null,
+      ]);
       const rawData = await res.json();
       _rawTalkCache.set(String(talkId), rawData);
       const data = window.GGXLocale ? window.GGXLocale.localizeTalk(talkId, rawData) : rawData;
@@ -7278,7 +7281,10 @@
     const root = $("#hub-detail-content");
     root.innerHTML = `<div class="wiki-article-header"><h1 class="wiki-h1">${escapeHtml(tkSummary.title)}</h1><div class="wiki-ruby">Tweety · ${tkSummary.messageCount} messages</div></div><div id="talk-thread-mount"><div class="hint-text">Loading conversation...</div></div>`;
     try {
-      const res = await fetch(`/api/talk/${encodeURIComponent(tkSummary.id)}`);
+      const [res] = await Promise.all([
+        fetch(`/api/talk/${encodeURIComponent(tkSummary.id)}`),
+        window.GGXLocale?.ensureLocaleTalk ? window.GGXLocale.ensureLocaleTalk(window.GGXLocale.getLang(), tkSummary.id) : null,
+      ]);
       const rawData = await res.json();
       _rawTalkCache.set(String(tkSummary.id), rawData);
       const data = window.GGXLocale ? window.GGXLocale.localizeTalk(tkSummary.id, rawData) : rawData;
@@ -9534,7 +9540,10 @@
     if (bodyEl) bodyEl.innerHTML = `<div class="hint-text" style="padding:24px;text-align:center;">Loading conversation...</div>`;
     const reqTok = ++smartDevice.tweetyReqToken;
     try {
-      const res = await fetch(`/api/talk/${encodeURIComponent(talkId)}`);
+      const [res] = await Promise.all([
+        fetch(`/api/talk/${encodeURIComponent(talkId)}`),
+        window.GGXLocale?.ensureLocaleTalk ? window.GGXLocale.ensureLocaleTalk(window.GGXLocale.getLang(), talkId) : null,
+      ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rawData = await res.json();
       _rawTalkCache.set(String(talkId), rawData);
@@ -10142,7 +10151,7 @@
     const tok = phoneCall.token;
     const ln = hs.lines[idx];
     const cleanTxt = String(ln.text || "")
-      .replace(/%usernameusernameuserna%|%username%/g, "Commander")
+      .replace(/%usernameusernameuserna%|%username%/g, _playerTitle())
       .replace(/\\n/g, "\n")
       .trim();
     const subEl = $("#talk-subtitle-text");
@@ -12539,7 +12548,10 @@
     vnLoader?.classList.remove("hidden");
     let detail;
     try {
-      const res = await fetch(`/api/scene/${encodeURIComponent(scMeta.id)}`);
+      const [res] = await Promise.all([
+        fetch(`/api/scene/${encodeURIComponent(scMeta.id)}`),
+        window.GGXLocale?.ensureLocaleScene ? window.GGXLocale.ensureLocaleScene(window.GGXLocale.getLang(), scMeta.id) : null,
+      ]);
       const rawDetail = await res.json();
       if (token !== state.scenePlayToken) return;
       _rawActiveSceneDetail = rawDetail;
@@ -12688,7 +12700,7 @@
       pauseMs: 360,
       lipSync: true,
       speaker: hs.charName,
-      subtitle: (ln.text || "").replace(/%usernameusernameuserna%|%username%/g, "Commander"),
+      subtitle: (ln.text || "").replace(/%usernameusernameuserna%|%username%/g, _playerTitle()),
     }));
     state.scenePlayIndex = 0;
     renderComposerTable();
@@ -17193,12 +17205,21 @@
   const _localePackLoaders = [
     async (lang) => {
       if (lang !== "id") return null;
-      const res = await fetch("./locales/id.json?v=1");
-      if (!res.ok) return null;
-      return res.json();
+      const [uiRes, dataOverlay] = await Promise.all([
+        fetch("./locales/id.json?v=1").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        window.GGXCloud?.fetchLocaleIndex ? window.GGXCloud.fetchLocaleIndex(lang).catch(() => null) : null,
+      ]);
+      if (!uiRes && !dataOverlay) return null;
+      return {
+        ...(uiRes || { code: lang, label: "Bahasa Indonesia", ui: {} }),
+        domains: dataOverlay?.domains || uiRes?.domains || null,
+        speakerMap: dataOverlay?.speakerMap || uiRes?.speakerMap || null,
+      };
     },
   ];
   const _loadedPackCodes = new Set(["en"]);
+  const _localeSceneOverlays = new Map(); // `${lang}:${sid}` -> overlay | null
+  const _localeTalkOverlays = new Map(); // `${lang}:${tid}` -> overlay | null
 
   let _activeLang = "en";
   try {
@@ -17206,38 +17227,41 @@
     if (savedLang && _localeRegistry.has(savedLang)) _activeLang = savedLang;
   } catch (_) {}
 
+  function _playerTitle(lang = _activeLang) {
+    const pack = _localeRegistry.get(lang);
+    if (pack?.speakerMap?.Commander) return pack.speakerMap.Commander;
+    return lang === "id" ? "Komandan" : "Commander";
+  }
+
+  function _translateSpeaker(name, pack) {
+    if (typeof name !== "string" || !name) return name;
+    const sm = pack?.speakerMap;
+    if (sm && Object.prototype.hasOwnProperty.call(sm, name)) return sm[name];
+    return name;
+  }
+
   function _hasDataOverrides(pack) {
-    return Boolean(pack && (pack.strings || pack.domains || pack.scenes || pack.talks || pack.index));
+    return Boolean(pack && (pack.strings || pack.domains || pack.speakerMap || pack.scenes || pack.talks || pack.index));
   }
 
-  function _trStr(pack, val, domain = "", id = "") {
-    if (typeof val !== "string" || !val) return val;
-    if (domain && id && pack?.domains?.[domain] && Object.prototype.hasOwnProperty.call(pack.domains[domain], id)) {
-      return pack.domains[domain][id];
-    }
-    if (pack?.strings && Object.prototype.hasOwnProperty.call(pack.strings, val)) {
-      return pack.strings[val];
-    }
-    return val;
-  }
-
-  function _mapTextFields(obj, pack, fields, domain = "", idPrefix = "") {
-    if (!obj || typeof obj !== "object") return obj;
-    const out = { ...obj };
+  function _applyObjOverlay(obj, ov, fields) {
+    if (!obj || !ov || typeof ov !== "object") return obj;
+    let out = obj;
     for (const f of fields) {
-      if (typeof out[f] === "string" && out[f]) {
-        const key = idPrefix ? `${idPrefix}.${f}` : "";
-        out[f] = _trStr(pack, out[f], domain, key);
+      if (typeof ov[f] === "string" && ov[f]) {
+        if (out === obj) out = { ...obj };
+        out[f] = ov[f];
       }
     }
     return out;
   }
 
-  function _localizeEpisodeList(list, pack, domain) {
+  function _localizeEpisodeList(list, pack, epDom) {
     if (!Array.isArray(list)) return list;
     return list.map((ep) => {
-      const id = ep?.episodeId ?? ep?.sceneId ?? ep?.id ?? "";
-      return _mapTextFields(ep, pack, ["title", "subtitle", "description", "charName", "charVariant", "teamName"], domain, String(id));
+      const id = String(ep?.episodeId ?? ep?.sceneId ?? ep?.id ?? "");
+      const ov = epDom?.[id];
+      return ov ? _applyObjOverlay(ep, ov, ["title", "subtitle", "description", "charVariant"]) : ep;
     });
   }
 
@@ -17246,202 +17270,187 @@
     const pack = _localeRegistry.get(lang);
     if (!_hasDataOverrides(pack)) return rawIndex;
 
+    const dom = pack.domains || {};
     const out = { ...rawIndex };
 
-    if (Array.isArray(rawIndex.characterHubs)) {
+    if (Array.isArray(rawIndex.characterHubs) && dom.characterHubs) {
       out.characterHubs = rawIndex.characterHubs.map((h) => {
         const hid = String(h?.baseId ?? h?.id ?? "");
-        const nh = _mapTextFields(
-          h,
-          pack,
-          ["name", "fullName", "title", "teamName", "profile", "bio", "description", "tagline", "quote", "affiliation", "grade", "birthday"],
-          "characters",
-          hid
-        );
-        if (Array.isArray(h.variants)) {
+        const hov = dom.characterHubs[hid];
+        if (!hov) return h;
+        const nh = _applyObjOverlay({ ...h }, hov, ["bio", "hobby", "favorite", "birthPlace", "profile", "description"]);
+        if (Array.isArray(h.variants) && hov.variants) {
           nh.variants = h.variants.map((v) => {
-            const vid = String(v?.id ?? v?.cardId ?? "");
-            const nv = _mapTextFields(v, pack, ["name", "title", "subtitle", "variantTitle", "quote", "description"], "cards", vid);
-            if (Array.isArray(v.skills)) {
-              nv.skills = v.skills.map((sk, idx) =>
-                _mapTextFields(sk, pack, ["name", "title", "description", "desc"], "skills", `${vid}_${sk?.id ?? idx}`)
-              );
+            const vid = String(v?.id ?? v?.assetId ?? "");
+            const vov = hov.variants[vid];
+            if (!vov) return v;
+            const nv = _applyObjOverlay({ ...v }, vov, ["title", "subtitle", "variantTitle", "description", "quote"]);
+            if (Array.isArray(v.skills) && vov.skills) {
+              nv.skills = v.skills.map((sk, idx) => _applyObjOverlay(sk, vov.skills[String(idx)], ["name", "title", "description", "desc"]));
             }
             return nv;
           });
-        }
-        if (Array.isArray(h.cards)) {
-          nh.cards = h.cards.map((c) => {
-            const cid = String(c?.id ?? c?.cardId ?? "");
-            const nc = _mapTextFields(c, pack, ["name", "title", "subtitle", "quote", "description"], "cards", cid);
-            if (Array.isArray(c.skills)) {
-              nc.skills = c.skills.map((sk, idx) =>
-                _mapTextFields(sk, pack, ["name", "title", "description", "desc"], "skills", `${cid}_${sk?.id ?? idx}`)
-              );
-            }
-            return nc;
-          });
-        }
-        if (Array.isArray(h.illustrations)) {
-          nh.illustrations = h.illustrations.map((il) =>
-            _mapTextFields(il, pack, ["title", "label", "subtitle"], "illustrations", String(il?.key || ""))
-          );
         }
         return nh;
       });
     }
 
-    if (Array.isArray(rawIndex.memoryCards)) {
+    if (Array.isArray(rawIndex.memoryCards) && dom.memoryCards) {
       out.memoryCards = rawIndex.memoryCards.map((mc) => {
         const mid = String(mc?.id ?? "");
-        const nm = _mapTextFields(mc, pack, ["name", "title", "subtitle", "quote", "description"], "memoryCards", mid);
-        if (Array.isArray(mc.skills)) {
-          nm.skills = mc.skills.map((sk, idx) =>
-            _mapTextFields(sk, pack, ["name", "title", "description", "desc"], "skills", `mc_${mid}_${sk?.id ?? idx}`)
-          );
+        const mov = dom.memoryCards[mid];
+        if (!mov) return mc;
+        const nm = _applyObjOverlay({ ...mc }, mov, ["name", "title", "subtitle", "quote", "description"]);
+        if (Array.isArray(mc.skills) && mov.skills) {
+          nm.skills = mc.skills.map((sk, idx) => _applyObjOverlay(sk, mov.skills[String(idx)], ["name", "title", "description", "desc"]));
         }
         return nm;
       });
     }
 
-    if (rawIndex.episodeCatalog && typeof rawIndex.episodeCatalog === "object") {
+    if (rawIndex.episodeCatalog && typeof rawIndex.episodeCatalog === "object" && dom.episodeCatalog) {
       const cat = { ...rawIndex.episodeCatalog };
+      const ecat = dom.episodeCatalog;
+      const epDom = ecat.episodes || {};
       if (Array.isArray(cat.chapters)) {
         cat.chapters = cat.chapters.map((ch) => {
-          const nch = _mapTextFields(ch, pack, ["title", "subtitle", "description"], "chapters", String(ch?.id ?? ""));
+          const cov = ecat.chapters?.[String(ch?.id ?? "")];
+          const nch = cov ? _applyObjOverlay({ ...ch }, cov, ["title", "subtitle", "description"]) : { ...ch };
           if (Array.isArray(ch.parts)) {
             nch.parts = ch.parts.map((pt) => {
-              const npt = _mapTextFields(pt, pack, ["title", "code", "description"], "parts", String(pt?.id ?? ""));
-              if (Array.isArray(pt.episodes)) {
-                npt.episodes = _localizeEpisodeList(pt.episodes, pack, "episodes");
-              }
+              const pov = cov?.parts?.[String(pt?.id ?? "")];
+              const npt = pov ? _applyObjOverlay({ ...pt }, pov, ["title", "description"]) : { ...pt };
+              if (Array.isArray(pt.episodes)) npt.episodes = _localizeEpisodeList(pt.episodes, pack, epDom);
               return npt;
             });
           }
           return nch;
         });
       }
-      if (Array.isArray(cat.events)) {
-        cat.events = cat.events.map((ev) => {
-          const nev = _mapTextFields(ev, pack, ["title", "subtitle", "description"], "events", String(ev?.id ?? ""));
-          if (Array.isArray(ev.episodes)) {
-            nev.episodes = _localizeEpisodeList(ev.episodes, pack, "episodes");
-          }
+      if (Array.isArray(cat.eventParts)) {
+        cat.eventParts = cat.eventParts.map((ev) => {
+          const eov = ecat.eventParts?.[String(ev?.id ?? "")];
+          const nev = eov ? _applyObjOverlay({ ...ev }, eov, ["title", "description"]) : { ...ev };
+          if (Array.isArray(ev.episodes)) nev.episodes = _localizeEpisodeList(ev.episodes, pack, epDom);
           return nev;
         });
       }
       for (const k of ["characterEpisodes", "dateEpisodes", "memoryCardEpisodes", "memoryEpisodes", "otherEpisodes"]) {
-        if (Array.isArray(cat[k])) cat[k] = _localizeEpisodeList(cat[k], pack, "episodes");
+        if (Array.isArray(cat[k])) cat[k] = _localizeEpisodeList(cat[k], pack, epDom);
       }
       out.episodeCatalog = cat;
     }
 
-    if (Array.isArray(rawIndex.scenes)) {
+    if (Array.isArray(rawIndex.scenes) && dom.scenes) {
       out.scenes = rawIndex.scenes.map((sc) =>
-        _mapTextFields(sc, pack, ["title", "subtitle", "category", "episodeTitle"], "scenes", String(sc?.id ?? ""))
+        _applyObjOverlay(sc, dom.scenes[String(sc?.id ?? "")], ["title", "episodeTitle", "episodeSubtitle", "chapterTitle", "subChapterTitle"])
       );
     }
 
-    if (Array.isArray(rawIndex.talks)) {
-      out.talks = rawIndex.talks.map((tk) =>
-        _mapTextFields(tk, pack, ["title", "preview", "charName", "teamName"], "talks", String(tk?.id ?? ""))
-      );
+    if (Array.isArray(rawIndex.talks) && dom.talks) {
+      out.talks = rawIndex.talks.map((tk) => _applyObjOverlay(tk, dom.talks[String(tk?.id ?? "")], ["title", "preview"]));
     }
 
-    if (Array.isArray(rawIndex.homeScenarios)) {
+    if (Array.isArray(rawIndex.homeScenarios) && dom.homeScenarios) {
       out.homeScenarios = rawIndex.homeScenarios.map((hs) => {
-        const hid = String(hs?.id ?? "");
-        const nh = _mapTextFields(hs, pack, ["title", "subtitle", "charName"], "homeScenarios", hid);
-        if (Array.isArray(hs.lines)) {
-          nh.lines = hs.lines.map((ln, idx) =>
-            _mapTextFields(ln, pack, ["text", "subtitle", "speaker"], "homeScenarios", `${hid}.line.${idx}`)
-          );
+        const hov = dom.homeScenarios[String(hs?.id ?? "")];
+        if (!hov) return hs;
+        const nh = _applyObjOverlay({ ...hs }, hov, ["title"]);
+        if (Array.isArray(hs.lines) && hov.lines) {
+          nh.lines = hs.lines.map((ln, idx) => {
+            const tr = hov.lines[String(idx)];
+            return typeof tr === "string" && tr ? { ...ln, text: tr } : ln;
+          });
         }
         return nh;
       });
     }
 
-    if (Array.isArray(rawIndex.lobbyUnits)) {
+    if (Array.isArray(rawIndex.lobbyUnits) && dom.lobbyUnits) {
       out.lobbyUnits = rawIndex.lobbyUnits.map((u) => {
-        const uid = String(u?.id ?? u?.spineKey ?? "");
-        const nu = _mapTextFields(u, pack, ["title", "speaker", "variantTitle", "teamName", "categoryLabel"], "lobby", uid);
-        if (Array.isArray(u.speeches)) {
-          nu.speeches = u.speeches.map((sp, idx) =>
-            _mapTextFields(sp, pack, ["text", "label", "title", "subtitle"], "lobby", `${uid}.sp.${idx}`)
-          );
+        const uov = dom.lobbyUnits[String(u?.spineKey ?? u?.id ?? "")];
+        if (!uov) return u;
+        const nu = _applyObjOverlay({ ...u }, uov, ["variantTitle", "categoryLabel"]);
+        if (Array.isArray(u.speeches) && uov.speeches) {
+          nu.speeches = u.speeches.map((sp, idx) => {
+            const spId = String(sp?.id ?? idx);
+            return _applyObjOverlay(sp, uov.speeches[spId], ["label", "text"]);
+          });
         }
         return nu;
       });
     }
 
-    if (Array.isArray(rawIndex.bgm)) {
-      out.bgm = rawIndex.bgm.map((b) =>
-        _mapTextFields(b, pack, ["title", "artist", "category"], "bgm", String(b?.key ?? ""))
+    if (rawIndex.voiceSubtitles && typeof rawIndex.voiceSubtitles === "object" && dom.voiceSubtitles) {
+      const vs = { ...rawIndex.voiceSubtitles };
+      for (const [ak, vov] of Object.entries(dom.voiceSubtitles)) {
+        if (vs[ak] && vov) vs[ak] = _applyObjOverlay(vs[ak], vov, ["title", "text"]);
+      }
+      out.voiceSubtitles = vs;
+    }
+
+    if (Array.isArray(rawIndex.collectibles) && dom.collectibles) {
+      out.collectibles = rawIndex.collectibles.map((c) =>
+        _applyObjOverlay(c, dom.collectibles[String(c?.key ?? "")], ["title", "subLabel", "description"])
       );
     }
 
-    if (Array.isArray(rawIndex.illustrations)) {
+    if (Array.isArray(rawIndex.illustrations) && dom.illustrations) {
       out.illustrations = rawIndex.illustrations.map((il) =>
-        _mapTextFields(il, pack, ["title", "label", "subtitle", "groupLabel"], "illustrations", String(il?.key ?? ""))
+        _applyObjOverlay(il, dom.illustrations[String(il?.key ?? "")], ["title", "subtitle", "subLabel"])
       );
     }
 
-    if (Array.isArray(rawIndex.spines)) {
-      out.spines = rawIndex.spines.map((sp) =>
-        _mapTextFields(sp, pack, ["label", "title", "category", "teamName"], "spines", String(sp?.key ?? ""))
-      );
-    }
-
-    if (Array.isArray(rawIndex.guides)) {
-      out.guides = rawIndex.guides.map((g, idx) => {
-        const gid = String(g?.id ?? idx);
-        const ng = _mapTextFields(g, pack, ["title", "subtitle", "summary", "content"], "guides", gid);
-        if (Array.isArray(g.sections)) {
-          ng.sections = g.sections.map((s, si) =>
-            _mapTextFields(s, pack, ["title", "heading", "body", "text"], "guides", `${gid}.s.${si}`)
-          );
-        }
-        return ng;
-      });
-    }
-
-    if (rawIndex.namedCategories && typeof rawIndex.namedCategories === "object") {
+    if (rawIndex.namedCategories && typeof rawIndex.namedCategories === "object" && dom.namedCategories) {
       const nc = { ...rawIndex.namedCategories };
-      if (Array.isArray(nc.teams)) {
-        nc.teams = nc.teams.map((t) => _mapTextFields(t, pack, ["name", "title", "description"], "teams", String(t?.id ?? t?.name ?? "")));
+      const ncov = dom.namedCategories;
+      if (Array.isArray(nc.teams) && ncov.teams) {
+        nc.teams = nc.teams.map((t) => _applyObjOverlay(t, ncov.teams[String(t?.name ?? "")], ["description"]));
+      }
+      if (Array.isArray(nc.districts) && ncov.districts) {
+        nc.districts = nc.districts.map((d) => _applyObjOverlay(d, ncov.districts[String(d?.id ?? d?.name ?? "")], ["description"]));
+      }
+      if (Array.isArray(nc.guides) && ncov.guides) {
+        nc.guides = nc.guides.map((g) => _applyObjOverlay(g, ncov.guides[String(g?.id ?? "")], ["title", "description"]));
+      }
+      if (Array.isArray(nc.chapters) && ncov.chapters) {
+        nc.chapters = nc.chapters.map((c) => _applyObjOverlay(c, ncov.chapters[String(c?.id ?? "")], ["title", "subtitle", "description"]));
+      }
+      if (Array.isArray(nc.events) && ncov.events) {
+        nc.events = nc.events.map((e) => _applyObjOverlay(e, ncov.events[String(e?.id ?? "")], ["title", "subtitle", "description"]));
+      }
+      if (Array.isArray(nc.mecha) && ncov.mecha) {
+        nc.mecha = nc.mecha.map((m) => _applyObjOverlay(m, ncov.mecha[String(m?.name ?? "")], ["category", "description"]));
       }
       out.namedCategories = nc;
     }
 
+    // BGM / OST song titles intentionally remain original art titles (untranslated).
     return out;
   }
 
   function _localizeScene(sceneId, rawScene, lang = _activeLang) {
-    if (!rawScene || typeof rawScene !== "object") return rawScene;
+    if (!rawScene || typeof rawScene !== "object" || lang === "en") return rawScene;
     const pack = _localeRegistry.get(lang);
-    if (!_hasDataOverrides(pack)) return rawScene;
+    const sid = String(sceneId ?? rawScene.scene?.id ?? rawScene.id ?? "");
+    const sceneOv = _localeSceneOverlays.get(`${lang}:${sid}`) || pack?.scenes?.[sid] || null;
+    if (!sceneOv && !pack?.speakerMap) return rawScene;
 
-    const sid = String(sceneId ?? rawScene.id ?? "");
-    const sceneOv = pack.scenes?.[sid] || null;
-    const out = _mapTextFields(rawScene, pack, ["title", "subtitle"], "scenes", sid);
-    if (sceneOv?.title) out.title = sceneOv.title;
-    if (sceneOv?.subtitle) out.subtitle = sceneOv.subtitle;
-
+    const out = _applyObjOverlay({ ...rawScene }, sceneOv, ["episodeTitle", "episodeSubtitle", "sceneTitle", "title", "subtitle"]);
     if (Array.isArray(rawScene.frames)) {
       out.frames = rawScene.frames.map((fr, idx) => {
-        const fOv = sceneOv?.frames?.[idx] || (fr?.id != null ? sceneOv?.frames?.[String(fr.id)] : null) || null;
-        const nf = _mapTextFields(fr, pack, ["speaker", "name", "team", "subtitle", "text", "title", "caption"], "scenes", `${sid}.f.${idx}`);
-        if (fOv) {
-          for (const k of ["speaker", "name", "team", "subtitle", "text", "title", "caption"]) {
-            if (typeof fOv[k] === "string") nf[k] = fOv[k];
-          }
+        const ordKey = fr?.order != null ? String(fr.order) : String(idx);
+        const fOv = sceneOv?.frames?.[ordKey] || sceneOv?.frames?.[idx] || null;
+        let nf = fOv ? _applyObjOverlay({ ...fr }, fOv, ["speaker", "team", "text", "branchLabel", "subtitle", "title"]) : { ...fr };
+        if (!fOv?.speaker && nf.speaker) {
+          nf.speaker = _translateSpeaker(nf.speaker, pack);
         }
-        if (Array.isArray(fr.choices)) {
+        if (Array.isArray(fr.choices) && fOv?.choices) {
           nf.choices = fr.choices.map((ch, ci) => {
-            if (typeof ch === "string") return fOv?.choices?.[ci] ?? _trStr(pack, ch, "scenes", `${sid}.f.${idx}.c.${ci}`);
-            const nch = _mapTextFields(ch, pack, ["text", "label"], "scenes", `${sid}.f.${idx}.c.${ci}`);
-            if (typeof fOv?.choices?.[ci] === "string") nch.text = fOv.choices[ci];
-            return nch;
+            const cid = ch?.id != null ? String(ch.id) : String(ci);
+            const cTr = fOv.choices[cid] ?? fOv.choices[ci];
+            if (typeof cTr !== "string" || !cTr) return ch;
+            return typeof ch === "string" ? cTr : { ...ch, label: cTr, text: ch.text != null ? cTr : ch.text };
           });
         }
         return nf;
@@ -17451,36 +17460,51 @@
   }
 
   function _localizeTalk(talkId, rawTalk, lang = _activeLang) {
-    if (!rawTalk || typeof rawTalk !== "object") return rawTalk;
+    if (!rawTalk || typeof rawTalk !== "object" || lang === "en") return rawTalk;
     const pack = _localeRegistry.get(lang);
-    if (!_hasDataOverrides(pack)) return rawTalk;
-
     const tid = String(talkId ?? rawTalk.id ?? "");
-    const talkOv = pack.talks?.[tid] || null;
-    const out = _mapTextFields(rawTalk, pack, ["title", "preview"], "talks", tid);
-    if (talkOv?.title) out.title = talkOv.title;
+    const talkOv = _localeTalkOverlays.get(`${lang}:${tid}`) || pack?.talks?.[tid] || null;
+    if (!talkOv && !pack?.speakerMap) return rawTalk;
 
+    const out = _applyObjOverlay({ ...rawTalk }, talkOv, ["title", "preview"]);
     if (Array.isArray(rawTalk.messages)) {
       out.messages = rawTalk.messages.map((m, idx) => {
-        const mOv = talkOv?.messages?.[idx] || (m?.id != null ? talkOv?.messages?.[String(m.id)] : null) || null;
-        const nm = _mapTextFields(m, pack, ["speaker", "name", "text", "replyTo"], "talks", `${tid}.m.${idx}`);
-        if (mOv) {
-          for (const k of ["speaker", "name", "text", "replyTo"]) {
-            if (typeof mOv[k] === "string") nm[k] = mOv[k];
-          }
+        const mid = m?.id != null ? String(m.id) : String(idx);
+        const mOv = talkOv?.messages?.[mid] || talkOv?.messages?.[idx] || null;
+        let nm = mOv ? _applyObjOverlay({ ...m }, mOv, ["senderName", "speaker", "name", "text"]) : { ...m };
+        if (!mOv?.senderName && nm.senderName) {
+          nm.senderName = _translateSpeaker(nm.senderName, pack);
         }
-        if (Array.isArray(m.choices)) {
+        if (Array.isArray(m.choices) && mOv?.choices) {
           nm.choices = m.choices.map((ch, ci) => {
-            if (typeof ch === "string") return mOv?.choices?.[ci] ?? _trStr(pack, ch, "talks", `${tid}.m.${idx}.c.${ci}`);
-            const nch = _mapTextFields(ch, pack, ["text", "label"], "talks", `${tid}.m.${idx}.c.${ci}`);
-            if (typeof mOv?.choices?.[ci] === "string") nch.text = mOv.choices[ci];
-            return nch;
+            const cid = ch?.id != null ? String(ch.id) : String(ci);
+            const cTr = mOv.choices[cid] ?? mOv.choices[ci];
+            if (typeof cTr !== "string" || !cTr) return ch;
+            return typeof ch === "string" ? cTr : { ...ch, text: cTr };
           });
         }
         return nm;
       });
     }
     return out;
+  }
+
+  async function _ensureLocaleScene(lang, sid) {
+    if (!lang || lang === "en" || !sid) return null;
+    const ck = `${lang}:${String(sid)}`;
+    if (_localeSceneOverlays.has(ck)) return _localeSceneOverlays.get(ck);
+    const ov = window.GGXCloud?.fetchLocaleScene ? await window.GGXCloud.fetchLocaleScene(lang, sid) : null;
+    _localeSceneOverlays.set(ck, ov || null);
+    return ov || null;
+  }
+
+  async function _ensureLocaleTalk(lang, tid) {
+    if (!lang || lang === "en" || !tid) return null;
+    const ck = `${lang}:${String(tid)}`;
+    if (_localeTalkOverlays.has(ck)) return _localeTalkOverlays.get(ck);
+    const ov = window.GGXCloud?.fetchLocaleTalk ? await window.GGXCloud.fetchLocaleTalk(lang, tid) : null;
+    _localeTalkOverlays.set(ck, ov || null);
+    return ov || null;
   }
 
   function _uiText(key, fallback = "", vars = null) {
@@ -17654,6 +17678,7 @@
             ui: { ...(prev.ui || {}), ...(pack.ui || {}) },
             strings: pack.strings || prev.strings || null,
             domains: pack.domains || prev.domains || null,
+            speakerMap: pack.speakerMap || prev.speakerMap || null,
             scenes: pack.scenes || prev.scenes || null,
             talks: pack.talks || prev.talks || null,
             index: pack.index || prev.index || null,
@@ -17674,6 +17699,8 @@
     localizeScene: _localizeScene,
     localizeTalk: _localizeTalk,
     ensureLocalePack: _ensureLocalePack,
+    ensureLocaleScene: _ensureLocaleScene,
+    ensureLocaleTalk: _ensureLocaleTalk,
     registerPackLoader: (fn) => {
       if (typeof fn === "function") _localePackLoaders.push(fn);
     },
@@ -17687,6 +17714,7 @@
         ui: { ...(prev.ui || {}), ...(def.ui || {}) },
         strings: def.strings ?? prev.strings ?? null,
         domains: def.domains ?? prev.domains ?? null,
+        speakerMap: def.speakerMap ?? prev.speakerMap ?? null,
         scenes: def.scenes ?? prev.scenes ?? null,
         talks: def.talks ?? prev.talks ?? null,
         index: def.index ?? prev.index ?? null,
@@ -17700,6 +17728,12 @@
       try { localStorage.setItem(GGX_LANG_KEY, next); } catch (_) {}
       document.documentElement.lang = next;
       await _ensureLocalePack(next);
+      if (next !== "en") {
+        const pre = [];
+        if (state.activeSceneMeta?.id) pre.push(_ensureLocaleScene(next, state.activeSceneMeta.id));
+        if (smartDevice.activeTalkId) pre.push(_ensureLocaleTalk(next, smartDevice.activeTalkId));
+        if (pre.length) await Promise.all(pre);
+      }
       _syncLanguageDropdown();
       _rerenderAllForLanguage();
       window.dispatchEvent(new CustomEvent("ggx:languagechange", { detail: { lang: next } }));
