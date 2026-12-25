@@ -172,39 +172,29 @@
       this._activeSet = new Set();
       this._activeTrackIndices = new Set();
       this._totalTracksInPlay = 0;
-      this._randomVoiceActive = false;
-      this._randomVoiceVol = 0;
-      this._randomVoiceTimer = null;
-      this._randomVoiceStopTimer = null;
 
       this._attachTrackEvents(this.audio, 0);
     }
 
     _attachTrackEvents(el, trackIdx) {
       el._trackIdx = trackIdx;
-      el.addEventListener("ended", () => {
+      const finishTrack = (fireCallback) => {
         if (el._seq !== this._playSeq) return;
         this._activeSet.delete(el);
         this._activeTrackIndices.delete(trackIdx);
         if (this._activeSet.size === 0) {
           this.isPlaying = false;
           this.level = 0;
-          if (typeof this.onEnded === "function") {
+          if (fireCallback && typeof this.onEnded === "function") {
             const cb = this.onEnded;
             this.onEnded = null;
             cb();
           }
         }
-      });
-      el.addEventListener("pause", () => {
-        if (el._seq !== this._playSeq) return;
-        this._activeSet.delete(el);
-        this._activeTrackIndices.delete(trackIdx);
-        if (this._activeSet.size === 0) {
-          this.isPlaying = false;
-          this.level = 0;
-        }
-      });
+      };
+      el.addEventListener("ended", () => finishTrack(true));
+      el.addEventListener("error", () => finishTrack(this.isPlaying));
+      el.addEventListener("pause", () => finishTrack(false));
       el.addEventListener("play", () => {
         if (el._seq !== this._playSeq) return;
         this._activeSet.add(el);
@@ -356,41 +346,11 @@
         if (firstErr) throw firstErr;
         return;
       }
-      this.isPlaying = true;
-    }
-
-    startRandomVoice(durationMs = 1400) {
-      // Exact Unity ScenarioController::StartPlayVoice RandomLipSync fallback (0x15d6a26):
-      // Observable.Interval(0.1s) emitting Random.value * 0.006f for RandomLipSyncDuration, then 0.
-      this.stopRandomVoice();
-      const dur = Math.max(300, Math.min(6000, Number(durationMs) || 1400));
-      this._randomVoiceActive = true;
-      this._randomVoiceVol = Math.random() * 0.006;
-      this._randomVoiceTimer = setInterval(() => {
-        if (!this._randomVoiceActive) return;
-        this._randomVoiceVol = Math.random() * 0.006;
-      }, 100);
-      this._randomVoiceStopTimer = setTimeout(() => {
-        this.stopRandomVoice();
-      }, dur);
-    }
-
-    stopRandomVoice() {
-      if (this._randomVoiceTimer) {
-        clearInterval(this._randomVoiceTimer);
-        this._randomVoiceTimer = null;
-      }
-      if (this._randomVoiceStopTimer) {
-        clearTimeout(this._randomVoiceStopTimer);
-        this._randomVoiceStopTimer = null;
-      }
-      this._randomVoiceActive = false;
-      this._randomVoiceVol = 0;
+      this.isPlaying = this._activeSet.size > 0;
     }
 
     stop() {
       this._playSeq++;
-      this.stopRandomVoice();
       this.onEnded = null;
       this._activeSet.clear();
       this._activeTrackIndices.clear();
@@ -410,10 +370,10 @@
 
     sampleVoiceVolume(trackIdx = -1) {
       // Exact Unity VoiceSample::Update (0x1369aa0): 512-sample float PCM mean(|x|)
-      if (!this.isPlaying) {
-        return this._randomVoiceActive ? this._randomVoiceVol : 0;
+      if (!this.isPlaying || !this.analyser || !this.floatBuf || this._activeTrackIndices.size === 0) {
+        return 0;
       }
-      if (!this.analyser || !this.floatBuf) return 0;
+      if (this.ctx && this.ctx.state !== "running") return 0;
       let targetAnalyser = this.analyser;
       if (trackIdx >= 0 && this._totalTracksInPlay > 1 && trackIdx < this._totalTracksInPlay) {
         if (!this._activeTrackIndices.has(trackIdx)) return 0;
@@ -433,7 +393,13 @@
     }
 
     sampleRms() {
-      if (!this.isPlaying || !this.analyser || !this.buf) {
+      if (
+        !this.isPlaying ||
+        !this.analyser ||
+        !this.buf ||
+        this._activeTrackIndices.size === 0 ||
+        (this.ctx && this.ctx.state !== "running")
+      ) {
         this.level = 0;
         return 0;
       }
@@ -11187,7 +11153,7 @@
       const cr = act.cockpitRect;
       const hidden = !cr || cr.monScale <= 0.015 || cr.size < 2 || (act._showDelayUntilMs && nowMs < act._showDelayUntilMs);
       let targetAlpha = 0;
-      if (!hidden && !act.dying && !vnStage.paused && Boolean(act.spec?.isSpeaker)) {
+      if (!hidden && !act.dying && !vnStage.paused && vnStage.lipSyncAllowed && vnAudio.isPlaying && Boolean(act.spec?.isSpeaker)) {
         const tIdx = Number.isInteger(act.spec?.voiceTrackIndex) ? act.spec.voiceTrackIndex : -1;
         const vol = vnAudio.sampleVoiceVolume(tIdx);
         targetAlpha = calcCockpitHighlightAlpha(vol);
@@ -11438,6 +11404,7 @@
     _hideChoiceOverlay();
     _stopTypewriter();
     vnAudio.stop();
+    _syncCockpitHighlight();
     if (state.seAudio) {
       state.seAudio.onended = null;
       state.seAudio.pause();
@@ -12520,7 +12487,7 @@
         if (hc.spineKey && hcCanvas) {
           hcCanvas.classList.remove("hidden");
           hcImg?.classList.add("hidden");
-          hiddenCharStage.lipSyncAllowed = Boolean(hc.isSpeaker);
+          hiddenCharStage.lipSyncAllowed = Boolean(hc.isSpeaker) && cue.lipSync !== false;
           hiddenCharStage.startLoop();
           const animTarget = hc.animation || "Normal";
           if ((hiddenCharStage.manifest?.key || "") !== hc.spineKey) {
@@ -12720,6 +12687,7 @@
 
     _stopAutoCountdown();
     vnAudio.stop();
+    _syncCockpitHighlight();
     if (state.seAudio) {
       state.seAudio.onended = null;
       state.seAudio.pause();
@@ -12832,18 +12800,16 @@
         );
       } catch (err) {
         console.warn("Audio cue error:", voiceKeys, err);
+        _syncCockpitHighlight();
         if (!isChoiceCue && token === state.scenePlayToken && state.autoPlayEnabled && state.sceneSequenceRunning) {
           _startAutoCountdown(Math.max(1200, waitMs), token, advanceNext);
         }
       }
     } else {
-      // Unvoiced speaking cockpit line -> exact Unity StartPlayVoice RandomLipSync fallback (0.1s * Random.value * 0.006f)
-      const hasSpeakingCockpit = (cue.characters || []).some((c) => c && c.isCockpit && c.isSpeaker);
-      if (hasSpeakingCockpit && cue.subtitle && cue.lipSync !== false) {
-        const textLen = String(cue.subtitle || "").replace(/\s+/g, "").length;
-        const randomDurMs = Math.max(700, Math.min(5000, textLen * 55));
-        vnAudio.startRandomVoice(randomDurMs);
-      }
+      // Unvoiced line -> keep cockpit audio-sync highlight and mouth lip-sync strictly silent (0)
+      vnStage.lipSyncAllowed = false;
+      vnStage.lipThreshold = 99;
+      _syncCockpitHighlight();
       if (!isChoiceCue && state.autoPlayEnabled && state.sceneSequenceRunning) {
         // Unvoiced / narration line -> natural silent auto-advance delay
         _startAutoCountdown(waitMs, token, advanceNext);

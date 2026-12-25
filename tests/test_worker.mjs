@@ -584,3 +584,19 @@ test("POST /api/import/sync-github performs anonymous pre-check, lock reuse, up-
     assert.equal(limited.status, 429);
   });
 });
+
+test("Frontend cockpit audio-sync never fabricates random volume on unvoiced lines", () => {
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+  assert.equal(appSrc.includes("startRandomVoice"), false, "startRandomVoice fallback must be removed");
+  assert.equal(appSrc.includes("_randomVoiceActive"), false, "_randomVoiceActive fake state must be removed");
+  assert.match(
+    appSrc,
+    /sampleVoiceVolume\s*\([^)]*\)\s*\{[\s\S]*?if\s*\(\s*!this\.isPlaying[\s\S]*?return 0;/,
+    "sampleVoiceVolume must return 0 when audio is not playing"
+  );
+  assert.match(
+    appSrc,
+    /function _syncCockpitHighlight\(\)\s*\{[\s\S]*?vnStage\.lipSyncAllowed\s*&&\s*vnAudio\.isPlaying/,
+    "_syncCockpitHighlight must require vnStage.lipSyncAllowed and vnAudio.isPlaying"
+  );
+});
