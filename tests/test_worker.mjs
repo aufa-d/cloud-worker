@@ -600,3 +600,37 @@ test("Frontend cockpit audio-sync never fabricates random volume on unvoiced lin
     "_syncCockpitHighlight must require vnStage.lipSyncAllowed and vnAudio.isPlaying"
   );
 });
+
+test("Frontend performance, Home digital-timer progress, and Dark Mode scene buttons invariants", () => {
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+  const cssSrc = fs.readFileSync(new URL("../web/styles.css", import.meta.url), "utf8");
+
+  // WebGL & rAF optimizations
+  assert.equal(appSrc.includes("preserveDrawingBuffer: true"), false, "preserveDrawingBuffer must be false");
+  assert.equal(appSrc.includes("preserveDrawingBuffer: false"), true, "preserveDrawingBuffer: false expected");
+  assert.equal(appSrc.includes("_ensureGL()"), true, "lazy WebGL _ensureGL expected");
+  assert.equal(appSrc.includes("function _syncActiveStageLoops"), true, "tab/visibility stage loop controller expected");
+  assert.equal(appSrc.includes("(function _bgmMeterLoop()"), false, "unconditional 60fps _bgmMeterLoop must be removed");
+  assert.equal(appSrc.includes("function _syncBgmMeterLoop()"), true, "on-demand _syncBgmMeterLoop expected");
+
+  // Home digital-timer WAAPI progress indicator
+  assert.equal(appSrc.includes('transform: "translate3d(-100%, 0, 0)"'), true, "WAAPI translate3d progress expected");
+  assert.equal(cssSrc.includes("width: 48px;"), true, "widened active squad dot expected");
+
+  // Dark Mode Scene action button semantic colors & specificity fixes
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .adv-icon-btn.active'), true);
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .adv-icon-btn.adv-hud-toggle'), true);
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .adv-log-btn.jump'), true);
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .cue-actions .c-dup:hover'), true);
+  assert.equal(cssSrc.includes('html[data-theme="dark"] .cue-actions .c-del:hover'), true);
+  assert.equal(cssSrc.includes('html[data-theme="dark"] #btn-comp-export'), true);
+  assert.equal(cssSrc.includes('html[data-theme="dark"] #btn-comp-import'), true);
+
+  // CSS brace balance & no backdrop-filter on high-count .gal-tag-pill
+  const openBraces = (cssSrc.match(/\{/g) || []).length;
+  const closeBraces = (cssSrc.match(/\}/g) || []).length;
+  assert.equal(openBraces, closeBraces, "CSS braces must be balanced");
+  const galTagMatch = cssSrc.match(/\.gal-tag-pill\s*\{[^}]*\}/);
+  assert.ok(galTagMatch, ".gal-tag-pill rule must exist");
+  assert.equal(galTagMatch[0].includes("backdrop-filter"), false, ".gal-tag-pill must not use backdrop-filter");
+});

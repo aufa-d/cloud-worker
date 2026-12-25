@@ -138,6 +138,16 @@
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  function _debounce(fn, wait = 140) {
+    let tid = 0;
+    return function (...args) {
+      if (tid) clearTimeout(tid);
+      tid = setTimeout(() => {
+        tid = 0;
+        fn.apply(this, args);
+      }, wait);
+    };
+  }
 
   // ==================== WEB AUDIO + REAL-TIME LIP-SYNC ====================
   // Exact Unity CockpitViewComponent::ApplyVolume (GameAssembly.dll 0x15eb3c0):
@@ -426,16 +436,19 @@
       this.lipSyncAllowed = true;
       this.frameMode = options.frameMode || "wide16x9";
       this.cameraLocked = options.cameraLocked !== undefined ? Boolean(options.cameraLocked) : true;
+      this.allowFreeCam = Boolean(options.allowFreeCam);
       this.onTick = options.onTick || null;
       this.onLipSample = options.onLipSample || null;
 
-      this.gl = canvasEl.getContext("webgl", {
-        alpha: true,
-        premultipliedAlpha: true,
-        stencil: true,
-        preserveDrawingBuffer: true,
-      });
-      this.renderer = this.gl ? new spine.SceneRenderer(canvasEl, this.gl, true) : null;
+      // Lazy WebGL context creation: avoid allocating 4 GPU contexts at page boot
+      this.gl = null;
+      this.renderer = null;
+      this._glFailed = false;
+      this._resizeObs = null;
+      this._cachedClientW = 0;
+      this._cachedClientH = 0;
+      this._dirtyResize = true;
+      this._rafId = 0;
       this._stencilMaskRes = null;
       this._fadeFbo = null;
       this._isChoiceFrame = false;
@@ -459,7 +472,6 @@
       this.wideBounds = null;
       this.multiActors = [];
       this.dyingActors = [];
-      this._isChoiceFrame = false;
       this._actorCache = new Map();
 
       this.eyeMode = "auto";
@@ -480,35 +492,92 @@
       this._loopRunning = false;
 
       this.lastTime = performance.now() / 1000;
-      this._initPointer();
+      if (this.allowFreeCam) this._initPointer();
       this._loopFrame = this._loopFrame.bind(this);
-      if (options.autoStart !== false) this.startLoop();
+      if (options.autoStart === true) this.startLoop();
+    }
+
+    _getTargetDpr() {
+      const raw = window.devicePixelRatio || 1;
+      return Math.min(window.innerWidth <= 768 ? 1.5 : 2, raw);
+    }
+
+    _ensureGL() {
+      if (this.gl && this.renderer) return true;
+      if (this._glFailed || !this.canvas) return false;
+      // preserveDrawingBuffer: false eliminates per-frame full-framebuffer GPU copies;
+      // renderNativeCanvas1080() redraws synchronously right before PNG capture.
+      this.gl = this.canvas.getContext("webgl", {
+        alpha: true,
+        premultipliedAlpha: true,
+        stencil: true,
+        preserveDrawingBuffer: false,
+      });
+      this.renderer = this.gl ? new spine.SceneRenderer(this.canvas, this.gl, true) : null;
+      if (!this.gl || !this.renderer) {
+        this._glFailed = true;
+        return false;
+      }
+      if (typeof ResizeObserver === "function" && !this._resizeObs) {
+        this._resizeObs = new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect) {
+            this._cachedClientW = Math.round(rect.width);
+            this._cachedClientH = Math.round(rect.height);
+          }
+          this._dirtyResize = true;
+        });
+        this._resizeObs.observe(this.canvas);
+      }
+      this._dirtyResize = true;
+      return true;
+    }
+
+    hasRenderableContent() {
+      return Boolean(
+        (this.skeleton && this.animState) ||
+        (this.multiActors && this.multiActors.length) ||
+        (this.dyingActors && this.dyingActors.length)
+      );
+    }
+
+    trimCache(maxKeep = 4) {
+      if (!this._actorCache || this._actorCache.size <= maxKeep) return;
+      for (const [k, entry] of Array.from(this._actorCache.entries())) {
+        if (this._actorCache.size <= maxKeep) break;
+        const am = entry?.assetManager;
+        if (am && this._isAssetManagerInUse(am)) continue;
+        this._actorCache.delete(k);
+        if (am) {
+          try { am.dispose(); } catch (_) {}
+        }
+      }
     }
 
     startLoop() {
-      if (this._loopRunning) return;
+      if (this._loopRunning || document.hidden || !this.hasRenderableContent()) return;
+      if (!this._ensureGL()) return;
       this._loopRunning = true;
+      this._dirtyResize = true;
       this.lastTime = performance.now() / 1000;
-      requestAnimationFrame(this._loopFrame);
+      this._rafId = requestAnimationFrame(this._loopFrame);
     }
 
     stopLoop() {
       this._loopRunning = false;
+      if (this._rafId) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = 0;
+      }
     }
 
     _initPointer() {
       let dragging = false;
       let lastX = 0;
       let lastY = 0;
-      this.canvas.addEventListener("mousedown", (e) => {
-        if (this.cameraLocked || e.button !== 0) return;
-        dragging = true;
-        lastX = e.clientX;
-        lastY = e.clientY;
-      });
-      window.addEventListener("mousemove", (e) => {
-        if (this.cameraLocked || !dragging) {
-          dragging = false;
+      const onMouseMove = (e) => {
+        if (this.cameraLocked || !dragging || !this.renderer) {
+          onMouseUp();
           return;
         }
         const dx = e.clientX - lastX;
@@ -516,17 +585,28 @@
         lastX = e.clientX;
         lastY = e.clientY;
         const cam = this.renderer.camera;
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const dpr = this._getTargetDpr();
         cam.position.x -= dx * cam.zoom * dpr;
         cam.position.y += dy * cam.zoom * dpr;
-      });
-      window.addEventListener("mouseup", () => {
+      };
+      const onMouseUp = () => {
+        if (!dragging) return;
         dragging = false;
+        window.removeEventListener("mousemove", onMouseMove);
+        window.removeEventListener("mouseup", onMouseUp);
+      };
+      this.canvas.addEventListener("mousedown", (e) => {
+        if (this.cameraLocked || e.button !== 0 || !this.renderer) return;
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        window.addEventListener("mousemove", onMouseMove);
+        window.addEventListener("mouseup", onMouseUp);
       });
       this.canvas.addEventListener(
         "wheel",
         (e) => {
-          if (this.cameraLocked) return;
+          if (this.cameraLocked || !this.renderer) return;
           e.preventDefault();
           const factor = e.deltaY > 0 ? 1.1 : 0.9;
           const cam = this.renderer.camera;
@@ -584,9 +664,9 @@
             e.preventDefault();
             e.stopPropagation();
           }
-          if (this.cameraLocked || touchMode === "none") return;
+          if (this.cameraLocked || touchMode === "none" || !this.renderer) return;
           const cam = this.renderer.camera;
-          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const dpr = this._getTargetDpr();
           if (touchMode === "pan" && e.touches.length === 1) {
             e.preventDefault();
             const dx = e.touches[0].clientX - tLastX;
@@ -644,12 +724,19 @@
       touchTarget.addEventListener("touchcancel", handleTouchEnd, { passive: true });
     }
 
-    resize() {
+    resize(forceMeasure = false) {
       if (!this.gl || !this.renderer) return;
-      const w = this.canvas.clientWidth;
-      const h = this.canvas.clientHeight;
+      const w = (forceMeasure || !this._resizeObs || this._cachedClientW <= 0)
+        ? this.canvas.clientWidth
+        : this._cachedClientW;
+      const h = (forceMeasure || !this._resizeObs || this._cachedClientH <= 0)
+        ? this.canvas.clientHeight
+        : this._cachedClientH;
+      this._cachedClientW = w;
+      this._cachedClientH = h;
+      this._dirtyResize = false;
       if (w <= 0 || h <= 0) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = this._getTargetDpr();
       const pw = Math.round(w * dpr);
       const ph = Math.round(h * dpr);
       if (this.canvas.width !== pw || this.canvas.height !== ph) {
@@ -747,9 +834,11 @@
         this.gl.clearColor(0, 0, 0, 0);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT);
       }
+      this.stopLoop();
     }
 
     async load(spineKey, options = {}) {
+      if (!this._ensureGL()) return null;
       const loadTok = ++this._loadToken;
       const loaderEl = this.canvas?.parentElement?.querySelector(".zartum-stage-loader");
       loaderEl?.classList.remove("hidden");
@@ -858,9 +947,10 @@
         this.skeleton.updateWorldTransform(spine.Physics.reset);
       }
 
-      this.resize();
+      this.resize(true);
       const defaultMode = options.frameMode || (/^SBCV\//i.test(spineKey) && this === studioStage ? "cockpit" : this.frameMode);
       this.fitCamera(defaultMode);
+      this.startLoop();
       return manifest;
       } finally {
         if (loadTok === this._loadToken) loaderEl?.classList.add("hidden");
@@ -868,6 +958,7 @@
     }
 
     async _getOrLoadActorAsset(spineKey, loadTok) {
+      if (!this._ensureGL()) return null;
       if (this._actorCache.has(spineKey)) {
         const cached = this._actorCache.get(spineKey);
         this._actorCache.delete(spineKey);
@@ -909,7 +1000,8 @@
       const animsWithMouthKey = new Set();
       this._collectAnimSlotKeys(manifest.isBinary ? null : rawAsset, skelData, eyeMap, mouthMap, animsWithEyeKey, animsWithMouthKey);
 
-      if (this._actorCache.size >= 14) {
+      const maxCache = window.innerWidth <= 768 ? 8 : 14;
+      if (this._actorCache.size >= maxCache) {
         const oldestKey = this._actorCache.keys().next().value;
         const oldest = this._actorCache.get(oldestKey);
         this._actorCache.delete(oldestKey);
@@ -1196,7 +1288,8 @@
     }
 
     fitMultiCamera() {
-      this.resize();
+      if (!this.gl || !this.renderer) return;
+      this.resize(true);
       const cam = this.renderer.camera;
       if (!cam.viewportWidth || !cam.viewportHeight) return;
       cam.zoom = 1080 / cam.viewportHeight;
@@ -1206,6 +1299,7 @@
     async loadMultiSlots(slotSpecs, options = {}) {
       const specs = (slotSpecs || []).filter((s) => s && s.spineKey);
       if (!specs.length) return false;
+      if (!this._ensureGL()) return false;
       const loadTok = ++this._loadToken;
       const uniqueKeys = Array.from(new Set(specs.map((s) => s.spineKey)));
       const needFetch = uniqueKeys.some((k) => !this._actorCache.has(k));
@@ -1457,6 +1551,7 @@
           act.skeleton.updateWorldTransform(spine.Physics.reset);
         }
       }
+      this.startLoop();
       return true;
     }
 
@@ -1881,13 +1976,14 @@
 
     fitCamera(mode = this.frameMode) {
       this.frameMode = mode;
+      if (!this.gl || !this.renderer) return;
       if (this.multiActors.length > 0 && !this.skeleton) {
         this._layoutMultiActors();
         this.fitMultiCamera();
         return;
       }
       if (!this.skeleton) return;
-      this.resize();
+      this.resize(true);
       const cam = this.renderer.camera;
       if (!cam.viewportWidth || !cam.viewportHeight) return;
 
@@ -2614,10 +2710,10 @@
     _drawSingleSkeletonFrame(dt = 0, advance = true) {
       const gl = this.gl;
       if (this.skeleton && this.animState) {
-        if (this.frameMode === "shot") {
-          const cw = this.canvas.clientWidth;
-          const ch = this.canvas.clientHeight;
-          const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (this.frameMode === "shot" && this._dirtyResize) {
+          const cw = this._cachedClientW || this.canvas.clientWidth;
+          const ch = this._cachedClientH || this.canvas.clientHeight;
+          const dpr = this._getTargetDpr();
           if (cw > 0 && ch > 0 && (this.canvas.width !== Math.round(cw * dpr) || this.canvas.height !== Math.round(ch * dpr))) {
             this.fitCamera("shot");
           }
@@ -2763,8 +2859,9 @@
     }
 
     _loopFrame() {
+      this._rafId = 0;
       if (!this._loopRunning) return;
-      if (!this.gl || !this.renderer) {
+      if (!this.gl || !this.renderer || document.hidden || !this.hasRenderableContent()) {
         this._loopRunning = false;
         return;
       }
@@ -2772,22 +2869,25 @@
       const dt = Math.min(0.05, Math.max(0, now - this.lastTime));
       this.lastTime = now;
 
-      if (this.canvas.clientWidth <= 0 || this.canvas.clientHeight <= 0) {
-        if (this._loopRunning) requestAnimationFrame(this._loopFrame);
+      if (this._dirtyResize || this.canvas.width === 0 || this.canvas.height === 0) {
+        this.resize(this._cachedClientW <= 0 || this._cachedClientH <= 0);
+      }
+      if (this._cachedClientW <= 0 || this._cachedClientH <= 0) {
+        // Off-screen or hidden tab -> stop spinning instead of burning 60fps layout checks
+        this._loopRunning = false;
         return;
       }
 
       try {
-        this.resize();
         this._drawFrameToGL(dt, true);
       } catch (err) {
         console.warn("[Spine42Stage] render loop error:", err);
       }
-      if (this._loopRunning) requestAnimationFrame(this._loopFrame);
+      if (this._loopRunning) this._rafId = requestAnimationFrame(this._loopFrame);
     }
 
     renderNativeCanvas1080() {
-      if (!this.skeleton && !this.multiActors.length && !this.dyingActors.length) return null;
+      if (!this.gl || !this.renderer || (!this.skeleton && !this.multiActors.length && !this.dyingActors.length)) return null;
       const W = 1920;
       const H = 1080;
       const gl = this.gl;
@@ -3195,26 +3295,86 @@
   });
 
   let scrubbingAnim = false;
+  let _studioLipFillEl = null;
+  let _studioSeekEl = null;
+  let _studioTimeEl = null;
+  let _studioToggleBtn = null;
+  let _studioLastTimeStr = "";
+  let _studioLastLipPct = -1;
+  let _studioLastPaused = null;
   const studioStage = new Spine42Stage($("#studio-canvas"), studioAudio, {
     frameMode: "wide16x9",
     cameraLocked: true,
+    allowFreeCam: true,
+    autoStart: false,
     onLipSample: (rms) => {
-      $("#studio-lip-fill").style.width = `${Math.min(100, Math.round(rms * 180))}%`;
+      const pct = Math.min(100, Math.round(rms * 180));
+      if (pct === _studioLastLipPct) return;
+      _studioLastLipPct = pct;
+      if (!_studioLipFillEl) _studioLipFillEl = $("#studio-lip-fill");
+      if (_studioLipFillEl) _studioLipFillEl.style.width = `${pct}%`;
     },
     onTick: (info) => {
       if (!scrubbingAnim) {
-        const seekEl = $("#rng-anim-seek");
-        seekEl.value = info.frac.toFixed(3);
-        if (typeof _syncRangeFill === "function") _syncRangeFill(seekEl);
+        if (!_studioSeekEl) _studioSeekEl = $("#rng-anim-seek");
+        if (_studioSeekEl) {
+          const nextVal = info.frac.toFixed(3);
+          if (_studioSeekEl.value !== nextVal) {
+            _studioSeekEl.value = nextVal;
+            if (typeof _syncRangeFill === "function") _syncRangeFill(_studioSeekEl);
+          }
+        }
       }
-      $("#val-anim-time").textContent = `${info.current.toFixed(2)}s / ${info.duration.toFixed(2)}s`;
-      const togBtn = $("#btn-anim-toggle");
-      if (togBtn) togBtn.textContent = studioStage.paused ? "Play" : "Pause";
+      const timeStr = `${info.current.toFixed(2)}s / ${info.duration.toFixed(2)}s`;
+      if (timeStr !== _studioLastTimeStr) {
+        _studioLastTimeStr = timeStr;
+        if (!_studioTimeEl) _studioTimeEl = $("#val-anim-time");
+        if (_studioTimeEl) _studioTimeEl.textContent = timeStr;
+      }
+      if (studioStage.paused !== _studioLastPaused) {
+        _studioLastPaused = studioStage.paused;
+        if (!_studioToggleBtn) _studioToggleBtn = $("#btn-anim-toggle");
+        if (_studioToggleBtn) _studioToggleBtn.textContent = studioStage.paused ? "Play" : "Pause";
+      }
     },
   });
-  const vnStage = new Spine42Stage($("#vn-canvas"), vnAudio, { frameMode: "vn", cameraLocked: true });
+  const vnStage = new Spine42Stage($("#vn-canvas"), vnAudio, { frameMode: "vn", cameraLocked: true, autoStart: false });
   const hiddenCharStage = new Spine42Stage($("#vn-hidden-char-canvas"), vnAudio, { frameMode: "shot", cameraLocked: true, autoStart: false });
-  const lobbyStage = new Spine42Stage($("#lobby-canvas"), lobbyAudio, { frameMode: "lobby", cameraLocked: true });
+  const lobbyStage = new Spine42Stage($("#lobby-canvas"), lobbyAudio, { frameMode: "lobby", cameraLocked: true, autoStart: false });
+
+  function _syncActiveStageLoops(activeTab) {
+    const tab = activeTab || $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "home";
+    if (document.hidden) {
+      studioStage.stopLoop();
+      vnStage.stopLoop();
+      hiddenCharStage.stopLoop();
+      lobbyStage.stopLoop();
+      return;
+    }
+    if (tab === "spine") {
+      if (studioStage.hasRenderableContent()) studioStage.startLoop();
+    } else {
+      studioStage.stopLoop();
+    }
+    if (tab === "scene") {
+      if (vnStage.hasRenderableContent()) vnStage.startLoop();
+      if (hiddenCharStage.hasRenderableContent() && !$("#vn-hidden-char-wrap")?.classList.contains("is-off")) {
+        hiddenCharStage.startLoop();
+      }
+    } else {
+      vnStage.stopLoop();
+      hiddenCharStage.stopLoop();
+    }
+    if (tab === "lobby") {
+      if (lobbyStage.hasRenderableContent()) lobbyStage.startLoop();
+    } else {
+      lobbyStage.stopLoop();
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    _syncActiveStageLoops();
+    if (typeof _syncBgmMeterLoop === "function") _syncBgmMeterLoop();
+  });
 
   const _capImgCache = new Map();
   function _loadCaptureImage(url) {
@@ -3985,8 +4145,15 @@
     gallery: false,
     audio: false,
     spine: false,
+    scene: false,
     lobby: false,
     smartDevice: false,
+  };
+  const _selectorsReady = {
+    characters: false,
+    spine: false,
+    scene: false,
+    lobby: false,
   };
 
   function _collectEpisodeImageKeys(mode) {
@@ -4067,6 +4234,7 @@
     if (tab === "about" && typeof renderAboutPage === "function") renderAboutPage();
     if (tab === "characters" && !_lazyTabsReady.characters && state.index) {
       _lazyTabsReady.characters = true;
+      _ensureCharactersSelectors();
       renderHubSidebar();
       if (!state.activeHubBaseId && state.index.characterHubs?.[0]) {
         openCharacterHub(state.index.characterHubs[0].baseId, false);
@@ -4074,6 +4242,8 @@
     }
     if (tab === "spine" && !_lazyTabsReady.spine && state.index) {
       _lazyTabsReady.spine = true;
+      _ensureSpineSelectors();
+      renderSpineList();
       if (!state.activeSpineKey) {
         const defSpine =
           state.index.spines?.find((s) => s.key === "SCS/100201") ||
@@ -4082,6 +4252,11 @@
           state.index.spines?.[0];
         if (defSpine) selectSpine(defSpine.key);
       }
+    }
+    if (tab === "scene" && !_lazyTabsReady.scene && state.index) {
+      _lazyTabsReady.scene = true;
+      _ensureSceneSelectors();
+      renderSceneList();
     }
     if (tab === "audio" && state.index) {
       const bgmKeys = (state.index.bgm || []).map((b) => b.key).filter(Boolean);
@@ -4099,11 +4274,14 @@
     }
     if (tab !== "scene") {
       stopScenePlayback(true);
+      vnStage.stopLoop();
+      hiddenCharStage.stopLoop();
+      vnStage.trimCache(window.innerWidth <= 768 ? 4 : 8);
     } else {
       // Force synchronous layout on .theater-outer and #vn-stage before first paint so cqw units resolve cleanly with zero text zoom/shrink flash
       void $("#pane-scene .theater-outer")?.offsetHeight;
       void $("#vn-stage")?.offsetWidth;
-      vnStage.resize();
+      vnStage.resize(true);
       vnStage.fitCamera();
       if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
         _fitTitleBannerText();
@@ -4184,6 +4362,7 @@
       if (typeof _hideLobbySpeechBox === "function") _hideLobbySpeechBox(true);
     } else {
       gameVoicePlayer.stop();
+      _ensureLobbySelectors();
       if (window.GGXCloud && state.index && !_lazyTabsReady.lobby) {
         const lKeys = (state.index.lobbyUnits || []).slice(0, 120).map((u) => u.thumbKey).filter(Boolean);
         for (const bg of (state.index.homeBackgrounds || []).slice(0, 24)) {
@@ -4206,17 +4385,26 @@
       studioAudio.stop();
       if (typeof stopStudioMatchedSfx === "function") stopStudioMatchedSfx();
     }
+    _syncActiveStageLoops(tab);
     requestAnimationFrame(() => {
-      studioStage.resize();
-      if (studioStage.cameraLocked) studioStage.fitCamera();
-      vnStage.resize();
-      vnStage.fitCamera();
-      if (hiddenCharStage.skeleton) {
-        hiddenCharStage.resize();
-        hiddenCharStage.fitCamera("shot");
+      if (tab === "spine") {
+        studioStage.resize(true);
+        if (studioStage.cameraLocked) studioStage.fitCamera();
+        if (studioStage.hasRenderableContent()) studioStage.startLoop();
+      } else if (tab === "scene") {
+        vnStage.resize(true);
+        vnStage.fitCamera();
+        if (vnStage.hasRenderableContent()) vnStage.startLoop();
+        if (hiddenCharStage.skeleton) {
+          hiddenCharStage.resize(true);
+          hiddenCharStage.fitCamera("shot");
+          if (!$("#vn-hidden-char-wrap")?.classList.contains("is-off")) hiddenCharStage.startLoop();
+        }
+      } else if (tab === "lobby") {
+        lobbyStage.resize(true);
+        lobbyStage.fitCamera();
+        if (lobbyStage.hasRenderableContent()) lobbyStage.startLoop();
       }
-      lobbyStage.resize();
-      lobbyStage.fitCamera();
     });
     if (typeof _homeSliderSyncPause === "function") _homeSliderSyncPause();
     _scheduleHistoryPush();
@@ -4241,12 +4429,9 @@
         state.index = _rawIndex;
       }
 
-      populateSelectors();
+      // Boot lightweight: only render the active Home tab immediately; defer heavy hidden-tab
+      // selectors (~2k <option> nodes), Spine/Scene lists, Lobby selectors, and About page until visited.
       renderWikiHome();
-      renderSpineList();
-      renderSceneList();
-      if (typeof populateLobbySelectors === "function") populateLobbySelectors();
-      if (typeof renderAboutPage === "function") renderAboutPage();
 
       if (typeof _checkImportStartupState === "function") {
         _checkImportStartupState(Boolean(state.index?.needsImport));
@@ -4270,7 +4455,9 @@
     }
   }
 
-  function populateSelectors() {
+  function _ensureCharactersSelectors(force = false) {
+    if (!state.index || (_selectorsReady.characters && !force)) return;
+    _selectorsReady.characters = true;
     const teamMetaMap = new Map((state.index.namedCategories?.teams || []).map((t) => [t.name, t]));
     const teamFallbackIcon = new Map();
     state.index.characterHubs.forEach((h) => {
@@ -4280,10 +4467,10 @@
     });
     const teams = new Set(state.index.characterHubs.map((h) => h.teamName).filter(Boolean));
     const hubTeamSel = $("#hub-team-select");
+    if (!hubTeamSel) return;
+    const prevVal = hubTeamSel.value || state.hubTeam || "ALL";
     hubTeamSel.innerHTML = `<option value="ALL">All Squads</option>`;
-    const spTeamSel = $("#spine-team-select");
-    spTeamSel.innerHTML = `<option value="ALL">All Categories</option>`;
-
+    const frag = document.createDocumentFragment();
     Array.from(teams).forEach((t) => {
       const o1 = document.createElement("option");
       o1.value = t;
@@ -4291,19 +4478,35 @@
       const tm = teamMetaMap.get(t);
       const iconKey = tm?.emblemKey || tm?.logoKey || teamFallbackIcon.get(t) || "";
       if (iconKey) o1.dataset.icon = `${window.GGXCloud.imgUrl(iconKey)}`;
-      hubTeamSel.appendChild(o1);
+      frag.appendChild(o1);
     });
+    hubTeamSel.appendChild(frag);
+    if (prevVal) hubTeamSel.value = prevVal;
     if (hubTeamSel.__ggxEntry) _syncThemedSelectEntry(hubTeamSel.__ggxEntry);
-    const spTeams = Array.from(new Set(state.index.spines.map((s) => s.teamName).filter(Boolean)));
-    spTeams.forEach((t) => {
-      const o = document.createElement("option");
-      o.value = t;
-      o.textContent = t;
-      spTeamSel.appendChild(o);
-    });
+  }
+
+  function _ensureSpineSelectors(force = false) {
+    if (!state.index || (_selectorsReady.spine && !force)) return;
+    _selectorsReady.spine = true;
+    const spTeamSel = $("#spine-team-select");
+    if (spTeamSel) {
+      const prevTeam = spTeamSel.value || state.spineTeam || "ALL";
+      spTeamSel.innerHTML = `<option value="ALL">All Categories</option>`;
+      const frag = document.createDocumentFragment();
+      const spTeams = Array.from(new Set(state.index.spines.map((s) => s.teamName).filter(Boolean)));
+      spTeams.forEach((t) => {
+        const o = document.createElement("option");
+        o.value = t;
+        o.textContent = t;
+        frag.appendChild(o);
+      });
+      spTeamSel.appendChild(frag);
+      if (prevTeam) spTeamSel.value = prevTeam;
+    }
 
     const bgs = state.index.illustrations.filter((i) => i.prefix === "TAB");
     const studioSel = $("#studio-bg-select");
+    if (!studioSel) return;
     const curatedLabelMap = new Map([
       ["TAB/30012", "Hiiragi Classroom"],
       ["TAB/30022", "Hiiragi Hallway"],
@@ -4412,34 +4615,55 @@
     `;
     if (studioSel.__ggxEntry) _syncThemedSelectEntry(studioSel.__ggxEntry);
     applyStudioBackground(studioSel.value || "zartum-card");
+  }
 
+  function _ensureSceneSelectors(force = false) {
+    if (!state.index || (_selectorsReady.scene && !force)) return;
+    _selectorsReady.scene = true;
+    const bgs = state.index.illustrations.filter((i) => i.prefix === "TAB");
     const compBgSel = $("#comp-bg-select");
-    compBgSel.innerHTML = `<option value="">-- None --</option>`;
-
-    bgs.forEach((bg) => {
-      const opt1 = document.createElement("option");
-      opt1.value = bg.key;
-      opt1.textContent = `${bg.title} (${bg.stem})`;
-      compBgSel.appendChild(opt1);
-    });
+    if (compBgSel) {
+      const prevBg = compBgSel.value || "";
+      compBgSel.innerHTML = `<option value="">-- None --</option>${bgs
+        .map((bg) => `<option value="${escapeHtml(bg.key)}">${escapeHtml(`${bg.title} (${bg.stem})`)}</option>`)
+        .join("")}`;
+      if (prevBg) compBgSel.value = prevBg;
+    }
 
     const compSpineSel = $("#comp-spine-select");
-    compSpineSel.innerHTML = `<option value="">-- Choose Spine --</option>`;
-    state.index.spines.forEach((sp) => {
-      const o = document.createElement("option");
-      o.value = sp.key;
-      o.textContent = `[${sp.prefix}] ${sp.label} (${sp.stem})`;
-      compSpineSel.appendChild(o);
-    });
+    if (compSpineSel) {
+      const prevSp = compSpineSel.value || "";
+      compSpineSel.innerHTML = `<option value="">-- Choose Spine --</option>${state.index.spines
+        .map((sp) => `<option value="${escapeHtml(sp.key)}">${escapeHtml(`[${sp.prefix}] ${sp.label} (${sp.stem})`)}</option>`)
+        .join("")}`;
+      if (prevSp) compSpineSel.value = prevSp;
+    }
 
     const compBgmSel = $("#comp-bgm-select");
-    compBgmSel.innerHTML = `<option value="">-- None --</option>`;
-    state.index.bgm.forEach((b) => {
-      const o = document.createElement("option");
-      o.value = b.key;
-      o.textContent = `${b.title} (${b.assetId})`;
-      compBgmSel.appendChild(o);
-    });
+    if (compBgmSel) {
+      const prevBgm = compBgmSel.value || "";
+      compBgmSel.innerHTML = `<option value="">-- None --</option>${state.index.bgm
+        .map((b) => `<option value="${escapeHtml(b.key)}">${escapeHtml(`${b.title} (${b.assetId})`)}</option>`)
+        .join("")}`;
+      if (prevBgm) compBgmSel.value = prevBgm;
+    }
+  }
+
+  function _ensureLobbySelectors(force = false) {
+    if (!state.index || (_selectorsReady.lobby && !force)) return;
+    _selectorsReady.lobby = true;
+    if (typeof populateLobbySelectors === "function") populateLobbySelectors();
+  }
+
+  function populateSelectors() {
+    _selectorsReady.characters = false;
+    _selectorsReady.spine = false;
+    _selectorsReady.scene = false;
+    _selectorsReady.lobby = false;
+    if (_lazyTabsReady.characters) _ensureCharactersSelectors(true);
+    if (_lazyTabsReady.spine) _ensureSpineSelectors(true);
+    if (_lazyTabsReady.scene) _ensureSceneSelectors(true);
+    if (_lazyTabsReady.lobby) _ensureLobbySelectors(true);
   }
 
   // ==================== 0A. WIKI HOME PORTAL & GLOBAL SEARCH ====================
@@ -4483,6 +4707,7 @@
   }
 
   function openWikiDirectoryMode(mode, teamFilter = "ALL") {
+    _ensureCharactersSelectors();
     state.hubMode = mode;
     if (teamFilter !== undefined) state.hubTeam = teamFilter;
     const hfSel = $("#hub-filters");
@@ -4776,6 +5001,7 @@
 
     let cur = 0;
     let timer = null;
+    let progressAnim = null;
     let glideCleanupTimer = null;
     let glideRaf1 = 0;
     let glideRaf2 = 0;
@@ -4784,6 +5010,8 @@
     let hoverPaused = false;
     let touchPaused = false;
     let effectivePaused = false;
+    const supportsWaapi = typeof Element !== "undefined" && typeof Element.prototype.animate === "function";
+    slider.classList.toggle("is-css-fallback", !supportsWaapi);
 
     const isHomeActive = () => {
       const homePane = $("#pane-home");
@@ -4796,12 +5024,44 @@
       }
     };
 
-    const scheduleAuto = () => {
+    const cancelProgressAnim = () => {
+      if (progressAnim) {
+        progressAnim.onfinish = null;
+        try { progressAnim.cancel(); } catch (_) {}
+        progressAnim = null;
+      }
       if (timer) {
         clearTimeout(timer);
         timer = null;
       }
-      if (effectivePaused || slidesData.length <= 1) return;
+    };
+
+    const startProgressTrack = () => {
+      cancelProgressAnim();
+      if (slidesData.length <= 1) return;
+      if (supportsWaapi) {
+        const fillEl = dotEls[cur]?.querySelector(".squad-dot-fill");
+        if (fillEl) {
+          const anim = fillEl.animate(
+            [
+              { transform: "translate3d(-100%, 0, 0)" },
+              { transform: "translate3d(0%, 0, 0)" },
+            ],
+            { duration: SLIDE_MS, easing: "linear", fill: "forwards" }
+          );
+          progressAnim = anim;
+          anim.onfinish = () => {
+            if (progressAnim !== anim) return;
+            progressAnim = null;
+            if (!effectivePaused) goTo(cur + 1, 1);
+          };
+          if (effectivePaused) {
+            try { anim.pause(); } catch (_) {}
+          }
+          return;
+        }
+      }
+      if (effectivePaused) return;
       timerStartedAt = performance.now();
       timer = setTimeout(() => goTo(cur + 1, 1), Math.max(120, remainingMs));
     };
@@ -4811,6 +5071,13 @@
       if (nextPaused === effectivePaused) return;
       effectivePaused = nextPaused;
       slider.classList.toggle("is-paused", effectivePaused);
+      if (supportsWaapi && progressAnim) {
+        try {
+          if (effectivePaused) progressAnim.pause();
+          else progressAnim.play();
+        } catch (_) {}
+        return;
+      }
       if (effectivePaused) {
         if (timer) {
           clearTimeout(timer);
@@ -4820,7 +5087,7 @@
           }
         }
       } else {
-        scheduleAuto();
+        startProgressTrack();
       }
     };
     _homeSliderSyncPause = syncPauseState;
@@ -4846,11 +5113,12 @@
 
     const goTo = (nextIdx, dir = 1) => {
       const target = ((nextIdx % slidesData.length) + slidesData.length) % slidesData.length;
-      if (target === cur && timer !== null) return;
+      if (target === cur && (timer !== null || progressAnim !== null)) return;
       const prevIdx = cur;
       const dirVal = dir < 0 ? "-1" : "1";
       slider.style.setProperty("--slide-dir", dirVal);
 
+      cancelProgressAnim();
       clearGlideStates();
       cur = target;
       remainingMs = SLIDE_MS;
@@ -4898,18 +5166,24 @@
 
       dotEls.forEach((d, i) => {
         const active = i === cur;
-        d.classList.remove("is-active");
+        if (supportsWaapi) {
+          d.classList.toggle("is-active", active);
+        } else {
+          d.classList.remove("is-active");
+        }
         d.setAttribute("aria-selected", active ? "true" : "false");
       });
-      requestAnimationFrame(() => {
-        if (dotEls[cur]) dotEls[cur].classList.add("is-active");
-      });
+      if (!supportsWaapi) {
+        requestAnimationFrame(() => {
+          if (dotEls[cur]) dotEls[cur].classList.add("is-active");
+        });
+      }
 
       slider.style.setProperty("--squad-color", slidesData[cur].squadColor);
       updateCounter();
       preloadSlideMedia(cur);
       if (slidesData.length > 1) preloadSlideMedia((cur + 1) % slidesData.length);
-      scheduleAuto();
+      startProgressTrack();
     };
 
     slider.style.setProperty("--squad-color", slidesData[0].squadColor);
@@ -4995,10 +5269,10 @@
 
     effectivePaused = !isHomeActive();
     slider.classList.toggle("is-paused", effectivePaused);
-    scheduleAuto();
+    startProgressTrack();
 
     _homeSquadSliderCleanup = () => {
-      if (timer) clearTimeout(timer);
+      cancelProgressAnim();
       clearGlideStates();
       if (_homeSliderSyncPause === syncPauseState) _homeSliderSyncPause = null;
       prevBtn?.removeEventListener("click", onPrev);
@@ -5251,7 +5525,7 @@
       block.innerHTML = `
         <div class="squad-block-head">
           <div class="squad-brand-left">
-            ${teamIconKey ? `<img crossorigin="anonymous" class="squad-emblem-ico" loading="lazy" src="${window.GGXCloud.imgUrl(teamIconKey)}" alt="" />` : ""}
+            ${teamIconKey ? `<img crossorigin="anonymous" class="squad-emblem-ico" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(teamIconKey)}" alt="" />` : ""}
             <span class="squad-block-title">${escapeHtml(teamName)}</span>
           </div>
           <span class="badge squad-count-badge">${members.length} Members</span>
@@ -5270,7 +5544,7 @@
         const npStyle = m.nameplateKey ? ` style="background-image: url('${window.GGXCloud.imgUrl(m.nameplateKey)}')"` : "";
         tile.innerHTML = `
           <div class="roster-thumb${isPort ? " portrait" : ""}${m.nameplateKey ? " has-nameplate" : ""}"${npStyle}>
-            ${m.coverImage ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(m.coverImage)}" alt="${escapeHtml(m.name)}" />` : ""}
+            ${m.coverImage ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(m.coverImage)}" alt="${escapeHtml(m.name)}" />` : ""}
           </div>
           <div class="roster-meta">
             <div class="roster-name">${escapeHtml(m.name)}</div>
@@ -5537,9 +5811,10 @@
   }
 
   $("#brand-home-trigger").addEventListener("click", () => switchTab("home"));
+  const _debouncedGlobalSearch = _debounce((val) => renderGlobalSearchResults(val), 140);
   $("#global-wiki-search").addEventListener("input", (e) => {
     _syncGlobalSearchClear();
-    renderGlobalSearchResults(e.target.value);
+    _debouncedGlobalSearch(e.target.value);
   });
   $("#global-wiki-search").addEventListener("keydown", (e) => {
     const pop = $("#global-search-results");
@@ -6299,6 +6574,8 @@
 
 
   function openCharacterHub(baseId, scrollTop = true) {
+    _ensureCharactersSelectors();
+    _lazyTabsReady.characters = true;
     state.activeHubBaseId = baseId;
     _activeCharView = { kind: "hub", baseId, teamName: "" };
     _scheduleHistoryPush();
@@ -6539,7 +6816,7 @@
 
       card.innerHTML = `
         <div class="char-card-media${attrClass}">
-          ${artKey ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(artKey)}" alt="${escapeHtml(v.title)}" />` : ""}
+          ${artKey ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(artKey)}" alt="${escapeHtml(v.title)}" />` : ""}
           ${rarityBadgeHtml}
           ${v.duoLabel ? `<span class="char-card-duo-badge">${escapeHtml(v.duoLabel)}</span>` : ""}
         </div>
@@ -6593,7 +6870,7 @@
           : `<span class="char-card-rarity ${escapeHtml(rar)}">${escapeHtml(rarLbl)}</span>`;
         card.innerHTML = `
           <div class="hub-art-thumb">
-            <img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(mc.artKey)}" alt="${escapeHtml(mc.title)}" />
+            <img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(mc.artKey)}" alt="${escapeHtml(mc.title)}" />
             ${mcRarBadgeHtml}
             ${mc.duoLabel ? `<span class="char-card-duo-badge">${escapeHtml(mc.duoLabel)}</span>` : ""}
           </div>
@@ -6664,7 +6941,7 @@
         const isP = it.group === "portrait";
         card.innerHTML = `
           <div class="hub-art-thumb${isP ? " portrait" : ""}">
-            <img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(it.key)}" alt="${escapeHtml(it.title)}" />
+            <img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(it.key)}" alt="${escapeHtml(it.title)}" />
           </div>
           <div class="gal-info">
             <div class="gal-title">${escapeHtml(it.title || it.nativeName || it.stem)}</div>
@@ -6887,7 +7164,7 @@
       c.className = "roster-tile";
       c.innerHTML = `
         <div class="roster-thumb${isPort ? " portrait" : ""}">
-          ${m.coverImage ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(m.coverImage)}" alt="${escapeHtml(m.name)}" />` : ""}
+          ${m.coverImage ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(m.coverImage)}" alt="${escapeHtml(m.name)}" />` : ""}
         </div>
         <div class="roster-meta">
           <div class="roster-name">${escapeHtml(m.name)}</div>
@@ -6943,7 +7220,7 @@
       row.className = `talk-msg${m.isCommander ? " commander" : ""}`;
       if (!m.text && (!m.choices || !m.choices.length)) return;
       row.innerHTML = `
-        ${!m.isCommander ? `<div class="talk-avatar">${m.senderAvatar ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(m.senderAvatar)}" alt="${escapeHtml(m.senderName)}" />` : escapeHtml((m.senderName || "?")[0])}</div>` : ""}
+        ${!m.isCommander ? `<div class="talk-avatar">${m.senderAvatar ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(m.senderAvatar)}" alt="${escapeHtml(m.senderName)}" />` : escapeHtml((m.senderName || "?")[0])}</div>` : ""}
         <div class="talk-msg-body">
           <div class="talk-sender">${escapeHtml(m.senderName)}</div>
           ${m.text ? `<div class="talk-bubble">${escapeHtml(m.text)}</div>` : ""}
@@ -7197,7 +7474,7 @@
     npc.portraits.forEach((pk) => {
       const card = document.createElement("div");
       card.className = "hub-art-card";
-      card.innerHTML = `<div class="hub-art-thumb portrait"><img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(pk)}" alt="${escapeHtml(npc.name)}" /></div><div class="gal-info"><div class="gal-title">${escapeHtml(npc.name || npc.assetId)}</div><div class="gal-sub">Portrait</div></div>`;
+      card.innerHTML = `<div class="hub-art-thumb portrait"><img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(pk)}" alt="${escapeHtml(npc.name)}" /></div><div class="gal-info"><div class="gal-title">${escapeHtml(npc.name || npc.assetId)}</div><div class="gal-sub">Portrait</div></div>`;
       card.addEventListener("click", () =>
         openLightbox({
           kind: "image",
@@ -7263,7 +7540,7 @@
     eImgs.forEach((it) => {
       const c = document.createElement("div");
       c.className = "hub-art-card";
-      c.innerHTML = `<div class="hub-art-thumb portrait"><img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(it.key)}" alt="${escapeHtml(it.title)}" /></div><div class="gal-info"><div class="gal-title">${escapeHtml(it.title)}</div><div class="gal-sub">Enemy Portrait</div></div>`;
+      c.innerHTML = `<div class="hub-art-thumb portrait"><img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(it.key)}" alt="${escapeHtml(it.title)}" /></div><div class="gal-info"><div class="gal-title">${escapeHtml(it.title)}</div><div class="gal-sub">Enemy Portrait</div></div>`;
       c.addEventListener("click", () =>
         openLightbox({
           kind: "image",
@@ -7278,10 +7555,10 @@
     });
   }
 
-  $("#hub-search").addEventListener("input", (e) => {
+  $("#hub-search").addEventListener("input", _debounce((e) => {
     state.hubSearch = e.target.value;
     renderHubSidebar();
-  });
+  }, 140));
   $("#hub-team-select").addEventListener("change", (e) => {
     state.hubTeam = e.target.value;
     renderHubSidebar();
@@ -7909,27 +8186,34 @@
 
   let _refitTimers = [];
   function refitAllStages() {
-    studioStage.resize();
-    if (studioStage.cameraLocked) studioStage.fitCamera();
-    vnStage.resize();
-    vnStage.fitCamera();
-    if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
-      _fitTitleBannerText();
+    const activeTab = $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "home";
+    if (activeTab === "spine" || $("#studio-stage")?.classList.contains("stage-fs")) {
+      studioStage.resize(true);
+      if (studioStage.cameraLocked) studioStage.fitCamera();
     }
-    if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
-      _fitAdvDialogueText(state.typewriterFullText);
+    if (activeTab === "scene" || $("#vn-stage")?.classList.contains("stage-fs")) {
+      vnStage.resize(true);
+      vnStage.fitCamera();
+      if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
+        _fitTitleBannerText();
+      }
+      if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
+        _fitAdvDialogueText(state.typewriterFullText);
+      }
+      if (hiddenCharStage.skeleton) {
+        hiddenCharStage.resize(true);
+        hiddenCharStage.fitCamera("shot");
+      }
     }
-    if (hiddenCharStage.skeleton) {
-      hiddenCharStage.resize();
-      hiddenCharStage.fitCamera("shot");
-    }
-    lobbyStage.resize();
-    lobbyStage.fitCamera();
-    const lbyBox = $("#lobby-speech-box");
-    if (lbyBox?.classList.contains("is-visible")) {
-      const curUnit = typeof _findLobbyUnit === "function" ? _findLobbyUnit(state.lobbyActiveId) : null;
-      if (curUnit && typeof _positionLobbySpeechBox === "function") {
-        _positionLobbySpeechBox(curUnit, state.lobbyLastActorSlot || "Character1");
+    if (activeTab === "lobby" || $("#lobby-stage")?.classList.contains("stage-fs")) {
+      lobbyStage.resize(true);
+      lobbyStage.fitCamera();
+      const lbyBox = $("#lobby-speech-box");
+      if (lbyBox?.classList.contains("is-visible")) {
+        const curUnit = typeof _findLobbyUnit === "function" ? _findLobbyUnit(state.lobbyActiveId) : null;
+        if (curUnit && typeof _positionLobbySpeechBox === "function") {
+          _positionLobbySpeechBox(curUnit, state.lobbyLastActorSlot || "Character1");
+        }
       }
     }
   }
@@ -8572,6 +8856,8 @@
   }
 
   async function selectSpine(key) {
+    _ensureSpineSelectors();
+    _lazyTabsReady.spine = true;
     studioAudio.stop();
     if (typeof stopStudioMatchedSfx === "function") stopStudioMatchedSfx();
     state.activeSpineKey = key;
@@ -8702,10 +8988,10 @@
     wrap.appendChild(frag);
   }
 
-  $("#spine-search").addEventListener("input", (e) => {
+  $("#spine-search").addEventListener("input", _debounce((e) => {
     state.spineSearch = e.target.value;
     renderSpineList();
-  });
+  }, 140));
   $("#spine-team-select").addEventListener("change", (e) => {
     state.spineTeam = e.target.value;
     renderSpineList();
@@ -8828,8 +9114,8 @@
     });
     renderStudioSlots();
   });
-  $("#slot-search").addEventListener("input", renderStudioSlots);
-  $("#studio-voice-search").addEventListener("input", renderStudioVoices);
+  $("#slot-search").addEventListener("input", _debounce(renderStudioSlots, 120));
+  $("#studio-voice-search").addEventListener("input", _debounce(renderStudioVoices, 140));
   $("#btn-studio-stop-voice").addEventListener("click", () => {
     studioAudio.stop();
     if (typeof stopStudioMatchedSfx === "function") stopStudioMatchedSfx();
@@ -8988,7 +9274,7 @@
         ? `${window.GGXCloud.imgUrl(m.senderAvatar)}`
         : (m.isCommander ? window.GGXCloud.engineUrl("/engine/UI/log_icon_player.png") : "");
       const avatarHtml = avatarSrc
-        ? `<img loading="lazy" src="${avatarSrc}" alt="${escapeHtml(m.senderName)}" />`
+        ? `<img loading="lazy" decoding="async" src="${avatarSrc}" alt="${escapeHtml(m.senderName)}" />`
         : `<span>${escapeHtml((m.senderName || "?")[0])}</span>`;
 
       const lines = String(m.text || "").split("\n");
@@ -9058,7 +9344,7 @@
       const likesLine = hub?.favorite ? `Likes: ${hub.favorite}` : (hs.title || "");
       card.innerHTML = `
         <div class="sd-talk-contact-ava">
-          ${pKey ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(pKey)}" alt="" />` : ""}
+          ${pKey ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(pKey)}" alt="" />` : ""}
         </div>
         <div class="sd-talk-contact-info">
           <div class="sd-talk-contact-name">${escapeHtml(hs.charName || "Unit")}</div>
@@ -9089,7 +9375,7 @@
       card.className = `tw-overview-card${smartDevice.activeTalkId === String(tk.id) ? " active" : ""}`;
       card.innerHTML = `
         <div class="tw-avatar">
-          ${avKey ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(avKey)}" alt="" />` : `<span>TW</span>`}
+          ${avKey ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(avKey)}" alt="" />` : `<span>TW</span>`}
         </div>
         <div class="tw-post-main">
           <div class="tw-post-head">
@@ -9165,7 +9451,7 @@
         div.dataset.homeId = hs.id;
         div.innerHTML = `
           <div class="ep-card-phone-thumb">
-            ${pKey ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(pKey)}" alt="" />` : ""}
+            ${pKey ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(pKey)}" alt="" />` : ""}
           </div>
           <div class="ep-card-body">
             <div class="ep-card-top">
@@ -9189,7 +9475,7 @@
         div.dataset.talkId = tk.id;
         div.innerHTML = `
           <div class="ep-card-phone-thumb">
-            ${avKey ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(avKey)}" alt="" />` : `<span>TW</span>`}
+            ${avKey ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(avKey)}" alt="" />` : `<span>TW</span>`}
           </div>
           <div class="ep-card-body">
             <div class="ep-card-top">
@@ -9281,10 +9567,10 @@
     _syncSmartDevicePanels();
     renderSmartDeviceList();
   });
-  $("#sd-search")?.addEventListener("input", (e) => {
+  $("#sd-search")?.addEventListener("input", _debounce((e) => {
     smartDevice.search = e.target.value || "";
     renderSmartDeviceList();
-  });
+  }, 140));
   $("#btn-sd-nav-talk")?.addEventListener("click", () => {
     smartDevice.app = "talk";
     smartDevice.talkView = "directory";
@@ -9330,7 +9616,7 @@
       div.dataset.sceneId = sc.id;
 
       const thumbHtml = sc.thumbKey
-        ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(sc.thumbKey)}" alt="" />`
+        ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(sc.thumbKey)}" alt="" />`
         : `<span>${sc.hasFullScript ? "Story" : "Scene"}</span>`;
 
       div.innerHTML = `
@@ -9349,10 +9635,10 @@
     wrap.appendChild(frag);
   }
 
-  $("#scene-search").addEventListener("input", (e) => {
+  $("#scene-search").addEventListener("input", _debounce((e) => {
     state.sceneSearch = e.target.value;
     renderSceneList();
-  });
+  }, 140));
   $("#scene-filters").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
@@ -10038,7 +10324,7 @@
 
     const thumbSrcKey = ep.thumbKey || ep.portraitKey || parentCoverKey;
     const thumbHtml = thumbSrcKey
-      ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(thumbSrcKey)}" alt="" />`
+      ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(thumbSrcKey)}" alt="" />`
       : `<span>Ep. ${ep.order || ""}</span>`;
 
     const headText = ep.charName && ep.category === "character"
@@ -10202,7 +10488,7 @@
           sec.innerHTML = `
             <div class="ep-char-squad-head">
               <div class="ep-char-squad-brand">
-                ${sq.emblemKey ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(sq.emblemKey)}" alt="" />` : ""}
+                ${sq.emblemKey ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(sq.emblemKey)}" alt="" />` : ""}
                 <span class="ep-char-squad-title">${escapeHtml(sq.name)}</span>
               </div>
             </div>
@@ -10214,7 +10500,7 @@
             grpEl.className = "ep-char-group";
             grpEl.innerHTML = `
               <div class="ep-char-group-head">
-                ${cg.portraitKey ? `<img crossorigin="anonymous" class="ep-char-group-ava" loading="lazy" src="${window.GGXCloud.imgUrl(cg.portraitKey)}" alt="" />` : ""}
+                ${cg.portraitKey ? `<img crossorigin="anonymous" class="ep-char-group-ava" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(cg.portraitKey)}" alt="" />` : ""}
                 <span class="ep-char-group-name">${escapeHtml(cg.name)}</span>
               </div>
               <div class="ep-char-ep-rows"></div>
@@ -10228,7 +10514,7 @@
               const thumbSrc = ep.thumbKey || ep.portraitKey || "";
               const subTxt = ep.subtitle || ep.title || ep.sceneId;
               row.innerHTML = `
-                ${thumbSrc ? `<div class="ep-char-ep-thumb"><img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(thumbSrc)}" alt="" /></div>` : ""}
+                ${thumbSrc ? `<div class="ep-char-ep-thumb"><img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(thumbSrc)}" alt="" /></div>` : ""}
                 <div class="ep-char-ep-info">
                   ${ep.charVariant ? `<div class="ep-char-ep-var">${escapeHtml(ep.charVariant)}</div>` : ""}
                   <div class="ep-char-ep-sub">${escapeHtml(subTxt)}</div>
@@ -10280,7 +10566,7 @@
           sec.innerHTML = `
             <div class="ep-char-squad-head">
               <div class="ep-char-squad-brand">
-                ${sq.emblemKey ? `<img crossorigin="anonymous" loading="lazy" src="${window.GGXCloud.imgUrl(sq.emblemKey)}" alt="" />` : ""}
+                ${sq.emblemKey ? `<img crossorigin="anonymous" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(sq.emblemKey)}" alt="" />` : ""}
                 <span class="ep-char-squad-title">${escapeHtml(sq.name)}</span>
               </div>
             </div>
@@ -10298,7 +10584,7 @@
               : "";
             grpEl.innerHTML = `
               <div class="ep-char-group-head">
-                ${cg.portraitKey ? `<img crossorigin="anonymous" class="ep-char-group-ava" loading="lazy" src="${window.GGXCloud.imgUrl(cg.portraitKey)}" alt="" />` : ""}
+                ${cg.portraitKey ? `<img crossorigin="anonymous" class="ep-char-group-ava" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(cg.portraitKey)}" alt="" />` : ""}
                 <div class="ep-date-card-meta">
                   <div class="ep-date-card-name-row">
                     <span class="ep-char-group-name">${escapeHtml(cg.charName)}</span>
@@ -10389,7 +10675,7 @@
         const dtLbl = _fmtEvDate(p.releaseDate);
         const metaSub = [p.code || "Event", dtLbl].filter(Boolean).join(" · ");
         pill.innerHTML = `
-          ${p.coverKey ? `<img crossorigin="anonymous" class="ep-ch-pill-thumb" loading="lazy" src="${window.GGXCloud.imgUrl(p.coverKey)}" alt="" />` : ""}
+          ${p.coverKey ? `<img crossorigin="anonymous" class="ep-ch-pill-thumb" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(p.coverKey)}" alt="" />` : ""}
           <div class="ep-ch-pill-txt">
             <span class="ep-ch-pill-t">${escapeHtml(p.subtitle || p.title || p.code)}</span>
             <span class="ep-ch-pill-s">${escapeHtml(metaSub)}</span>
@@ -10479,7 +10765,7 @@
           const pill = document.createElement("button");
           pill.className = `ep-ch-pill${ch.id === epPageState.chapterId ? " active" : ""}`;
           pill.innerHTML = `
-            ${ch.thumbKey ? `<img crossorigin="anonymous" class="ep-ch-pill-thumb" loading="lazy" src="${window.GGXCloud.imgUrl(ch.thumbKey)}" alt="" />` : ""}
+            ${ch.thumbKey ? `<img crossorigin="anonymous" class="ep-ch-pill-thumb" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(ch.thumbKey)}" alt="" />` : ""}
             <div class="ep-ch-pill-txt">
               <span class="ep-ch-pill-t">${escapeHtml(ch.title)}</span>
               <span class="ep-ch-pill-s">${escapeHtml(ch.subtitle || "")}</span>
@@ -10611,10 +10897,10 @@
     renderEpisodesPage();
     _scheduleHistoryPush();
   });
-  $("#ep-page-search")?.addEventListener("input", (e) => {
+  $("#ep-page-search")?.addEventListener("input", _debounce((e) => {
     epPageState.search = e.target.value;
     renderEpisodesPage();
-  });
+  }, 140));
   $("#btn-ep-synopsis-toggle")?.addEventListener("click", () => {
     epPageState.showSynopsis = !epPageState.showSynopsis;
     renderEpisodesPage();
@@ -12183,6 +12469,8 @@
   }
 
   async function openMasterScene(scMeta, options = {}) {
+    _ensureSceneSelectors();
+    _lazyTabsReady.scene = true;
     vnAudio.unlock();
     if (state.sceneMode === "home") {
       state.sceneMode = scMeta.hasFullScript ? "full" : "all";
@@ -12330,6 +12618,8 @@
   }
 
   async function openHomeScenario(hs) {
+    _ensureSceneSelectors();
+    _lazyTabsReady.scene = true;
     vnAudio.unlock();
     stopScenePlayback(true);
     _hardClearCockpitDom();
@@ -13254,10 +13544,10 @@
     $$("#picker-bank-chips .chip").forEach((c) => c.classList.toggle("active", c === chip));
     renderPickerColumns();
   });
-  $("#picker-search").addEventListener("input", (e) => {
+  $("#picker-search").addEventListener("input", _debounce((e) => {
     state.picker.search = e.target.value;
     renderPickerColumns();
-  });
+  }, 140));
   $("#btn-picker-clear").addEventListener("click", () => {
     const cObj = state.composerCues[state.picker.cueIndex];
     if (cObj) {
@@ -13421,7 +13711,7 @@
       row.className = `adv-log-row${av.isNarration ? " narration" : ""}${i === curIdx ? " current" : ""}`;
       const avatarHtml = av.isNarration
         ? ""
-        : `<div class="adv-log-avatar${av.isPlayer ? " is-player" : ""}"><img src="${escapeHtml(av.url)}" loading="lazy" alt="" /></div>`;
+        : `<div class="adv-log-avatar${av.isPlayer ? " is-player" : ""}"><img src="${escapeHtml(av.url)}" loading="lazy" decoding="async" alt="" /></div>`;
       const spkHtml = av.isNarration
         ? ""
         : `<div class="adv-log-meta"><span class="adv-log-spk">${escapeHtml(c.speaker || "")}</span>${c.team ? `<span class="adv-log-team"${c.teamColor ? ` style="color: ${escapeHtml(c.teamColor)}"` : ""}>${escapeHtml(c.team)}</span>` : ""}</div>`;
@@ -13682,10 +13972,10 @@
     $$("#spine-picker-chips .chip").forEach((c) => c.classList.toggle("active", c === chip));
     renderSpinePickerList();
   });
-  $("#spine-picker-search").addEventListener("input", (e) => {
+  $("#spine-picker-search").addEventListener("input", _debounce((e) => {
     state.spinePicker.search = e.target.value;
     renderSpinePickerList();
-  });
+  }, 140));
   $("#btn-spine-picker-clear").addEventListener("click", async () => {
     const idx = state.spinePicker.cueIndex;
     const cObj = state.composerCues[idx];
@@ -14136,7 +14426,7 @@
         const eagerAttr = idx < 36 ? `src="${escapeHtml(url)}"` : `data-src="${escapeHtml(url)}" data-ggx-key="${escapeHtml(col.key || "")}"`;
         card.innerHTML = `
           <div class="col-media">
-            <img crossorigin="anonymous" alt="${escapeHtml(col.title)}" ${eagerAttr} loading="lazy" />
+            <img crossorigin="anonymous" alt="${escapeHtml(col.title)}" ${eagerAttr} loading="lazy" decoding="async" />
             <span class="col-badge-tag">${escapeHtml(col.subLabel)}</span>
           </div>
           <div class="col-info">
@@ -14297,7 +14587,7 @@
         const eagerAttr = idx < 24 ? `src="${escapeHtml(item.url)}"` : `data-src="${escapeHtml(item.url)}" data-ggx-key="${escapeHtml(item.key || "")}"`;
         card.innerHTML = `
           <div class="gal-media">
-            <img crossorigin="anonymous" alt="${escapeHtml(item.title)}" ${eagerAttr} loading="lazy" />
+            <img crossorigin="anonymous" alt="${escapeHtml(item.title)}" ${eagerAttr} loading="lazy" decoding="async" />
             ${tagHtml}
           </div>
           <div class="gal-info">
@@ -14830,12 +15120,12 @@
     }
     finishRender();
   });
-  $("#gallery-search")?.addEventListener("input", (e) => {
+  $("#gallery-search")?.addEventListener("input", _debounce((e) => {
     state.gallerySearch = e.target.value;
     state.galleryLimit = 80;
     renderGallery();
     $("#gallery-grid").scrollTop = 0;
-  });
+  }, 150));
   $("#btn-gallery-search-clear")?.addEventListener("click", () => {
     const inp = $("#gallery-search");
     if (!inp) return;
@@ -14907,6 +15197,7 @@
   }
 
   function initLobbyStageIfNeeded() {
+    _ensureLobbySelectors();
     if (state.lobbyInitialized || !state.index) return;
     state.lobbyInitialized = true;
     const units = state.index.lobbyUnits || [];
@@ -14925,6 +15216,8 @@
   }
 
   function openSpineInLobby(spineKey) {
+    _ensureLobbySelectors();
+    _lazyTabsReady.lobby = true;
     if (!state.index || !spineKey) return;
     let unit = _findLobbyUnit(spineKey);
     if (!unit) {
@@ -14959,10 +15252,11 @@
     if (!state.index) return;
     const wrap = $("#lobby-list");
     const list = _getFilteredLobbyUnits();
+    const limit = Math.max(120, Number(state.lobbyLimit) || 120);
     wrap.innerHTML = "";
     const frag = document.createDocumentFragment();
     let lastGroup = "";
-    list.slice(0, 650).forEach((u) => {
+    list.slice(0, limit).forEach((u) => {
       const grpLabel =
         state.lobbyKind === "all"
           ? `${u.categoryLabel || "Models"}${u.teamName ? ` · ${u.teamName}` : ""}`
@@ -14984,7 +15278,7 @@
       if (!subParts.length && catText) subParts.push(catText);
       const subStr = subParts.join(" · ");
       const thumbHtml = u.thumbKey
-        ? `<img crossorigin="anonymous" class="row-thumb" loading="lazy" src="${window.GGXCloud.imgUrl(u.thumbKey)}" alt="" />`
+        ? `<img crossorigin="anonymous" class="row-thumb" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(u.thumbKey)}" alt="" />`
         : `<div class="row-thumb empty">•</div>`;
       row.innerHTML = `
         ${thumbHtml}
@@ -14998,6 +15292,26 @@
       row.addEventListener("click", () => selectLobbyUnit(u));
       frag.appendChild(row);
     });
+    if (list.length > limit) {
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "btn tiny";
+      moreBtn.style.cssText = "width:100%;margin:8px 0 4px;";
+      moreBtn.textContent = `Load more (${list.length - limit} remaining)`;
+      moreBtn.addEventListener("click", () => {
+        const nextLimit = limit + 120;
+        state.lobbyLimit = nextLimit;
+        if (window.GGXCloud) {
+          const batchKeys = list.slice(limit, nextLimit).map((u) => u.thumbKey).filter(Boolean);
+          if (batchKeys.length) {
+            window.GGXCloud.preloadImages(batchKeys).finally(renderLobbyList);
+            return;
+          }
+        }
+        renderLobbyList();
+      });
+      frag.appendChild(moreBtn);
+    }
     wrap.appendChild(frag);
   }
 
@@ -15482,12 +15796,14 @@
       _scheduleLobbyIdleSpeech(_findLobbyUnit(state.lobbyActiveId));
     }
   });
-  $("#lobby-search").addEventListener("input", (e) => {
+  $("#lobby-search").addEventListener("input", _debounce((e) => {
     state.lobbySearch = e.target.value;
+    state.lobbyLimit = 120;
     renderLobbyList();
-  });
+  }, 140));
   $("#lobby-filters")?.addEventListener("change", (e) => {
     state.lobbyKind = e.target.value || "all";
+    state.lobbyLimit = 120;
     renderLobbyList();
   });
   $("#lobby-tap-mode").addEventListener("click", (e) => {
@@ -15636,7 +15952,7 @@
       div.className = `list-row${hasCover ? " with-thumb" : ""}${gameBgmPlayer._track?.key === b.key ? " active" : ""}`;
       div.dataset.bgmKey = b.key;
       const coverHtml = hasCover
-        ? `<img crossorigin="anonymous" class="row-thumb square" loading="lazy" src="${window.GGXCloud.imgUrl(b.coverKey)}" alt="" />`
+        ? `<img crossorigin="anonymous" class="row-thumb square" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(b.coverKey)}" alt="" />`
         : "";
       const isVoc = Boolean(b.isVocal || b.category === "vocal");
       const badgeHtml = isVoc
@@ -15859,7 +16175,7 @@
       row.className = `bgm-fs-q-item${b.key === activeKey ? " active" : ""}`;
       row.dataset.bgmKey = b.key;
       row.innerHTML = `
-        ${b.coverKey ? `<img crossorigin="anonymous" class="bgm-fs-q-thumb" loading="lazy" src="${window.GGXCloud.imgUrl(b.coverKey)}" alt="" />` : `<div class="bgm-fs-q-thumb empty">♪</div>`}
+        ${b.coverKey ? `<img crossorigin="anonymous" class="bgm-fs-q-thumb" loading="lazy" decoding="async" src="${window.GGXCloud.imgUrl(b.coverKey)}" alt="" />` : `<div class="bgm-fs-q-thumb empty">♪</div>`}
         <div class="bgm-fs-q-meta">
           <div class="bgm-fs-q-title">${escapeHtml(b.title)}</div>
           <div class="bgm-fs-q-sub">${escapeHtml(subParts.join(" · "))}</div>
@@ -15892,71 +16208,137 @@
     }, 220);
   }
 
+  let _bgmDomCache = null;
+  let _bgmLastTrackKey = "__init__";
+  let _bgmLastTimeStr = "";
+  let _bgmLastPctStr = "";
+  let _bgmMeterRaf = 0;
+  let _bgmMeterLastTs = 0;
+
+  function _getBgmDom() {
+    if (_bgmDomCache) return _bgmDomCache;
+    _bgmDomCache = {
+      playBtn: $("#btn-deck-play"),
+      fsPlayBtn: $("#btn-bgm-fs-play"),
+      eqEl: $("#deck-eq"),
+      fsEqEl: $("#bgm-fs-eq"),
+      titleEl: $("#deck-title"),
+      fsTitleEl: $("#bgm-fs-title"),
+      artistEl: $("#bgm-fs-artist"),
+      catBadge: $("#bgm-fs-cat-badge"),
+      covEl: $("#bgm-deck-cover"),
+      fsCovEl: $("#bgm-fs-cover"),
+      fsCovEmpty: $("#bgm-fs-cover-empty"),
+      fsArtHint: $("#bgm-fs-art-hint"),
+      fsBgImg: $("#bgm-fs-backdrop-img"),
+      loopBadge: $("#bgm-loop-badge"),
+      fsLoopBadge: $("#bgm-fs-loop-badge"),
+      loopRange: $("#deck-loop-range"),
+      fsLoopRange: $("#bgm-fs-loop-range"),
+      timeEl: $("#deck-time"),
+      fsTimeEl: $("#bgm-fs-time"),
+      fillEl: $("#deck-seek-fill"),
+      fsFillEl: $("#bgm-fs-seek-fill"),
+      thumbEl: $("#deck-seek-thumb"),
+      fsThumbEl: $("#bgm-fs-seek-thumb"),
+      loopBtn: $("#btn-deck-loop"),
+      fsLoopBtn: $("#btn-bgm-fs-loop"),
+      muteBtn: $("#btn-deck-mute"),
+      fsMuteBtn: $("#btn-bgm-fs-mute"),
+      lbyBtn: $("#btn-lobby-bgm-toggle"),
+      fsVol: $("#rng-bgm-fs-vol"),
+      fsOverlay: $("#bgm-fs-overlay"),
+    };
+    return _bgmDomCache;
+  }
+
+  function _updateBgmProgressOnly(force = false) {
+    const d = _getBgmDom();
+    const dur = gameBgmPlayer.getDuration();
+    const cur = gameBgmPlayer.getCurrentTime();
+    const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+    const pctStr = `${pct.toFixed(2)}%`;
+    const timeStr = `${formatAudioTime(cur)} / ${formatAudioTime(dur)}`;
+    if (force || pctStr !== _bgmLastPctStr) {
+      _bgmLastPctStr = pctStr;
+      if (d.fillEl) d.fillEl.style.width = pctStr;
+      if (d.fsFillEl) d.fsFillEl.style.width = pctStr;
+      if (d.thumbEl) d.thumbEl.style.left = pctStr;
+      if (d.fsThumbEl) d.fsThumbEl.style.left = pctStr;
+    }
+    if (force || timeStr !== _bgmLastTimeStr) {
+      _bgmLastTimeStr = timeStr;
+      if (d.timeEl) d.timeEl.textContent = timeStr;
+      if (d.fsTimeEl) d.fsTimeEl.textContent = timeStr;
+    }
+  }
+
+  function _stopBgmMeterLoop() {
+    if (_bgmMeterRaf) {
+      cancelAnimationFrame(_bgmMeterRaf);
+      _bgmMeterRaf = 0;
+    }
+  }
+
+  function _syncBgmMeterLoop() {
+    if (!gameBgmPlayer._isPlaying || document.hidden) {
+      _stopBgmMeterLoop();
+      return;
+    }
+    if (_bgmMeterRaf) return;
+    _bgmMeterLastTs = 0;
+    const step = (now) => {
+      _bgmMeterRaf = 0;
+      if (!gameBgmPlayer._isPlaying || document.hidden) return;
+      const d = _getBgmDom();
+      const fsOpen = Boolean(d.fsOverlay && d.fsOverlay.classList.contains("open"));
+      const minInterval = fsOpen ? 50 : 140;
+      if (now - _bgmMeterLastTs >= minInterval) {
+        _bgmMeterLastTs = now;
+        _updateBgmProgressOnly(false);
+      }
+      _bgmMeterRaf = requestAnimationFrame(step);
+    };
+    _bgmMeterRaf = requestAnimationFrame(step);
+  }
+
   function _updateBgmDeckUi() {
     const tr = gameBgmPlayer._track;
-    const playBtn = $("#btn-deck-play");
-    const fsPlayBtn = $("#btn-bgm-fs-play");
-    const eqEl = $("#deck-eq");
-    const fsEqEl = $("#bgm-fs-eq");
-    const titleEl = $("#deck-title");
-    const fsTitleEl = $("#bgm-fs-title");
-    const covEl = $("#bgm-deck-cover");
-    const fsCovEl = $("#bgm-fs-cover");
-    const fsCovEmpty = $("#bgm-fs-cover-empty");
-    const fsArtHint = $("#bgm-fs-art-hint");
-    const fsBgImg = $("#bgm-fs-backdrop-img");
-    const loopBadge = $("#bgm-loop-badge");
-    const fsLoopBadge = $("#bgm-fs-loop-badge");
-    const loopRange = $("#deck-loop-range");
-    const fsLoopRange = $("#bgm-fs-loop-range");
-    const timeEl = $("#deck-time");
-    const fsTimeEl = $("#bgm-fs-time");
-    const fillEl = $("#deck-seek-fill");
-    const fsFillEl = $("#bgm-fs-seek-fill");
-    const thumbEl = $("#deck-seek-thumb");
-    const fsThumbEl = $("#bgm-fs-seek-thumb");
-    const loopBtn = $("#btn-deck-loop");
-    const fsLoopBtn = $("#btn-bgm-fs-loop");
-    const muteBtn = $("#btn-deck-mute");
-    const fsMuteBtn = $("#btn-bgm-fs-mute");
-    const lbyBtn = $("#btn-lobby-bgm-toggle");
+    const d = _getBgmDom();
     const volStr = String(gameBgmPlayer._volume ?? 0.8);
-    const fsVol = $("#rng-bgm-fs-vol");
-    if (fsVol && Math.abs(parseFloat(fsVol.value) - gameBgmPlayer._volume) > 0.01) {
-      fsVol.value = volStr;
-      _syncRangeFill(fsVol);
+    if (d.fsVol && Math.abs(parseFloat(d.fsVol.value) - gameBgmPlayer._volume) > 0.01) {
+      d.fsVol.value = volStr;
+      _syncRangeFill(d.fsVol);
     }
 
     const iconPlay = gameBgmPlayer._isPlaying ? "❚❚" : "▶";
     const muteIco = gameBgmPlayer._muted || gameBgmPlayer._volume === 0 ? "🔇" : "🔊";
-    if (playBtn) playBtn.textContent = iconPlay;
-    if (fsPlayBtn) fsPlayBtn.textContent = iconPlay;
-    if (eqEl) eqEl.classList.toggle("playing", gameBgmPlayer._isPlaying);
-    if (fsEqEl) fsEqEl.classList.toggle("playing", gameBgmPlayer._isPlaying);
-    if (lbyBtn) lbyBtn.classList.toggle("accent", gameBgmPlayer._isPlaying);
-    if (loopBtn) loopBtn.classList.toggle("active", gameBgmPlayer._gameLoop);
-    if (fsLoopBtn) fsLoopBtn.classList.toggle("active", gameBgmPlayer._gameLoop);
-    if (muteBtn) muteBtn.textContent = muteIco;
-    if (fsMuteBtn) fsMuteBtn.textContent = muteIco;
+    if (d.playBtn) d.playBtn.textContent = iconPlay;
+    if (d.fsPlayBtn) d.fsPlayBtn.textContent = iconPlay;
+    if (d.eqEl) d.eqEl.classList.toggle("playing", gameBgmPlayer._isPlaying);
+    if (d.fsEqEl) d.fsEqEl.classList.toggle("playing", gameBgmPlayer._isPlaying);
+    if (d.lbyBtn) d.lbyBtn.classList.toggle("accent", gameBgmPlayer._isPlaying);
+    if (d.loopBtn) d.loopBtn.classList.toggle("active", gameBgmPlayer._gameLoop);
+    if (d.fsLoopBtn) d.fsLoopBtn.classList.toggle("active", gameBgmPlayer._gameLoop);
+    if (d.muteBtn) d.muteBtn.textContent = muteIco;
+    if (d.fsMuteBtn) d.fsMuteBtn.textContent = muteIco;
 
     const titleText = tr ? tr.title : "No BGM track selected";
-    if (titleEl) titleEl.textContent = titleText;
-    if (fsTitleEl) fsTitleEl.textContent = titleText;
+    if (d.titleEl) d.titleEl.textContent = titleText;
+    if (d.fsTitleEl) d.fsTitleEl.textContent = titleText;
 
-    const artistEl = $("#bgm-fs-artist");
-    if (artistEl) {
-      artistEl.textContent = tr?.artist || "";
-      artistEl.classList.toggle("hidden", !(tr && tr.artist));
+    if (d.artistEl) {
+      d.artistEl.textContent = tr?.artist || "";
+      d.artistEl.classList.toggle("hidden", !(tr && tr.artist));
     }
-    const catBadge = $("#bgm-fs-cat-badge");
-    if (catBadge) {
+    if (d.catBadge) {
       const isVoc = Boolean(tr && (tr.isVocal || tr.category === "vocal"));
-      catBadge.textContent = tr ? (isVoc ? "VOCAL" : "INSTRUMENTAL") : "";
-      catBadge.className = `badge ${isVoc ? "pink" : "ok"}${tr ? "" : " hidden"}`;
+      d.catBadge.textContent = tr ? (isVoc ? "VOCAL" : "INSTRUMENTAL") : "";
+      d.catBadge.className = `badge ${isVoc ? "pink" : "ok"}${tr ? "" : " hidden"}`;
     }
 
     const covUrl = tr?.coverKey ? `${window.GGXCloud.imgUrl(tr.coverKey)}` : "";
-    [covEl, fsCovEl, fsBgImg].forEach((img) => {
+    [d.covEl, d.fsCovEl, d.fsBgImg].forEach((img) => {
       if (!img) return;
       if (covUrl) {
         if (img.getAttribute("src") !== covUrl) img.src = covUrl;
@@ -15965,31 +16347,26 @@
         img.classList.add("hidden");
       }
     });
-    if (fsCovEmpty) fsCovEmpty.classList.toggle("hidden", Boolean(covUrl));
-    if (fsArtHint) fsArtHint.classList.toggle("hidden", !covUrl);
+    if (d.fsCovEmpty) d.fsCovEmpty.classList.toggle("hidden", Boolean(covUrl));
+    if (d.fsArtHint) d.fsArtHint.classList.toggle("hidden", !covUrl);
 
-    $$("#bgm-list .list-row").forEach((r) => r.classList.toggle("active", Boolean(tr && r.dataset.bgmKey === tr.key)));
-    $$("#bgm-fs-queue .bgm-fs-q-item").forEach((r) => {
-      r.classList.toggle("active", Boolean(tr && r.dataset.bgmKey === tr.key));
-    });
+    const trackKey = tr ? tr.key : "";
+    if (trackKey !== _bgmLastTrackKey) {
+      _bgmLastTrackKey = trackKey;
+      $$("#bgm-list .list-row").forEach((r) => r.classList.toggle("active", Boolean(trackKey && r.dataset.bgmKey === trackKey)));
+      $$("#bgm-fs-queue .bgm-fs-q-item").forEach((r) => {
+        r.classList.toggle("active", Boolean(trackKey && r.dataset.bgmKey === trackKey));
+      });
+    }
+
+    _updateBgmProgressOnly(true);
 
     const dur = gameBgmPlayer.getDuration();
-    const cur = gameBgmPlayer.getCurrentTime();
-    const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
-    const pctStr = `${pct.toFixed(2)}%`;
-    const timeStr = `${formatAudioTime(cur)} / ${formatAudioTime(dur)}`;
-    if (fillEl) fillEl.style.width = pctStr;
-    if (fsFillEl) fsFillEl.style.width = pctStr;
-    if (thumbEl) thumbEl.style.left = pctStr;
-    if (fsThumbEl) fsThumbEl.style.left = pctStr;
-    if (timeEl) timeEl.textContent = timeStr;
-    if (fsTimeEl) fsTimeEl.textContent = timeStr;
-
     const ls = Number(gameBgmPlayer._loopStartSec) || 0;
     const le = Number(gameBgmPlayer._loopEndSec) || 0;
     const hasSampleLoop = Boolean(tr && (tr.loopEndSample || 0) > (tr.loopStartSample || 0) && dur > 0 && le > ls);
     const loopTxt = hasSampleLoop ? `Loop ${formatAudioTime(ls)} → ${formatAudioTime(le)}` : "";
-    [loopBadge, fsLoopBadge].forEach((el) => {
+    [d.loopBadge, d.fsLoopBadge].forEach((el) => {
       if (!el) return;
       if (hasSampleLoop) {
         el.textContent = loopTxt;
@@ -15999,7 +16376,7 @@
         el.classList.add("hidden");
       }
     });
-    [loopRange, fsLoopRange].forEach((el) => {
+    [d.loopRange, d.fsLoopRange].forEach((el) => {
       if (!el) return;
       if (hasSampleLoop) {
         const lPct = Math.min(100, Math.max(0, (ls / dur) * 100));
@@ -16011,15 +16388,11 @@
         el.classList.add("hidden");
       }
     });
+    _syncBgmMeterLoop();
   }
 
   gameBgmPlayer.onUpdate = _updateBgmDeckUi;
   gameSePlayer.onChange = _updateSfxChannelUi;
-
-  (function _bgmMeterLoop() {
-    if (gameBgmPlayer._isPlaying) _updateBgmDeckUi();
-    requestAnimationFrame(_bgmMeterLoop);
-  })();
 
   $("#bgm-category-chips")?.addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
@@ -16140,15 +16513,15 @@
     $$("#audio-bank-chips .chip").forEach((c) => c.classList.toggle("active", c === chip));
     renderVoiceGroupList();
   });
-  $("#bgm-search").addEventListener("input", (e) => {
+  $("#bgm-search").addEventListener("input", _debounce((e) => {
     state.bgmSearch = e.target.value;
     renderBgmList();
-  });
-  $("#voice-group-search").addEventListener("input", (e) => {
+  }, 140));
+  $("#voice-group-search").addEventListener("input", _debounce((e) => {
     state.voiceGroupSearch = e.target.value;
     state.voiceGroupLimit = 200;
     renderVoiceGroupList();
-  });
+  }, 140));
 
   function escapeHtml(s) {
     return String(s ?? "")
@@ -16160,24 +16533,31 @@
   }
 
   window.addEventListener("resize", () => {
-    studioStage.resize();
-    vnStage.resize();
-    if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
-      _fitTitleBannerText();
+    const activeTab = $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "home";
+    if (activeTab === "spine" || $("#studio-stage")?.classList.contains("stage-fs")) {
+      studioStage.resize(true);
     }
-    if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
-      _fitAdvDialogueText(state.typewriterFullText);
+    if (activeTab === "scene" || $("#vn-stage")?.classList.contains("stage-fs")) {
+      vnStage.resize(true);
+      if (typeof _fitTitleBannerText === "function" && !$("#vn-title-banner")?.classList.contains("hidden")) {
+        _fitTitleBannerText();
+      }
+      if (typeof _fitAdvDialogueText === "function" && state.typewriterFullText) {
+        _fitAdvDialogueText(state.typewriterFullText);
+      }
+      if (hiddenCharStage.skeleton) {
+        hiddenCharStage.resize(true);
+        hiddenCharStage.fitCamera("shot");
+      }
     }
-    if (hiddenCharStage.skeleton) {
-      hiddenCharStage.resize();
-      hiddenCharStage.fitCamera("shot");
-    }
-    lobbyStage.resize();
-    const lbyBox = $("#lobby-speech-box");
-    if (lbyBox?.classList.contains("is-visible")) {
-      const curUnit = typeof _findLobbyUnit === "function" ? _findLobbyUnit(state.lobbyActiveId) : null;
-      if (curUnit && typeof _positionLobbySpeechBox === "function") {
-        _positionLobbySpeechBox(curUnit, state.lobbyLastActorSlot || "Character1");
+    if (activeTab === "lobby" || $("#lobby-stage")?.classList.contains("stage-fs")) {
+      lobbyStage.resize(true);
+      const lbyBox = $("#lobby-speech-box");
+      if (lbyBox?.classList.contains("is-visible")) {
+        const curUnit = typeof _findLobbyUnit === "function" ? _findLobbyUnit(state.lobbyActiveId) : null;
+        if (curUnit && typeof _positionLobbySpeechBox === "function") {
+          _positionLobbySpeechBox(curUnit, state.lobbyLastActorSlot || "Character1");
+        }
       }
     }
   });
@@ -16581,9 +16961,8 @@
     state.index = _localizeIndex(_rawIndex, _activeLang);
     populateSelectors();
     renderWikiHome();
-    renderSpineList();
-    renderSceneList();
-    if (typeof populateLobbySelectors === "function") populateLobbySelectors();
+    if (_lazyTabsReady.spine) renderSpineList();
+    if (_lazyTabsReady.scene) renderSceneList();
     if (_lazyTabsReady.characters) {
       renderHubSidebar();
       if (state.activeHubBaseId) openCharacterHub(state.activeHubBaseId, false);

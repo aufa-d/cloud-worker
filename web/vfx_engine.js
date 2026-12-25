@@ -215,7 +215,9 @@
       this._shotCtx = this._shotCanvas ? this._shotCanvas.getContext("2d") : null;
       this._stageProvider = getVnStage || null;
       this._shotStageProvider = getShotStage || null;
-      this._ensureLoop();
+      if (this.activeEmotions.length || this.activeHiddenEmotions.length || this.activeScreenVfx.length) {
+        this._ensureLoop();
+      }
     }
 
     _ensureLoop() {
@@ -224,10 +226,12 @@
       const tick = (now) => {
         const dt = Math.min(0.05, Math.max(0.001, (now - this._lastMs) / 1000));
         this._lastMs = now;
-        try {
-          this.renderFrame(dt, now);
-        } catch (err) {
-          console.warn("[GGXVfxEngine] renderFrame error:", err);
+        if (!document.hidden) {
+          try {
+            this.renderFrame(dt, now);
+          } catch (err) {
+            console.warn("[GGXVfxEngine] renderFrame error:", err);
+          }
         }
         if (
           this.activeEmotions.length ||
