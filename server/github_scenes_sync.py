@@ -33,7 +33,7 @@ from release_builder import SHARD_COUNTS, build_compact_release, build_private_r
 from s3_client import S3Storage
 
 SYNC_STATE_KEY = "state/github_scenes_sync.json"
-SCENES_PARSER_VERSION = 3
+SCENES_PARSER_VERSION = 4
 DEFAULT_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes"
 DEFAULT_REPO_BRANCH = "main"
 DEFAULT_SCENES_DIR = "scenes"

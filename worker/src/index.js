@@ -57,7 +57,7 @@ const _shardCache = new Map(); // `${ver}:${relPath}` -> { data, loadedAt }
 let _latestReleaseCache = null; // { data, loadedAt }
 
 const GITHUB_SYNC_STATE_KEY = "state/github_scenes_sync.json";
-const GITHUB_SCENES_PARSER_VERSION = 3;
+const GITHUB_SCENES_PARSER_VERSION = 4;
 const GITHUB_SYNC_LOCK_TTL_MS = 15 * 60 * 1000;
 const GITHUB_REF_CACHE_TTL_MS = 45 * 1000;
 const DEFAULT_SCENES_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes";

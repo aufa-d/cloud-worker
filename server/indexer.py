@@ -734,10 +734,10 @@ class GGXIndex:
                 "",
             )
             avatar_cands = [
-                f"ICS/{bid_str}101",
-                f"ICS/{bid_str}201",
                 f"ICS/{bid_str}301",
                 f"ICS/{bid_str}302",
+                f"ICS/{bid_str}201",
+                f"ICS/{bid_str}101",
                 f"ICS/{bid_str}001c",
             ]
             avatar_key = next((k for k in avatar_cands if k in resolved_keys), "")
@@ -781,8 +781,14 @@ class GGXIndex:
         def _ep_scenes_info(ep_obj: dict) -> dict:
             eid_int = int(ep_obj["id"])
             sc_ids = sorted(episode_scene_ids.get(eid_int, []), key=_natural_sort_key)
-            story_sid = next((s for s in sc_ids if not s.endswith("02")), sc_ids[0] if sc_ids else "")
-            cg_story_sid = next((s for s in sc_ids if s.endswith("02")), "")
+            scenes_md = md.get("scenes", {})
+            def _is_adult_scene(sid_v: str) -> bool:
+                sc_m = scenes_md.get(sid_v)
+                if isinstance(sc_m, dict) and sc_m.get("isAdult") is not None:
+                    return bool(sc_m.get("isAdult"))
+                return sid_v.endswith("02")
+            story_sid = next((s for s in sc_ids if not _is_adult_scene(s)), sc_ids[0] if sc_ids else "")
+            cg_story_sid = next((s for s in sc_ids if _is_adult_scene(s)), "")
             return {
                 "episodeId": eid_int,
                 "storySceneId": story_sid,
@@ -1146,8 +1152,8 @@ class GGXIndex:
         # Build Squad/Team lookup for Group Memory Cards (e.g. "Chaos Maiden", "Sirius Sugar", "Treble Quintet", "Krasna")
         team_members_by_tid: Dict[str, List[str]] = {}
         for bid_k, h_obj in hubs_map.items():
-            # Skip alt-duplicate internal base 155 when 147 (Nina/Gina) is already in the squad
-            if bid_k == "155" and "147" in hubs_map:
+            # Skip alt-duplicate / merged duo internal bases (155, 500, 501, or "&" duo entries)
+            if bid_k in ("155", "500", "501") or "&" in str(h_obj.get("name") or ""):
                 continue
             tid_k = str(h_obj.get("teamId") or "")
             if tid_k and tid_k != "0":
@@ -1272,21 +1278,44 @@ class GGXIndex:
 
             if not target_bids and mep_match and mep_match["baseIds"]:
                 target_bids.extend(mep_match["baseIds"])
-            if not target_bids and still_match and still_match.get("baseIds"):
+            # Only trust Event/Story background-still cast when it is strictly a 1-heroine solo scene.
+            # Multi-speaker event scenes (e.g. all 5 Sirius Sugar girls talking over TMB/10015 "See You Anew")
+            # are ensemble dialogue casts, NOT the Memory Card owner list, and previously duplicated solo cards
+            # across unrelated character hubs.
+            if not target_bids and still_match and len(still_match.get("baseIds") or []) == 1:
                 target_bids.extend(still_match["baseIds"])
             if not target_bids and not is_char_bond_mem and not is_group_card:
                 ep_sub_low = ((mep_match or {}).get("ep", {}).get("storyTitle") or (still_match or {}).get("episodeTitle") or "").lower()
-                # Exclude negative mentions like "from Gina" so "Keep It a Secret from Gina" doesn't mis-attribute
-                clean_title = re.sub(r"\bfrom\s+[a-z]+\b", "", f"{title_low} {ep_sub_low}")
+                # Exclude negative / possessive-object mentions (e.g. "from Gina", "Is Julia's") so cards like
+                # "Keep It a Secret from Gina" or "Liu Is Julia's…" don't duplicate onto secondary mentioned heroines
+                clean_title = re.sub(
+                    r"\b(?:from|is|for|with|about)\s+[a-z]+(?:'s|’s)?\b",
+                    "",
+                    f"{title_low} {ep_sub_low}",
+                )
                 for tok, b_hit in unique_name_to_bid.items():
-                    if re.search(rf"\b{re.escape(tok)}(?:'s|s)?\b", clean_title) and b_hit not in target_bids:
+                    if re.search(rf"\b{re.escape(tok)}(?:'s|’s|s)?\b", clean_title) and b_hit not in target_bids:
                         target_bids.append(b_hit)
                 # Only match quote text when it is strictly 3rd-person narrator text (never 1st/2nd-person dialogue
                 # where one heroine mentions another heroine, e.g. Julia mentioning "Cuilan's octopus sausages")
                 if not target_bids and quote_low and not re.search(r"\b(i|i'm|i'll|i've|my|me|we|we're|you|your)\b", quote_low):
                     for tok, b_hit in unique_name_to_bid.items():
-                        if re.search(rf"\b{re.escape(tok)}(?:'s|s)?\b", quote_low) and b_hit not in target_bids:
+                        if re.search(rf"\b{re.escape(tok)}(?:'s|’s|s)?\b", quote_low) and b_hit not in target_bids:
                             target_bids.append(b_hit)
+            # Verified solo-owner fallback ONLY when MasterData tag=37, 500xxx scene script, solo still, and
+            # title/quote all lack a match (automatically superseded whenever the card's 500xxx script is imported).
+            if not target_bids and not is_char_bond_mem and not is_group_card:
+                _verified_solo_mc_bid = {
+                    "10009": "107",  # Year's End Reflections (TMB/10005) -> Senka Himekawa
+                    "10012": "104",  # See You Anew (TMB/10015) -> Shirona Ichijo
+                    "10014": "129",  # Proof of Grit (TMB/10017) -> Lucie Moorcroft
+                    "10016": "141",  # Bumbling Chairwoman (TMB/10019) -> Carina Gentile
+                    "10026": "147",  # Keep It a Secret from Gina (TMB/10028) -> Nina Mishina
+                    "10027": "130",  # Dieting for Someone Special (TMB/10029) -> Lilly Lavoix
+                    "10029": "117",  # From the Child I Used to Be (TMB/10031) -> Evi Leenhardt
+                }.get(mc_id_s)
+                if _verified_solo_mc_bid and _verified_solo_mc_bid in hubs_map:
+                    target_bids.append(_verified_solo_mc_bid)
             if target_bids:
                 mc_resolved_bids_by_id[mc_id_s] = list(target_bids)
                 if mc_aid:
@@ -2024,9 +2053,12 @@ class GGXIndex:
                     for rb in mc_resolved_bids_by_asset.get(stem, []):
                         if rb in bases and rb not in resolved_bids:
                             resolved_bids.append(rb)
-                    for rb in (still_meta or {}).get("baseIds", []):
-                        if rb in bases and rb not in resolved_bids:
-                            resolved_bids.append(rb)
+                    # Only fall back to Event Story background-still speakers for non-Memory-Card story stills
+                    # (never leak Event Story side speakers onto verified Memory Card illustrations)
+                    if not card:
+                        for rb in (still_meta or {}).get("baseIds", []):
+                            if rb in bases and rb not in resolved_bids:
+                                resolved_bids.append(rb)
                     bid = resolved_bids[0] if resolved_bids else None
                     sq_info = mc_group_by_asset.get(stem)
                     char_names_lbl = ", ".join(bases[b]["name"] for b in resolved_bids[:2] if b in bases)
@@ -2769,6 +2801,75 @@ class GGXIndex:
                     h.get("name") or "",
                 )
             )
+            # Normalize any remaining stale merged baseIds ("500", "501", "155") across memoryCards,
+            # illustrations, spines, and voice_groups so every reference resolves to real Character Hubs.
+            live_hub_by_bid = {str(h["baseId"]): h for h in character_hubs}
+            merged_remap: Dict[str, List[str]] = {}
+            if "500" in merged_duo_sources:
+                merged_remap["500"] = [b for b in ("143", "144") if b in live_hub_by_bid]
+            if "501" in merged_duo_sources:
+                merged_remap["501"] = [b for b in ("5012", "5013") if b in live_hub_by_bid]
+            if "155" in merged_duo_sources:
+                merged_remap["155"] = [b for b in ("147",) if b in live_hub_by_bid]
+            merged_duo_labels = {"500": "Olga & Nadja", "501": "Inia & Cryska"}
+
+            def _remap_bid_list(raw_bids: List[str], hint_str: str = "") -> List[str]:
+                if "500302" in hint_str and "143" in live_hub_by_bid:
+                    return ["143"]
+                if "500303" in hint_str and "144" in live_hub_by_bid:
+                    return ["144"]
+                if "501302" in hint_str and "5012" in live_hub_by_bid:
+                    return ["5012"]
+                if "501303" in hint_str and "5013" in live_hub_by_bid:
+                    return ["5013"]
+                out_b: List[str] = []
+                for b in raw_bids:
+                    bs = str(b)
+                    repl = merged_remap.get(bs, [bs])
+                    for rb in repl:
+                        if rb in live_hub_by_bid and rb not in out_b:
+                            out_b.append(rb)
+                return out_b
+
+            for mc_item in all_memory_cards:
+                orig_bids = [str(b) for b in (mc_item.get("baseIds") or [])]
+                if any(b in merged_remap for b in orig_bids):
+                    for mb in orig_bids:
+                        if mb in merged_duo_labels and not mc_item.get("isGroupCard") and not mc_item.get("duoLabel"):
+                            mc_item["duoLabel"] = merged_duo_labels[mb]
+                    mc_item["baseIds"] = _remap_bid_list(orig_bids, str(mc_item.get("assetId") or ""))
+            for h_item in character_hubs:
+                for mc_item in h_item.get("memoryCards") or []:
+                    orig_bids = [str(b) for b in (mc_item.get("baseIds") or [])]
+                    if any(b in merged_remap for b in orig_bids):
+                        for mb in orig_bids:
+                            if mb in merged_duo_labels and not mc_item.get("isGroupCard") and not mc_item.get("duoLabel"):
+                                mc_item["duoLabel"] = merged_duo_labels[mb]
+                        mc_item["baseIds"] = _remap_bid_list(orig_bids, str(mc_item.get("assetId") or ""))
+            for ill_item in illustrations:
+                ik_s = str(ill_item.get("key") or "")
+                orig_bids = [str(b) for b in (ill_item.get("baseIds") or [])]
+                orig_bid = str(ill_item.get("baseId") or "")
+                if any(b in merged_remap for b in orig_bids) or orig_bid in merged_remap:
+                    new_bids = _remap_bid_list(orig_bids or ([orig_bid] if orig_bid else []), ik_s)
+                    ill_item["baseIds"] = new_bids
+                    ill_item["charNames"] = [live_hub_by_bid[b]["name"] for b in new_bids if b in live_hub_by_bid]
+                    if orig_bid in merged_remap or (new_bids and orig_bid not in live_hub_by_bid and orig_bid):
+                        ill_item["baseId"] = new_bids[0] if new_bids else ""
+            for sp_item in spines:
+                sk_s = str(sp_item.get("key") or "")
+                orig_bid = str(sp_item.get("baseId") or "")
+                if orig_bid in merged_remap:
+                    new_bids = _remap_bid_list([orig_bid], sk_s)
+                    sp_item["baseId"] = new_bids[0] if new_bids else ""
+                    if orig_bid == "155" and sp_item["baseId"] in live_hub_by_bid:
+                        sp_item["label"] = live_hub_by_bid[sp_item["baseId"]]["name"]
+            for vg_item in voice_groups:
+                gid_s = str(vg_item.get("groupId") or "")
+                orig_bid = str(vg_item.get("baseId") or "")
+                if orig_bid in merged_remap:
+                    new_bids = _remap_bid_list([orig_bid], gid_s)
+                    vg_item["baseId"] = new_bids[0] if new_bids else ""
 
         for hub in character_hubs:
             hub["talks"].sort(key=lambda x: _natural_sort_key(x["id"]))

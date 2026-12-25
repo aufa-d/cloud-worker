@@ -462,17 +462,30 @@
       if (tm?.logoKey) keys.push(tm.logoKey);
     }
     const hubs = uiIndex?.characterHubs || [];
+    const isSafeHero = (k) => Boolean(k && !/^(TCBX|TSTX)\//i.test(String(k)));
     for (const h of hubs) {
       if (h?.avatarKey) keys.push(h.avatarKey);
       if (h?.coverImage) keys.push(h.coverImage);
       if (h?.nameplateKey) keys.push(h.nameplateKey);
       if (h?.emblemKey) keys.push(h.emblemKey);
       if (h?.logoKey) keys.push(h.logoKey);
+      const variants = h?.variants || [];
+      const heroVar =
+        variants.find((v) => v && v.iconKey && v.keyArtKey && isSafeHero(v.keyArtKey)) ||
+        variants.find((v) => v && v.iconKey);
+      if (heroVar?.iconKey) keys.push(heroVar.iconKey);
       const ics = (h?.illustrations || []).find((i) => i && i.prefix === "ICS");
       if (ics?.key) keys.push(ics.key);
-      const wide = (h?.variants || []).find((v) => v && v.keyArtKey) || (h?.illustrations || []).find((i) => i && (i.prefix === "TCBX" || i.prefix === "TSTX"));
-      if (wide?.keyArtKey) keys.push(wide.keyArtKey);
-      else if (wide?.key) keys.push(wide.key);
+      const safeVarKa = variants.find((v) => v && v.keyArtKey && isSafeHero(v.keyArtKey));
+      if (safeVarKa?.keyArtKey) {
+        keys.push(safeVarKa.keyArtKey);
+      } else {
+        const safeCharTmbs = (h?.illustrations || []).filter(
+          (i) => i && i.prefix === "TMB" && i.group === "char" && !i.isAdult && isSafeHero(i.key)
+        );
+        const heroTmb = (h?.baseId && safeCharTmbs.find((i) => i.key === `TMB/${h.baseId}301`)) || safeCharTmbs[0];
+        if (heroTmb?.key) keys.push(heroTmb.key);
+      }
     }
     return keys;
   }

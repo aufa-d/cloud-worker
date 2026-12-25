@@ -547,7 +547,7 @@ test("POST /api/import/sync-github performs anonymous pre-check, lock reuse, up-
         repoUrl: "https://github.com/takoyune/GardenSandbox-Scenes",
         branch: "main",
         scenesDir: "scenes",
-        parserVersion: 3,
+        parserVersion: 4,
         lastCheckedCommitSha: sha1,
         lastSyncedCommitSha: sha1,
         lastSyncedAt: "2026-12-25T06:00:00Z",
@@ -749,4 +749,38 @@ test("Isolated locale overlay endpoints (/api/locale/:lang/index, /scene/:id, /t
     assert.equal(liveTk.status, 200);
     assert.equal((await liveTk.json()).blob, "talk_blob_id.json");
   });
+});
+
+test("Home Banner avatar/hero consistency, safe non-adult visuals, and multi-owner Memory Card modal logic", () => {
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+  const cloudSrc = fs.readFileSync(new URL("../web/cloud_adapter.js", import.meta.url), "utf8");
+
+  // 1. Home Banner pickAvatarKey prefers SSR variant iconKey & pickHeroVisual never selects adult TCBX/TSTX
+  const sliderBlock = appSrc.slice(appSrc.indexOf("function _renderHomeSquadSlider"), appSrc.indexOf("for (const [teamName, members] of byTeam.entries())"));
+  assert.ok(sliderBlock.length > 200, "_renderHomeSquadSlider helper block must exist");
+  assert.equal(sliderBlock.includes("heroVar.iconKey"), true, "pickAvatarKey must prefer primary SSR variant iconKey");
+  assert.equal(sliderBlock.includes('i.prefix === "TMB" && i.group === "char" && !i.isAdult'), true, "pickHeroVisual must fall back to safe non-adult TMB char art for variants=[] characters");
+  assert.equal(sliderBlock.includes('(i.prefix === "TCBX" || i.prefix === "TSTX")'), false, "pickHeroVisual must never pick adult TCBX/TSTX for Home Banner");
+
+  // 2. Boot preloader matches safe Home Banner avatar + hero art (no TCBX/TSTX preloads)
+  const bootBlock = cloudSrc.slice(cloudSrc.indexOf("function _collectInitialBootImageKeys"), cloudSrc.indexOf("async function ensureBoot"));
+  assert.ok(bootBlock.length > 200, "_collectInitialBootImageKeys block must exist");
+  assert.equal(bootBlock.includes("heroVar?.iconKey"), true, "boot preload must include primary SSR variant iconKey");
+  assert.equal(bootBlock.includes('i.prefix === "TMB" && i.group === "char" && !i.isAdult'), true, "boot preload must include safe TMB char key art");
+  assert.equal(bootBlock.includes('i.prefix === "TCBX" || i.prefix === "TSTX"'), false, "boot preload must not preload adult TCBX/TSTX");
+
+  // 3. openCharacterHub preloads variant iconKey/cardArtKey & memoryCard artKey (not stale avatarKey/imageKey)
+  const hubBlock = appSrc.slice(appSrc.indexOf("function openCharacterHub"), appSrc.indexOf("const squadMembers = state.index.characterHubs.filter"));
+  assert.equal(hubBlock.includes("v?.iconKey"), true, "openCharacterHub must preload v.iconKey");
+  assert.equal(hubBlock.includes("m?.artKey"), true, "openCharacterHub must preload m.artKey");
+  assert.equal(hubBlock.includes("v?.avatarKey"), false, "stale v.avatarKey preload typo must be gone");
+  assert.equal(hubBlock.includes("m?.imageKey"), false, "stale m.imageKey preload typo must be gone");
+
+  // 4. openMemoryCardDetail resolves all owners / duoLabel instead of blindly printing clicked hub.name
+  const mcStart = appSrc.indexOf("function openMemoryCardDetail");
+  const mcModalBlock = appSrc.slice(mcStart, appSrc.indexOf("const stSec = $(\"#cd-stats-section\")", mcStart));
+  assert.ok(mcModalBlock.length > 200, "openMemoryCardDetail block must exist");
+  assert.equal(mcModalBlock.includes("isMultiOwner"), true, "openMemoryCardDetail must detect multi-owner / duo cards");
+  assert.equal(mcModalBlock.includes("mc.duoLabel"), true, "openMemoryCardDetail must honor mc.duoLabel");
+  assert.equal(mcModalBlock.includes("Duo Memory"), true, "openMemoryCardDetail must tag multi-owner duo cards cleanly");
 });

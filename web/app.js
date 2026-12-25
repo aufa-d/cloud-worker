@@ -4758,28 +4758,46 @@
     const slidesData = [];
     let colorIdx = 0;
 
+    const _isSafeHeroKey = (k) => Boolean(k && !/^(TCBX|TSTX)\//i.test(String(k)));
     const pickAvatarKey = (m) => {
-      const ics = (m?.illustrations || []).find((i) => i && i.prefix === "ICS");
-      return (ics && ics.key) || m?.avatarKey || m?.coverImage || "";
+      if (!m) return "";
+      const variants = m.variants || [];
+      // Prefer the primary SSR variant's ICS icon so every character across & within squads
+      // uses a consistent SSR avatar matching their spotlight Key Art (never mixing R/SR & SSR icons).
+      const heroVar =
+        variants.find((v) => v && v.iconKey && v.keyArtKey && _isSafeHeroKey(v.keyArtKey)) ||
+        variants.find((v) => v && v.iconKey);
+      if (heroVar && heroVar.iconKey) return heroVar.iconKey;
+      if (m.avatarKey) return m.avatarKey;
+      const ics = (m.illustrations || []).find((i) => i && i.prefix === "ICS");
+      return (ics && ics.key) || m.coverImage || "";
     };
     const pickHeroVisual = (m) => {
       if (!m) return { key: "", mode: "framed" };
-      // 1. Prefer full-bleed landscape Key Art (TCBX / TSTX / variant keyArtKey) -> zero exposed crop edges
       const variants = m.variants || [];
+      // 1. Prefer safe full-bleed landscape SSR Key Art (TMB / variant keyArtKey) -> never adult TCBX/TSTX on Home Banner
       for (const v of variants) {
-        if (v && v.keyArtKey && /^(TCBX|TSTX|TMCB|TMB)\//i.test(v.keyArtKey)) {
+        if (v && v.keyArtKey && /^(TMB|TMCB)\//i.test(v.keyArtKey)) {
           return { key: v.keyArtKey, mode: "keyart" };
         }
       }
-      const wideIll = (m.illustrations || []).find((i) => i && (i.prefix === "TCBX" || i.prefix === "TSTX"));
-      if (wideIll && wideIll.key) {
-        return { key: wideIll.key, mode: "keyart" };
+      const safeCharTmbs = (m.illustrations || []).filter(
+        (i) => i && i.prefix === "TMB" && i.group === "char" && !i.isAdult && _isSafeHeroKey(i.key)
+      );
+      const exactBaseTmb = m.baseId
+        ? safeCharTmbs.find((i) => i.key === `TMB/${m.baseId}301`) || safeCharTmbs[0]
+        : safeCharTmbs[0];
+      if (exactBaseTmb && exactBaseTmb.key) {
+        return { key: exactBaseTmb.key, mode: "keyart" };
       }
       for (const v of variants) {
-        if (v && v.keyArtKey) return { key: v.keyArtKey, mode: "keyart" };
+        if (v && v.keyArtKey && _isSafeHeroKey(v.keyArtKey)) return { key: v.keyArtKey, mode: "keyart" };
       }
-      // 2. Fallback: ICV/portrait inside an intentional framed Dossier Portrait Card
-      const fallbackKey = m.coverImage || (m.illustrations || []).find((i) => i && i.prefix === "ICV")?.key || (m.illustrations?.[0]?.key || "");
+      // 2. Fallback: safe non-adult ICV/portrait inside an intentional framed Dossier Portrait Card
+      const safeCover = _isSafeHeroKey(m.coverImage) ? m.coverImage : "";
+      const safeIcv = (m.illustrations || []).find((i) => i && i.prefix === "ICV" && !i.isAdult)?.key || "";
+      const safeAny = (m.illustrations || []).find((i) => i && !i.isAdult && _isSafeHeroKey(i.key))?.key || "";
+      const fallbackKey = safeCover || safeIcv || safeAny;
       return { key: fallbackKey, mode: "framed" };
     };
 
@@ -6504,14 +6522,26 @@
             charColor: "#0086ee",
             charColorSoft: "#eef6ff",
           });
+      const hubsList = state.index?.characterHubs || [];
+      const ownerBids = Array.isArray(mc.baseIds) ? mc.baseIds.map(String) : [];
+      const ownerHubs = ownerBids
+        .map((bid) => hubsList.find((h) => String(h.baseId) === bid))
+        .filter(Boolean);
+      const isMultiOwner = !isGroup && (Boolean(mc.duoLabel) || ownerHubs.length > 1);
+      const ownerDisplayName = isGroup
+        ? mc.groupTeamName
+        : (mc.duoLabel
+            || (ownerHubs.length > 1
+              ? ownerHubs.map((h) => h.name).join(" & ")
+              : (ownerHubs[0]?.name || hub?.name || "")));
       const rar = (mc.rarityLabel || ({ 1: "SR", 2: "SSR", 3: "SSR" }[Number(mc.rarity)] || "SR")).toUpperCase();
       $("#cd-modal-title").textContent = isGroup ? `${mc.title} — Squad Memory` : `${mc.title} — Memory Card`;
-      $("#cd-modal-sub").textContent = isGroup
-        ? `${mc.groupTeamName} · ${rar}`
-        : (hub ? `${hub.name} · ${rar}` : `Memory Card · ${rar}`);
+      $("#cd-modal-sub").textContent = ownerDisplayName
+        ? `${ownerDisplayName} · ${rar}`
+        : `Memory Card · ${rar}`;
 
       const mediaItems = [];
-      const ownerPrefix = isGroup ? mc.groupTeamName : (hub ? hub.name : "");
+      const ownerPrefix = ownerDisplayName;
       if (mc.artKey) mediaItems.push({ label: "Memory Art", key: mc.artKey, checker: true, lightboxTitle: ownerPrefix ? `${ownerPrefix} — ${mc.title}` : mc.title, lightboxSub: safeHub.teamName || "" });
       if (mc.adultCgKey) mediaItems.push({ label: "H-CG", key: mc.adultCgKey, checker: true, lightboxTitle: ownerPrefix ? `${ownerPrefix} — ${mc.title} (H-CG)` : `${mc.title} (H-CG)`, lightboxSub: mc.storyTitle || safeHub.teamName || "" });
       _setupCardDetailMedia({ hub: safeHub, mediaItems, rar, isMemory: true });
@@ -6529,8 +6559,15 @@
       if (isGroup) {
         tags.push(`<span class="cd-tag">${escapeHtml(mc.groupTeamName)}</span>`);
         tags.push(`<span class="cd-tag">Squad Memory</span>`);
-      } else if (hub) {
-        tags.push(`<span class="cd-tag">${escapeHtml(hub.name)}</span>`);
+      } else if (isMultiOwner) {
+        if (ownerHubs.length) {
+          ownerHubs.forEach((oh) => tags.push(`<span class="cd-tag">${escapeHtml(oh.name)}</span>`));
+        } else if (mc.duoLabel) {
+          tags.push(`<span class="cd-tag">${escapeHtml(mc.duoLabel)}</span>`);
+        }
+        tags.push(`<span class="cd-tag">Duo Memory</span>`);
+      } else if (ownerHubs[0] || hub) {
+        tags.push(`<span class="cd-tag">${escapeHtml((ownerHubs[0] || hub).name)}</span>`);
       } else {
         tags.push(`<span class="cd-tag">Character: —</span>`);
       }
@@ -6604,11 +6641,16 @@
       const hubKeys = [];
       for (const i of hub.illustrations || []) if (i?.key) hubKeys.push(i.key);
       for (const v of hub.variants || []) {
-        if (v?.avatarKey) hubKeys.push(v.avatarKey);
+        if (v?.iconKey) hubKeys.push(v.iconKey);
+        if (v?.cardArtKey) hubKeys.push(v.cardArtKey);
+        if (v?.portraitKey) hubKeys.push(v.portraitKey);
         if (v?.keyArtKey) hubKeys.push(v.keyArtKey);
         if (v?.adultCgKey) hubKeys.push(v.adultCgKey);
       }
-      for (const m of hub.memoryCards || []) if (m?.imageKey) hubKeys.push(m.imageKey);
+      for (const m of hub.memoryCards || []) {
+        if (m?.artKey) hubKeys.push(m.artKey);
+        if (m?.adultCgKey) hubKeys.push(m.adultCgKey);
+      }
       window.GGXCloud.preloadImages(hubKeys);
     }
 
@@ -14978,10 +15020,12 @@
       let matchedMc = (!preferCharCard && mcId) ? allMcs.find((m) => String(m.id) === mcId) : null;
       let matchedMcHub = null;
       if (matchedMc) {
-        if (matchedMc.isGroupCard) {
+        const mcOwnerBids = Array.isArray(matchedMc.baseIds) ? matchedMc.baseIds.map(String) : [];
+        const isMultiMc = Boolean(matchedMc.isGroupCard || matchedMc.duoLabel || mcOwnerBids.length > 1);
+        if (isMultiMc) {
           matchedMcHub = null;
         } else {
-          const mcBid = String(item.baseId || (Array.isArray(matchedMc.baseIds) && matchedMc.baseIds[0]) || "");
+          const mcBid = String(mcOwnerBids[0] || item.baseId || "");
           matchedMcHub = mcBid ? hubs.find((h) => String(h.baseId) === mcBid) : null;
         }
       } else if (!preferCharCard && mcId) {
