@@ -57,6 +57,7 @@ const _shardCache = new Map(); // `${ver}:${relPath}` -> { data, loadedAt }
 let _latestReleaseCache = null; // { data, loadedAt }
 
 const GITHUB_SYNC_STATE_KEY = "state/github_scenes_sync.json";
+const GITHUB_SCENES_PARSER_VERSION = 2;
 const GITHUB_SYNC_LOCK_TTL_MS = 15 * 60 * 1000;
 const GITHUB_REF_CACHE_TTL_MS = 45 * 1000;
 const DEFAULT_SCENES_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes";
@@ -1335,11 +1336,12 @@ export default {
           return jsonResp(request, env, { error: "Failed to check remote Git repository." }, 502);
         }
 
-        // Layer 1 crosscheck: instant up_to_date when modular repo config + HEAD commit SHA unchanged
+        // Layer 1 crosscheck: instant up_to_date when modular repo config, parserVersion & HEAD SHA unchanged
         if (
           syncState.repoUrl === repoUrl &&
           syncState.branch === branch &&
           syncState.scenesDir === scenesDir &&
+          Number(syncState.parserVersion || 1) === GITHUB_SCENES_PARSER_VERSION &&
           syncState.lastCheckedCommitSha === remoteSha
         ) {
           return jsonResp(request, env, {

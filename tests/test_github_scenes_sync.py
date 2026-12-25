@@ -155,6 +155,18 @@ class TestGithubScenesSync(unittest.TestCase):
             masterdata_parser.parse_scene_bin_bytes(msgpack.packb({"hello": "world"}), fallback_scene_id="999")
         )
 
+        # Gzip-wrapped SceneFrameMaster (.bin starting with 1f 8b) decodes cleanly
+        gz_packed = gzip.compress(packed)
+        gz_parsed = masterdata_parser.parse_scene_bin_bytes(gz_packed, fallback_scene_id="10000101")
+        self.assertIsNotNone(gz_parsed)
+        self.assertEqual(gz_parsed[0], "10000101")
+        self.assertEqual(len(gz_parsed[1]), 2)
+
+        # Gzip bomb beyond max_bytes cap is rejected cleanly
+        big_gz = gzip.compress(b"A" * 2048)
+        with self.assertRaises(ValueError):
+            masterdata_parser._safe_gunzip(big_gz, max_bytes=1024)
+
     def test_merge_scene_frames_with_crosscheck_rules(self):
         import github_scenes_sync as gss
 

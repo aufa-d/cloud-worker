@@ -33,6 +33,7 @@ from release_builder import SHARD_COUNTS, build_compact_release, build_private_r
 from s3_client import S3Storage
 
 SYNC_STATE_KEY = "state/github_scenes_sync.json"
+SCENES_PARSER_VERSION = 2
 DEFAULT_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes"
 DEFAULT_REPO_BRANCH = "main"
 DEFAULT_SCENES_DIR = "scenes"
@@ -311,6 +312,7 @@ def run_github_scenes_sync(
                     "repoUrl": clean_url,
                     "branch": clean_branch,
                     "scenesDir": clean_dir,
+                    "parserVersion": SCENES_PARSER_VERSION,
                     "lastCheckedCommitSha": actual_sha,
                     "lastCheckedAt": now_iso,
                     "sceneCount": len(merged_frames),
@@ -447,6 +449,7 @@ def run_github_scenes_sync(
                     "repoUrl": clean_url,
                     "branch": clean_branch,
                     "scenesDir": clean_dir,
+                    "parserVersion": SCENES_PARSER_VERSION,
                     "lastCheckedCommitSha": actual_sha,
                     "lastSyncedCommitSha": actual_sha,
                     "lastCheckedAt": _now_iso(),

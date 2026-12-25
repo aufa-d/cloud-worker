@@ -6,6 +6,7 @@ Reads MasterData and SceneFrameMaster caches cleanly without modifying local_dat
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import gzip
 import io
 import json
 import re
@@ -45,11 +46,22 @@ MAX_LZ4_CHUNK_BYTES = 64 * 1024 * 1024  # 64 MiB per block
 MAX_LZ4_TOTAL_BYTES = 256 * 1024 * 1024  # 256 MiB total decompressed cap
 
 
+def _safe_gunzip(raw: bytes, max_bytes: int = MAX_LZ4_TOTAL_BYTES) -> bytes:
+    """Decompress gzip payload with a strict uncompressed byte cap against gzip bombs."""
+    with gzip.GzipFile(fileobj=io.BytesIO(raw), mode="rb") as gf:
+        out = gf.read(max_bytes + 1)
+    if len(out) > max_bytes:
+        raise ValueError(f"Gzip uncompressed size exceeds cap ({max_bytes} bytes)")
+    return out
+
+
 def decode_msgpack_lz4(raw: bytes) -> Any:
     """
     Decode raw MessagePack payload or [Ext(98, sizes), chunk1, chunk2, ...] LZ4BlockArray.
-    Enforces strict uncompressed size limits to prevent decompression bombs.
+    Transparently unwraps gzip-encoded HTTP cache files and enforces strict size limits.
     """
+    if len(raw) >= 2 and raw[0] == 0x1F and raw[1] == 0x8B:
+        raw = _safe_gunzip(raw, MAX_LZ4_TOTAL_BYTES)
     obj = msgpack.unpackb(raw, raw=False, strict_map_key=False)
     if (
         isinstance(obj, list)
