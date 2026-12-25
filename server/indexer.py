@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from catalog_parser import AssetLocation, load_all_catalogs
-from extractor import extract_image, media_type_for_path, native_filename_for_key, write_bytes_if_changed
+from media_utils import media_type_for_path, native_filename_for_key, write_bytes_if_changed
 from masterdata_parser import parse_master_and_scenes
 
 logger = logging.getLogger(__name__)
@@ -2246,6 +2246,7 @@ class GGXIndex:
                 return hit if hit else (fb_acc, fb_soft)
             try:
                 from PIL import Image
+                from extractor import extract_image
                 img_path = extract_image(np_key, bp, self.data_dir)
                 with Image.open(img_path) as raw_im:
                     im = raw_im.convert("RGBA")

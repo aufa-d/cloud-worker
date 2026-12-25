@@ -12,6 +12,8 @@ import worker, {
   fnv1a32,
   canonicalAudioShardKey,
   shardIdForKey,
+  normalizePublicGitRepoUrl,
+  parseGitSmartHttpRefSha,
 } from "../worker/src/index.js";
 
 function makeMockEnv() {
@@ -26,6 +28,9 @@ function makeMockEnv() {
     TURNSTILE_SECRET_KEY: "test-ts-secret",
     GITHUB_REPO: "owner/repo",
     GITHUB_BRANCH: "main",
+    SCENES_REPO_URL: "https://github.com/takoyune/GardenSandbox-Scenes",
+    SCENES_REPO_BRANCH: "main",
+    SCENES_REPO_DIR: "scenes",
     GITHUB_DISPATCH_TOKEN: "ghp_mock",
     ADMIN_BYPASS_TOKEN: "admin-secret-xyz",
     MAX_DELTA_FILES: "100",
@@ -35,7 +40,11 @@ function makeMockEnv() {
 
 function withMockFetch(fn) {
   const store = new Map();
+  const remoteRefs = new Map();
   let ghDispatches = 0;
+  let lastDispatchUrl = "";
+  let lastDispatchBody = null;
+  let refAuthSeen = false;
   let r2Puts = 0;
   const origFetch = globalThis.fetch;
 
@@ -48,7 +57,24 @@ function withMockFetch(fn) {
     }
     if (u.hostname === "api.github.com") {
       ghDispatches += 1;
+      lastDispatchUrl = String(url);
+      try {
+        lastDispatchBody = JSON.parse(String(opts.body || "{}"));
+      } catch (_) {
+        lastDispatchBody = null;
+      }
       return new Response(null, { status: 204 });
+    }
+    if (u.pathname.endsWith("/info/refs") && u.searchParams.get("service") === "git-upload-pack") {
+      const hdrs = opts.headers || {};
+      if (hdrs.Authorization || hdrs.authorization) refAuthSeen = true;
+      const key = `${u.origin}${u.pathname}`;
+      const sha = remoteRefs.get(key) || "eba301699c353b7b412a2ab999bc28a82037693c";
+      const pkt =
+        "001e# service=git-upload-pack\n" +
+        `00000040${sha} HEAD\x00multi_ack\n` +
+        `003d${sha} refs/heads/main\n0000`;
+      return new Response(pkt, { status: 200 });
     }
     if (u.hostname === "mock.r2.cloudflarestorage.com") {
       const key = u.pathname;
@@ -71,7 +97,16 @@ function withMockFetch(fn) {
   };
 
   return Promise.resolve()
-    .then(() => fn({ store, getGhDispatches: () => ghDispatches, getR2Puts: () => r2Puts }))
+    .then(() =>
+      fn({
+        store,
+        remoteRefs,
+        getGhDispatches: () => ghDispatches,
+        getLastDispatch: () => ({ url: lastDispatchUrl, body: lastDispatchBody }),
+        getRefAuthSeen: () => refAuthSeen,
+        getR2Puts: () => r2Puts,
+      })
+    )
     .finally(() => {
       globalThis.fetch = origFetch;
     });
@@ -444,5 +479,107 @@ test("Private sharded resolution (/api/index, /api/media/resolve, /api/media/spi
       env
     );
     assert.equal(blockedRes.status, 429);
+  });
+});
+
+test("normalizePublicGitRepoUrl and parseGitSmartHttpRefSha validate modular Git URLs and refs", () => {
+  assert.equal(
+    normalizePublicGitRepoUrl("https://github.com/takoyune/GardenSandbox-Scenes.git/"),
+    "https://github.com/takoyune/GardenSandbox-Scenes"
+  );
+  assert.equal(normalizePublicGitRepoUrl("http://github.com/a/b"), "");
+  assert.equal(normalizePublicGitRepoUrl("file:///etc/passwd"), "");
+  assert.equal(normalizePublicGitRepoUrl("https://user:pass@github.com/a/b"), "");
+  assert.equal(normalizePublicGitRepoUrl("--upload-pack=sh"), "");
+
+  const pkt =
+    "001e# service=git-upload-pack\n" +
+    "00000159eba301699c353b7b412a2ab999bc28a82037693c HEAD\x00multi_ack\n" +
+    "003deba301699c353b7b412a2ab999bc28a82037693c refs/heads/main\n" +
+    "003d1111111111111111111111111111111111111111 refs/heads/dev\n0000";
+  assert.equal(parseGitSmartHttpRefSha(pkt, "main"), "eba301699c353b7b412a2ab999bc28a82037693c");
+  assert.equal(parseGitSmartHttpRefSha(pkt, "dev"), "1111111111111111111111111111111111111111");
+});
+
+test("POST /api/import/sync-github performs anonymous pre-check, lock reuse, up-to-date short-circuit, modular switch, and rate limit", async () => {
+  await withMockFetch(async ({ store, remoteRefs, getGhDispatches, getLastDispatch, getRefAuthSeen, getR2Puts }) => {
+    const env = makeMockEnv();
+    const sha1 = "eba301699c353b7b412a2ab999bc28a82037693c";
+    remoteRefs.set("https://github.com/takoyune/GardenSandbox-Scenes.git/info/refs", sha1);
+
+    const makeReq = (ip = "198.51.100.77", origin = "https://ggxview.pages.dev") =>
+      new Request("https://worker.test/api/import/sync-github", {
+        method: "POST",
+        headers: { Origin: origin, "CF-Connecting-IP": ip },
+      });
+
+    // Disallowed origin rejected
+    const badOrigin = await worker.fetch(makeReq("198.51.100.77", "https://evil.pages.dev"), env);
+    assert.equal(badOrigin.status, 403);
+
+    // 1. Initial sync dispatches sync-github-scenes.yml anonymously with modular inputs
+    const r1 = await worker.fetch(makeReq("198.51.100.77"), env);
+    assert.equal(r1.status, 200);
+    const d1 = await r1.json();
+    assert.equal(d1.ok, true);
+    assert.equal(d1.status, "queued");
+    assert.ok(d1.jobId);
+    assert.equal(getGhDispatches(), 1);
+    assert.equal(getRefAuthSeen(), false);
+    const disp1 = getLastDispatch();
+    assert.ok(disp1.url.includes("/workflows/sync-github-scenes.yml/dispatches"));
+    assert.equal(disp1.body.inputs.repo_url, "https://github.com/takoyune/GardenSandbox-Scenes");
+    assert.equal(disp1.body.inputs.repo_branch, "main");
+    assert.equal(disp1.body.inputs.scenes_dir, "scenes");
+
+    // 2. Concurrent click from another visitor reuses active job (no duplicate dispatch)
+    const r2 = await worker.fetch(makeReq("198.51.100.78"), env);
+    assert.equal(r2.status, 200);
+    const d2 = await r2.json();
+    assert.equal(d2.reused, true);
+    assert.equal(d2.jobId, d1.jobId);
+    assert.equal(getGhDispatches(), 1);
+
+    // 3. Simulate pipeline completion for sha1 -> next click short-circuits up_to_date with 0 R2 PUTs & 0 dispatches
+    store.set(
+      "/ggx-private/state/github_scenes_sync.json",
+      JSON.stringify({
+        repoUrl: "https://github.com/takoyune/GardenSandbox-Scenes",
+        branch: "main",
+        scenesDir: "scenes",
+        lastCheckedCommitSha: sha1,
+        lastSyncedCommitSha: sha1,
+        lastSyncedAt: "2026-12-25T06:00:00Z",
+        sceneCount: 1127,
+        activeJobId: "",
+        activeJobStartedAt: "",
+      })
+    );
+    const putsBefore = getR2Puts();
+    const r3 = await worker.fetch(makeReq("198.51.100.79"), env);
+    assert.equal(r3.status, 200);
+    const d3 = await r3.json();
+    assert.equal(d3.status, "up_to_date");
+    assert.equal(d3.sceneCount, 1127);
+    assert.equal(getGhDispatches(), 1);
+    assert.equal(getR2Puts(), putsBefore);
+
+    // 4. Modular repo URL change triggers fresh sync even if commit SHA matches
+    const envSwitched = { ...env, SCENES_REPO_URL: "https://codeberg.org/other/alt-scenes" };
+    remoteRefs.set("https://codeberg.org/other/alt-scenes.git/info/refs", sha1);
+    const r4 = await worker.fetch(makeReq("198.51.100.80"), envSwitched);
+    assert.equal(r4.status, 200);
+    const d4 = await r4.json();
+    assert.equal(d4.status, "queued");
+    assert.equal(getGhDispatches(), 2);
+    assert.equal(getLastDispatch().body.inputs.repo_url, "https://codeberg.org/other/alt-scenes");
+
+    // 5. Per-IP burst limit (6/min): 7th call from fresh IP returns 429
+    for (let i = 0; i < 6; i++) {
+      const okR = await worker.fetch(makeReq("198.51.100.90"), env);
+      assert.equal(okR.status, 200);
+    }
+    const limited = await worker.fetch(makeReq("198.51.100.90"), env);
+    assert.equal(limited.status, 429);
   });
 });

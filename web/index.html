@@ -22,7 +22,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=88" />
+  <link rel="stylesheet" href="./styles.css?v=89" />
   <script src="./vendor/spine-webgl.min.js"></script>
 </head>
 <body>
@@ -1101,10 +1101,17 @@
                   <div class="about-mobile-note hidden" id="about-mobile-import-note" data-i18n="about.importer.mobileNote">
                     Open GGXView on PC to import or update local game files.
                   </div>
+                  <div class="about-sync-status hidden" id="about-sync-status" role="status" aria-live="polite"></div>
                 </div>
                 <div class="about-import-actions">
                   <button type="button" class="btn accent" id="btn-import-data" title="Open Asset Importer" data-i18n="about.importer.openBtn">
                     Open Asset Importer
+                  </button>
+                  <button type="button" class="btn ggx-sync-btn" id="btn-sync-github-scenes" title="Sync community scenes from Git">
+                    <svg class="ggx-sync-icon" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                      <path d="M16.2 10a6.2 6.2 0 1 1-1.6-4.15M16.2 3.8v2.9h-2.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="ggx-sync-label" data-i18n="about.importer.syncBtn">Sync Scenes</span>
                   </button>
                 </div>
               </section>
@@ -1507,8 +1514,8 @@
   </button>
 
   <script src="./config.js"></script>
-  <script src="./cloud_adapter.js?v=84"></script>
+  <script src="./cloud_adapter.js?v=85"></script>
   <script src="./vfx_engine.js?v=7"></script>
-  <script src="./app.js?v=94"></script>
+  <script src="./app.js?v=95"></script>
 </body>
 </html>

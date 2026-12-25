@@ -96,6 +96,82 @@ def _safe_int(val: Any, default: int = 0) -> int:
         return default
 
 
+_SCENE_FRAME_CONFIG_KEYS = (
+    "Phrase",
+    "Background",
+    "Character1",
+    "Character2",
+    "Character3",
+    "Character4",
+    "Character5",
+    "Cockpit1",
+    "Cockpit2",
+    "Cockpit3",
+    "Cockpit4",
+    "Cockpit5",
+    "Bgm",
+    "Se",
+    "ScreenEffect",
+    "Cg",
+)
+
+
+def parse_scene_bin_bytes(raw: bytes, fallback_scene_id: str = "") -> Optional[Tuple[str, List[dict]]]:
+    """
+    Decode a raw MessagePack/LZ4BlockArray SceneFrameMaster payload (.bin or Best.HTTP.v3 cache)
+    into (scene_id, sorted_frames). Returns None if payload is corrupt or not a SceneFrameMaster.
+    """
+    if not raw or len(raw) < 16:
+        return None
+    try:
+        decoded = decode_msgpack_lz4(raw)
+    except Exception:
+        return None
+    if not isinstance(decoded, list) or not decoded:
+        return None
+
+    frames: List[dict] = []
+    scene_id_str = ""
+    has_scene_marker = False
+
+    for row in decoded:
+        if not isinstance(row, list) or len(row) < 5 or not isinstance(row[4], str):
+            continue
+        order_idx = _safe_int(row[0])
+        sc_id = _safe_str(row[1]).strip()
+        if sc_id and sc_id != "0":
+            scene_id_str = sc_id
+        branch_id = _safe_int(row[2])
+        branch_sel_id = _safe_int(row[3])
+        try:
+            cfg = json.loads(row[4])
+        except Exception:
+            continue
+        if not isinstance(cfg, dict):
+            continue
+        if not has_scene_marker and any(k in cfg for k in _SCENE_FRAME_CONFIG_KEYS):
+            has_scene_marker = True
+        frames.append(
+            {
+                "order": order_idx,
+                "sceneMasterId": sc_id or fallback_scene_id,
+                "branchId": branch_id,
+                "branchSelectionId": branch_sel_id,
+                "config": cfg,
+            }
+        )
+
+    final_id = scene_id_str or str(fallback_scene_id or "").strip()
+    if not final_id or not frames or not has_scene_marker:
+        return None
+
+    for fr in frames:
+        if not fr.get("sceneMasterId"):
+            fr["sceneMasterId"] = final_id
+    frames.sort(key=lambda f: f["order"])
+    return final_id, frames
+
+
 def parse_master_and_scenes(
     http_cache_content_dir: Path,
     existing_scene_frames: Optional[Dict[str, List[dict]]] = None,

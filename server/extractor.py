@@ -33,6 +33,21 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import UnityPy
 from PIL import Image
+from media_utils import (
+    MIME_BY_EXT,
+    _PART_PREFIX,
+    _finalize_part_file,
+    _new_part_path,
+    _remove_part,
+    _should_fsync,
+    cleanup_part_files,
+    copy_file_if_changed,
+    md5_bytes,
+    md5_file,
+    media_type_for_path,
+    native_filename_for_key,
+    write_bytes_if_changed,
+)
 
 # Bump whenever extraction output for the same bundle/keys may change.
 # Included in the importer's request fingerprint so cached manifest entries revalidate.
@@ -62,44 +77,6 @@ for _i in range(256):
         _r = ((_r << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if (_r & 0x80000000) else ((_r << 1) & 0xFFFFFFFF)
     _OGG_CRC_TABLE.append(_r)
 
-MIME_BY_EXT: Dict[str, str] = {
-    # Web UI & fonts
-    ".html": "text/html",
-    ".htm": "text/html",
-    ".css": "text/css",
-    ".js": "text/javascript",
-    ".mjs": "text/javascript",
-    ".json": "application/json",
-    ".svg": "image/svg+xml",
-    ".ico": "image/x-icon",
-    ".xml": "application/xml",
-    ".wasm": "application/wasm",
-    ".otf": "font/otf",
-    ".ttf": "font/ttf",
-    ".woff": "font/woff",
-    ".woff2": "font/woff2",
-    # Media & game assets
-    ".ogg": "audio/ogg",
-    ".wav": "audio/wav",
-    ".m4a": "audio/mp4",
-    ".mp3": "audio/mpeg",
-    ".mp4": "video/mp4",
-    ".webm": "video/webm",
-    ".png": "image/png",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".webp": "image/webp",
-    ".gif": "image/gif",
-    ".txt": "text/plain",
-    ".atlas": "text/plain",
-    ".skel": "application/octet-stream",
-}
-
-
-def media_type_for_path(path: Path) -> str:
-    return MIME_BY_EXT.get(path.suffix.lower(), "application/octet-stream")
-
-
 def _get_lock(lock_key: str) -> threading.Lock:
     with _LOCKS_GUARD:
         lock = _KEY_LOCKS.get(lock_key)
@@ -107,167 +84,6 @@ def _get_lock(lock_key: str) -> threading.Lock:
             lock = threading.Lock()
             _KEY_LOCKS[lock_key] = lock
         return lock
-
-
-def md5_bytes(data: bytes) -> str:
-    return hashlib.md5(data).hexdigest()
-
-
-def md5_file(path: Path) -> str:
-    h = hashlib.md5()
-    with path.open("rb") as fh:
-        while True:
-            chunk = fh.read(131072)
-            if not chunk:
-                break
-            h.update(chunk)
-    return h.hexdigest()
-
-
-# Text, code, and metadata extensions fsynced on write for durability
-_FSYNC_EXTS = {
-    ".txt", ".md", ".csv", ".tsv", ".log", ".json", ".jsonl", ".gz", ".etag",
-    ".py", ".pyc", ".pyw", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
-    ".css", ".scss", ".less", ".html", ".htm", ".xml", ".svg", ".yaml", ".yml",
-    ".ini", ".cfg", ".toml", ".sh", ".bat", ".cmd", ".ps1", ".sql", ".atlas",
-}
-
-_PART_PREFIX = ".ggxpart-"
-
-
-def _new_part_path(dest: Path) -> Path:
-    """Short sibling filename in dest's own folder (same volume for atomic rename)."""
-    return dest.with_name(f"{_PART_PREFIX}{os.getpid()}-{threading.get_ident()}-{os.urandom(4).hex()}")
-
-
-def _should_fsync(dest: Path) -> bool:
-    """
-    Metadata/text files are fsynced for durability. Large binary media relies on
-    close + atomic rename by default to avoid per-file FlushFileBuffers overhead.
-    Set GGX_FSYNC_WRITES=all (or 1) for strict fsync of every asset, or none/0 to disable.
-    """
-    mode = (os.environ.get("GGX_FSYNC_WRITES") or "auto").strip().lower()
-    if mode in ("1", "true", "yes", "all", "always"):
-        return True
-    if mode in ("0", "false", "no", "none", "off"):
-        return False
-    return dest.suffix.lower() in _FSYNC_EXTS
-
-
-def _remove_part(part: Path) -> None:
-    try:
-        if part.exists():
-            part.unlink()
-    except OSError:
-        pass
-
-
-def _finalize_part_file(part: Path, dest: Path, existed: bool) -> None:
-    """Atomically replace dest in place with transient Windows WinError 5/32 retry."""
-    for attempt in range(5):
-        try:
-            os.replace(str(part), str(dest))
-            return
-        except PermissionError:
-            if attempt == 4:
-                raise
-            time.sleep(0.05 * (attempt + 1))
-
-
-def cleanup_part_files(root: Path, recursive: bool = True) -> int:
-    """Delete leftover .ggxpart-* files from an interrupted import/write."""
-    removed = 0
-    if not root.is_dir():
-        return 0
-    if recursive:
-        for dirpath, _dirnames, filenames in os.walk(root):
-            for fn in filenames:
-                if not fn.startswith(_PART_PREFIX):
-                    continue
-                try:
-                    os.unlink(os.path.join(dirpath, fn))
-                    removed += 1
-                except OSError:
-                    pass
-    else:
-        try:
-            with os.scandir(root) as it:
-                for entry in it:
-                    if entry.is_file() and entry.name.startswith(_PART_PREFIX):
-                        try:
-                            os.unlink(entry.path)
-                            removed += 1
-                        except OSError:
-                            pass
-        except OSError:
-            pass
-    return removed
-
-
-def write_bytes_if_changed(dest: Path, data: bytes) -> Tuple[str, str]:
-    """
-    Atomically create/replace dest with MD5 deduplication:
-      - Identical content -> skipped (no write)
-      - New/changed content -> write to a same-folder .ggxpart-* sibling, then os.replace
-        directly over dest (no data_old backup; old file is replaced in place)
-    Returns (status, md5_hex) where status is 'created', 'updated', or 'skipped'.
-    """
-    new_md5 = md5_bytes(data)
-    existed = dest.is_file()
-    if existed:
-        try:
-            if md5_file(dest) == new_md5:
-                return "skipped", new_md5
-        except OSError:
-            pass
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    part = _new_part_path(dest)
-    try:
-        with part.open("wb") as fh:
-            fh.write(data)
-            fh.flush()
-            if _should_fsync(dest):
-                os.fsync(fh.fileno())
-        _finalize_part_file(part, dest, existed)
-    finally:
-        _remove_part(part)
-    return ("updated" if existed else "created"), new_md5
-
-
-def copy_file_if_changed(src: Path, dest: Path) -> Tuple[str, str]:
-    """
-    Atomically copy src to dest with MD5 deduplication using a same-folder in-flight
-    sibling file, then os.replace directly over dest (no data_old backup).
-    Returns (status, md5_hex) where status is 'created', 'updated', or 'skipped'.
-    """
-    src_md5 = md5_file(src)
-    existed = dest.is_file()
-    if existed:
-        try:
-            if md5_file(dest) == src_md5:
-                return "skipped", src_md5
-        except OSError:
-            pass
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    part = _new_part_path(dest)
-    try:
-        h = hashlib.md5()
-        with src.open("rb") as rf, part.open("wb") as wf:
-            while True:
-                chunk = rf.read(131072)
-                if not chunk:
-                    break
-                wf.write(chunk)
-                h.update(chunk)
-            wf.flush()
-            if _should_fsync(dest):
-                os.fsync(wf.fileno())
-        if h.hexdigest() != src_md5:
-            raise OSError(f"Source changed while copying: {src}")
-        _finalize_part_file(part, dest, existed)
-    finally:
-        _remove_part(part)
-    return ("updated" if existed else "created"), src_md5
 
 
 def _ogg_crc32(page: bytes) -> int:
@@ -353,16 +169,6 @@ def _mirrored_path(base_dir: Path, asset_key: str, ext: str = "") -> Path:
     if resolved_base not in target.parents:
         raise PermissionError(f"Unsafe asset path: {asset_key}")
     return target
-
-
-def native_filename_for_key(asset_key: str, ext: str = ".png") -> str:
-    """Return the exact native filename (e.g. 'ICV/102301' -> '102301.png') for downloads."""
-    parts = [p for p in PurePosixPath(asset_key.replace("\\", "/")).parts if p not in ("", ".", "..", "/")]
-    base = parts[-1] if parts else "asset"
-    base = re.sub(r'[<>:"/\\|?*]+', "_", base).strip() or "asset"
-    if ext and Path(base).suffix.lower() != ext.lower():
-        return f"{Path(base).stem}{ext}" if Path(base).suffix else f"{base}{ext}"
-    return base
 
 
 def _text_asset_bytes(rd: object) -> bytes:

@@ -38,6 +38,9 @@ def main() -> int:
     turnstile_site_key = env.get("TURNSTILE_SITE_KEY", "").strip()
     gh_repo = env.get("GITHUB_REPO", "owner/GGXView").strip()
     gh_branch = env.get("GITHUB_BRANCH", "main").strip()
+    scenes_repo_url = env.get("SCENES_REPO_URL", "https://github.com/takoyune/GardenSandbox-Scenes").strip()
+    scenes_repo_branch = env.get("SCENES_REPO_BRANCH", "main").strip()
+    scenes_repo_dir = env.get("SCENES_REPO_DIR", "scenes").strip()
     s3_endpoint = env.get("S3_ENDPOINT_URL", "").strip()
     s3_region = env.get("S3_REGION", "auto").strip()
     s3_public = env.get("S3_PUBLIC_BUCKET", "ggx-public").strip()
@@ -67,6 +70,9 @@ window.GGX_CONFIG = {{
         "S3_PRIVATE_BUCKET": s3_private,
         "GITHUB_REPO": gh_repo,
         "GITHUB_BRANCH": gh_branch,
+        "SCENES_REPO_URL": scenes_repo_url,
+        "SCENES_REPO_BRANCH": scenes_repo_branch,
+        "SCENES_REPO_DIR": scenes_repo_dir,
         "MAX_DELTA_FILES": max_files,
         "MAX_DELTA_BYTES": max_bytes,
     }

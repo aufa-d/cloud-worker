@@ -1404,11 +1404,151 @@
     }
   }
 
+  let _ghSyncRunning = false;
+
+  async function runGithubScenesSync() {
+    if (!isCloud || !API_BASE || _ghSyncRunning) return;
+    const btn = document.getElementById("btn-sync-github-scenes");
+    const statusEl = document.getElementById("about-sync-status");
+
+    const setStatus = (text, kind = "busy") => {
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.classList.remove("hidden", "is-ok", "is-err", "is-busy");
+      statusEl.classList.add(kind === "ok" ? "is-ok" : kind === "err" ? "is-err" : "is-busy");
+    };
+
+    _ghSyncRunning = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add("is-syncing");
+    }
+    setStatus("Checking Git scenes repository...", "busy");
+
+    try {
+      let res;
+      try {
+        res = await origFetch(`${API_BASE}/api/import/sync-github`, { method: "POST" });
+      } catch (_) {
+        setStatus("Network error while contacting sync server.", "err");
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 429) {
+        setStatus("Please wait a minute before checking again.", "err");
+        return;
+      }
+      if (!res.ok || !data.ok) {
+        setStatus("Sync check failed. Please try again later.", "err");
+        return;
+      }
+
+      if (data.status === "up_to_date") {
+        const cnt = Number(data.sceneCount || 0);
+        setStatus(
+          cnt > 0
+            ? `Already up to date (${cnt.toLocaleString()} scenes).`
+            : "Already up to date.",
+          "ok"
+        );
+        return;
+      }
+
+      const jobId = String(data.jobId || "").trim();
+      if (!jobId) {
+        setStatus("Sync check completed.", "ok");
+        return;
+      }
+
+      setStatus(
+        data.reused ? "Joining active Git scenes sync..." : "Queued Git scenes sync...",
+        "busy"
+      );
+
+      for (let tick = 0; tick < 240; tick++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        let stRes;
+        try {
+          stRes = await origFetch(`${API_BASE}/api/import/status/${encodeURIComponent(jobId)}`, {
+            cache: "no-store",
+          });
+        } catch (_) {
+          continue;
+        }
+        if (!stRes.ok) continue;
+        const st = await stRes.json().catch(() => ({}));
+
+        if (st.status === "completed") {
+          const total = Number(st.totalScenes || 0);
+          if (st.changed) {
+            const added = Number(st.added || 0);
+            const updated = Number(st.updated || 0);
+            const parts = [];
+            if (added > 0) parts.push(`+${added.toLocaleString()} new`);
+            if (updated > 0) parts.push(`${updated.toLocaleString()} updated`);
+            const detail = parts.length ? parts.join(", ") : "updated";
+            setStatus(
+              `Synced (${detail}; ${total.toLocaleString()} total scenes). Reloading...`,
+              "ok"
+            );
+            setTimeout(() => window.location.reload(), 1500);
+          } else {
+            setStatus(
+              total > 0
+                ? `Already up to date — no scene changes (${total.toLocaleString()} scenes).`
+                : "Already up to date — no scene changes.",
+              "ok"
+            );
+          }
+          return;
+        }
+
+        if (st.status === "error") {
+          setStatus("Scene sync failed. Please try again later.", "err");
+          return;
+        }
+
+        const rawPhase = String(st.phase || st.status || "").toLowerCase();
+        let phaseText = "Syncing scenes from Git...";
+        if (rawPhase.includes("queue")) phaseText = "Queued for Git sync...";
+        else if (rawPhase.includes("fetch") || rawPhase.includes("clone")) phaseText = "Fetching Git repository...";
+        else if (rawPhase.includes("cross") || rawPhase.includes("check")) phaseText = "Crosschecking scene files...";
+        else if (rawPhase.includes("index")) phaseText = "Updating archive index...";
+        else if (rawPhase.includes("final")) phaseText = "Finalizing archive data...";
+        else if (rawPhase.includes("publish")) phaseText = "Publishing archive update...";
+        setStatus(phaseText, "busy");
+      }
+
+      setStatus("Sync timed out while waiting for server. Refresh page shortly to check.", "err");
+    } finally {
+      _ghSyncRunning = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove("is-syncing");
+      }
+    }
+  }
+
+  function initGithubScenesSyncButton() {
+    const btn = document.getElementById("btn-sync-github-scenes");
+    if (!btn || btn.dataset.ggxBound === "1") return;
+    btn.dataset.ggxBound = "1";
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      runGithubScenesSync();
+    });
+  }
+
   if (isCloud) {
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", initCloudImportModal, { once: true });
-    } else {
+    const bootUiHooks = () => {
       initCloudImportModal();
+      initGithubScenesSyncButton();
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootUiHooks, { once: true });
+    } else {
+      bootUiHooks();
     }
   }
 
@@ -1431,6 +1571,7 @@
     directUrl,
     engineUrl,
     initCloudImportModal,
+    syncGithubScenes: runGithubScenesSync,
     syncImportButton: () => {
       if (typeof _cloudSyncImportBtn === "function") _cloudSyncImportBtn();
     },

@@ -16041,6 +16041,7 @@
           "about.importer.desc": "Import or update PC game files into GGXView. Unchanged files are skipped via MD5 check.",
           "about.importer.mobileNote": "Open GGXView on PC to import or update local game files.",
           "about.importer.openBtn": "Open Asset Importer",
+          "about.importer.syncBtn": "Sync Scenes",
           "about.prefs.title": "Preferences",
           "prefs.theme.label": "Theme",
           "prefs.theme.light": "Light",

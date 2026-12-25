@@ -207,6 +207,24 @@ class TestGGXPipelineHardening(unittest.TestCase):
         shard_obj = json.loads(shards[f"idx/audio/{sid:02x}.json"].decode("utf-8"))
         self.assertIn("ASA/40000102/1.ogg", shard_obj)
 
+    def test_indexer_imports_without_unitypy_or_pil(self):
+        import subprocess
+        code = (
+            "import sys\n"
+            "class BlockHeavy:\n"
+            "    def find_spec(self, fullname, path, target=None):\n"
+            "        if fullname.split('.')[0] in ('UnityPy', 'PIL', 'fmod_toolkit'):\n"
+            "            raise ImportError('Blocked heavy dep: ' + fullname)\n"
+            "        return None\n"
+            "sys.meta_path.insert(0, BlockHeavy())\n"
+            f"sys.path.insert(0, {str(SERVER_DIR)!r})\n"
+            "import media_utils, indexer\n"
+            "assert media_utils.native_filename_for_key('ICV/100201', '.png') == '100201.png'\n"
+            "assert hasattr(indexer, 'GGXIndex')\n"
+        )
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
