@@ -241,6 +241,7 @@ def run_github_scenes_sync(
     )
 
     state_updates_on_exit: Optional[Dict[str, Any]] = None
+    lock_released = False
 
     try:
         # Everything cloned lives strictly inside TemporaryDirectory and is deleted unconditionally on exit
@@ -328,6 +329,8 @@ def run_github_scenes_sync(
                     "totalScenes": len(merged_frames),
                     "commitSha": actual_sha,
                 }
+                _release_sync_lock(storage, job_id, state_updates_on_exit)
+                lock_released = True
                 _write_job_status(storage, job_id, result)
                 return result
 
@@ -473,19 +476,27 @@ def run_github_scenes_sync(
                 "gcQueued": queued_gc,
                 "gcDeleted": deleted_gc,
             }
+            _release_sync_lock(storage, job_id, state_updates_on_exit)
+            lock_released = True
             _write_job_status(storage, job_id, result)
             return result
     except Exception as exc:
+        try:
+            _release_sync_lock(storage, job_id, None)
+            lock_released = True
+        except Exception:
+            pass
         try:
             _write_job_status(storage, job_id, {"status": "error", "error": str(exc)})
         except Exception:
             pass
         raise
     finally:
-        try:
-            _release_sync_lock(storage, job_id, state_updates_on_exit)
-        except Exception:
-            pass
+        if not lock_released:
+            try:
+                _release_sync_lock(storage, job_id, state_updates_on_exit)
+            except Exception:
+                pass
 
 
 def main() -> int:

@@ -240,6 +240,10 @@ class TestGithubScenesSync(unittest.TestCase):
         job_st = s3.get_json(s3.private_bucket, "jobs/job00000000000001.json")
         self.assertEqual(job_st["status"], "completed")
         self.assertFalse(job_st["changed"])
+        # Ordering guarantee: sync state MUST be persisted BEFORE final job status="completed"
+        last_sync_idx = len(s3.private_writes) - 1 - s3.private_writes[::-1].index(gss.SYNC_STATE_KEY)
+        last_job_idx = len(s3.private_writes) - 1 - s3.private_writes[::-1].index("jobs/job00000000000001.json")
+        self.assertLess(last_sync_idx, last_job_idx)
 
     def test_run_sync_with_new_scene_publishes_and_clears_lock(self):
         import github_scenes_sync as gss
@@ -315,6 +319,9 @@ class TestGithubScenesSync(unittest.TestCase):
         job_st = s3.get_json(s3.private_bucket, "jobs/job00000000000002.json")
         self.assertEqual(job_st["status"], "completed")
         self.assertTrue(job_st["changed"])
+        last_sync_idx = len(s3.private_writes) - 1 - s3.private_writes[::-1].index(gss.SYNC_STATE_KEY)
+        last_job_idx = len(s3.private_writes) - 1 - s3.private_writes[::-1].index("jobs/job00000000000002.json")
+        self.assertLess(last_sync_idx, last_job_idx)
 
     def test_run_sync_error_always_clears_lock(self):
         import github_scenes_sync as gss
