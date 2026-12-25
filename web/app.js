@@ -3426,7 +3426,8 @@
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, W, H);
     } else if (bgMode === "zartum" || bgMode === "zartum-card") {
-      ctx.fillStyle = "#ecf8ff";
+      const isDark = document.documentElement.dataset.theme === "dark";
+      ctx.fillStyle = isDark ? "#0e192c" : "#ecf8ff";
       ctx.fillRect(0, 0, W, H);
       const pat = await _loadCaptureImage(window.GGXCloud.engineUrl("/engine/UI/pattern.png"));
       if (pat) {
@@ -3441,20 +3442,27 @@
         }
       }
       const rg = ctx.createRadialGradient(W * 0.5, H * 0.44, 0, W * 0.5, H * 0.44, W * 0.65);
-      rg.addColorStop(0, "rgba(255, 255, 255, 0.86)");
-      rg.addColorStop(0.52, "rgba(214, 240, 255, 0.72)");
-      rg.addColorStop(1, "rgba(190, 228, 252, 0.88)");
+      if (isDark) {
+        rg.addColorStop(0, "rgba(28, 52, 92, 0.72)");
+        rg.addColorStop(0.54, "rgba(15, 28, 52, 0.88)");
+        rg.addColorStop(1, "rgba(9, 17, 34, 0.95)");
+      } else {
+        rg.addColorStop(0, "rgba(255, 255, 255, 0.86)");
+        rg.addColorStop(0.52, "rgba(214, 240, 255, 0.72)");
+        rg.addColorStop(1, "rgba(190, 228, 252, 0.88)");
+      }
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, W, H);
     } else if (bgMode === "grid") {
+      const isDark = document.documentElement.dataset.theme === "dark";
       const tile = 28;
       const gCvs = document.createElement("canvas");
       gCvs.width = tile;
       gCvs.height = tile;
       const gCtx = gCvs.getContext("2d");
-      gCtx.fillStyle = "#dce4ef";
+      gCtx.fillStyle = isDark ? "#101a2c" : "#dce4ef";
       gCtx.fillRect(0, 0, tile, tile);
-      gCtx.fillStyle = "#c7d2e2";
+      gCtx.fillStyle = isDark ? "#192842" : "#c7d2e2";
       gCtx.fillRect(0, 0, tile / 2, tile / 2);
       gCtx.fillRect(tile / 2, tile / 2, tile / 2, tile / 2);
       const pat = ctx.createPattern(gCvs, "repeat");
@@ -4248,7 +4256,7 @@
       if (hero && !$("#boot-error-banner")) {
         const msg = document.createElement("div");
         msg.id = "boot-error-banner";
-        msg.style.cssText = "margin-top:12px;padding:10px 14px;border-radius:10px;background:#fff0f4;border:1.5px solid #f4a3b8;color:#8a1c3f;font-size:13px;font-weight:600;";
+        msg.style.cssText = "margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--pink-wash);border:1.5px solid var(--pink);color:var(--ink);font-size:13px;font-weight:600;";
         msg.textContent = `Failed to load archive index (/api/index): ${err?.message || err}`;
         hero.appendChild(msg);
       } else if (kpi) {
@@ -16252,7 +16260,6 @@
 
   function _rerenderAllForLanguage() {
     _applyUiTranslations(document);
-    if (window.GGXTheme) window.GGXTheme.refreshStatus();
     if (!_rawIndex) return;
 
     state.index = _localizeIndex(_rawIndex, _activeLang);
@@ -16392,7 +16399,7 @@
     return mode === "dark" ? "dark" : "light";
   }
 
-  function _updateThemeUi(mode, resolved) {
+  function _updateThemeUi(mode) {
     const sw = $("#pref-theme-switch");
     if (sw) {
       sw.dataset.mode = mode;
@@ -16401,15 +16408,6 @@
         btn.classList.toggle("is-active", active);
         btn.setAttribute("aria-checked", active ? "true" : "false");
       });
-    }
-    const statusEl = $("#pref-theme-status");
-    if (statusEl) {
-      if (mode === "auto") {
-        const resLbl = _uiText(`prefs.theme.${resolved}`, resolved === "dark" ? "Dark" : "Light");
-        statusEl.textContent = `${_uiText("prefs.theme.auto", "Auto")} · ${resLbl}`;
-      } else {
-        statusEl.textContent = _uiText(`prefs.theme.${mode}`, mode === "dark" ? "Dark" : "Light");
-      }
     }
   }
 
@@ -16424,7 +16422,7 @@
     if (persist) {
       try { localStorage.setItem(GGX_THEME_KEY, norm); } catch (_) {}
     }
-    _updateThemeUi(norm, resolved);
+    _updateThemeUi(norm);
     window.dispatchEvent(new CustomEvent("ggx:themechange", { detail: { mode: norm, resolved } }));
   }
 
@@ -16432,7 +16430,6 @@
     getMode: () => _themeMode,
     getResolved: () => _resolveTheme(_themeMode),
     setMode: (mode) => _applyTheme(mode, { persist: true }),
-    refreshStatus: () => _updateThemeUi(_themeMode, _resolveTheme(_themeMode)),
   };
 
   function _initPreferencesUi() {

@@ -8734,15 +8734,6 @@ body.is-resizing-row * {
   color: var(--navy);
   letter-spacing: 0.01em;
 }
-.about-pref-hint {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #0b69c8;
-  background: #e9f4ff;
-  border: 1px solid #c5dff8;
-  border-radius: 999px;
-  padding: 1px 9px;
-}
 .theme-slider-switch {
   position: relative;
   display: grid;
@@ -12427,6 +12418,10 @@ html[data-theme="dark"] select.field:focus {
 html[data-theme="dark"] .field::placeholder {
   color: #6d86ab;
 }
+html[data-theme="dark"] select.field:disabled {
+  background-color: #0d1627;
+  color: #6f86a8;
+}
 html[data-theme="dark"] select.field option {
   color: #e2ecfb;
   background-color: #101c30;
@@ -12531,17 +12526,44 @@ html[data-theme="dark"] .squad-slide {
     #101c31;
 }
 html[data-theme="dark"] .squad-spotlight-stage {
-  background: radial-gradient(circle at 55% 45%, rgba(40, 168, 255, 0.16) 0%, #0b1424 72%);
+  background:
+    radial-gradient(circle at 55% 45%, color-mix(in srgb, var(--char-color, #28a8ff) 22%, #0d192d) 0%, #0a1323 76%);
+  border-left-color: var(--border);
+}
+html[data-theme="dark"] .squad-spotlight-stage.is-mode-keyart .squad-hero-frame::after {
+  background: linear-gradient(90deg, rgba(16, 28, 49, 0.48) 0%, transparent 18%, transparent 82%, rgba(6, 12, 24, 0.36) 100%);
 }
 html[data-theme="dark"] .squad-spotlight-stage.is-mode-framed .squad-hero-frame {
-  background: #0d1729;
-  border-color: #2b456e;
-  box-shadow: 0 10px 26px rgba(2, 8, 22, 0.56);
+  background: color-mix(in srgb, var(--char-color, #28a8ff) 14%, #0d1729);
+  border-color: #2f4b78;
+  box-shadow:
+    0 12px 28px rgba(2, 8, 22, 0.56),
+    0 0 0 1px color-mix(in srgb, var(--char-color, var(--cyan)) 42%, #2b456e);
 }
 html[data-theme="dark"] .squad-stage-caption {
-  background: rgba(12, 22, 40, 0.88);
-  border-color: rgba(74, 148, 232, 0.35);
+  background: rgba(12, 22, 40, 0.90);
+  border-color: rgba(74, 148, 232, 0.38);
   color: #dcebff;
+}
+html[data-theme="dark"] .btn.squad-slide-cta {
+  background: linear-gradient(180deg, #1b3358 0%, #122440 100%);
+  border-color: #3a6fa8;
+  color: #eef5ff;
+}
+html[data-theme="dark"] .btn.squad-slide-cta:hover {
+  background: var(--squad-color, var(--cyan));
+  border-color: var(--squad-color, var(--cyan));
+  color: #ffffff;
+}
+html[data-theme="dark"] .squad-slider-arrow {
+  background: #152540;
+  border-color: #2c466e;
+  color: #dcebff;
+}
+html[data-theme="dark"] .squad-slider-arrow:hover {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #071426;
 }
 html[data-theme="dark"] .squad-slider-dot {
   background: rgba(142, 167, 203, 0.35);
@@ -12600,7 +12622,15 @@ html[data-theme="dark"] .roster-tile:hover {
 }
 html[data-theme="dark"] .roster-thumb,
 html[data-theme="dark"] .roster-thumb.portrait {
-  background: #0d1729;
+  background-color: #0e192c;
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(28, 52, 92, 0.72) 0%, rgba(15, 28, 52, 0.88) 56%, rgba(9, 17, 34, 0.95) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
+}
+html[data-theme="dark"] .roster-thumb.has-nameplate,
+html[data-theme="dark"] .roster-thumb.portrait.has-nameplate {
+  background-color: #0e192c;
+  box-shadow: inset 0 0 18px rgba(6, 14, 28, 0.30);
 }
 html[data-theme="dark"] .roster-meta {
   background: #121f36;
@@ -12622,13 +12652,17 @@ html[data-theme="dark"] .wiki-table-wrap {
 html[data-theme="dark"] .wiki-table {
   color: var(--ink);
   background: #0f1a2d;
+  border-color: var(--border);
 }
 html[data-theme="dark"] .wiki-table th {
   background: #152540;
   color: #a9c6ec;
+  border-right-color: #243b5e;
   border-bottom-color: #2a446d;
 }
 html[data-theme="dark"] .wiki-table td {
+  background: #101c30;
+  border-right-color: rgba(37, 59, 94, 0.55);
   border-bottom-color: rgba(37, 59, 94, 0.55);
   color: var(--ink);
 }
@@ -12636,7 +12670,7 @@ html[data-theme="dark"] .wiki-table td.num {
   color: #82ceff;
 }
 html[data-theme="dark"] .wiki-table tbody tr:hover td {
-  background: rgba(40, 168, 255, 0.11);
+  background: rgba(40, 168, 255, 0.13);
 }
 html[data-theme="dark"] .wiki-copyright-footer {
   background: #0e182a;
@@ -12645,6 +12679,9 @@ html[data-theme="dark"] .wiki-copyright-footer {
 }
 html[data-theme="dark"] .wiki-cr-notice {
   color: var(--navy);
+}
+html[data-theme="dark"] .wiki-cr-disclaimer {
+  color: #8ea7cb;
 }
 
 /* Characters & Encyclopedia */
@@ -12667,7 +12704,6 @@ html[data-theme="dark"] .jump-pill:active {
 html[data-theme="dark"] .wiki-infobox,
 html[data-theme="dark"] .hub-card,
 html[data-theme="dark"] .char-card,
-html[data-theme="dark"] .portal-hero,
 html[data-theme="dark"] .portal-profile-card,
 html[data-theme="dark"] .hub-spine-card,
 html[data-theme="dark"] .hub-art-card,
@@ -12676,14 +12712,49 @@ html[data-theme="dark"] .voice-bank-box {
   border-color: var(--border);
   color: var(--ink);
 }
+html[data-theme="dark"] .infobox-banner {
+  background-color: #0d1a30;
+}
+html[data-theme="dark"] .portal-hero {
+  background-color: color-mix(in srgb, var(--char-color, #28a8ff) 14%, #0f1b30);
+  background-image:
+    radial-gradient(circle at 34% 42%, color-mix(in srgb, var(--char-color, #28a8ff) 20%, rgba(18, 32, 56, 0.86)) 0%, rgba(13, 24, 44, 0.92) 58%, rgba(9, 17, 32, 0.96) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
+  border-color: color-mix(in srgb, var(--char-color, #28a8ff) 42%, #253b5e);
+  color: var(--ink);
+}
 html[data-theme="dark"] .hub-card:hover {
   border-color: var(--cyan);
   background: #162744;
 }
-html[data-theme="dark"] .infobox-tabs,
-html[data-theme="dark"] .portal-art-tabs {
+html[data-theme="dark"] #pane-characters .wiki-main-col ::selection {
+  background: color-mix(in srgb, var(--char-color, var(--cyan)) 35%, #162845);
+  color: #ffffff;
+}
+html[data-theme="dark"] #pane-characters #hub-list .list-row:hover {
+  background: color-mix(in srgb, var(--row-color, var(--char-color, #28a8ff)) 18%, #132138);
+  border-color: color-mix(in srgb, var(--row-color, var(--char-color, #28a8ff)) 54%, transparent);
+}
+html[data-theme="dark"] #pane-characters #hub-list .list-row.active {
+  background: color-mix(in srgb, var(--row-color, var(--char-color, #28a8ff)) 24%, #152540);
+  border-color: color-mix(in srgb, var(--row-color, var(--char-color, #28a8ff)) 76%, transparent);
+}
+html[data-theme="dark"] #pane-characters .wiki-main-col .wiki-table tr:hover td {
+  background: color-mix(in srgb, var(--char-color, #28a8ff) 16%, #132138);
+}
+html[data-theme="dark"] #pane-characters .wiki-main-col .btn:hover:not(.primary):not(.accent),
+html[data-theme="dark"] #pane-characters .wiki-main-col .chip:hover:not(.active) {
+  border-color: var(--char-color, var(--cyan));
+  background: color-mix(in srgb, var(--char-color, #28a8ff) 20%, #152540);
+  color: #eef5ff;
+}
+html[data-theme="dark"] .infobox-tabs {
   background: #0e182a;
   border-bottom-color: var(--border);
+}
+html[data-theme="dark"] .portal-art-tabs {
+  background: rgba(13, 23, 41, 0.92);
+  border-color: #29436b;
 }
 html[data-theme="dark"] .infobox-tab,
 html[data-theme="dark"] .portal-art-tab {
@@ -12700,13 +12771,30 @@ html[data-theme="dark"] .portal-art-tab:hover:not(.active) {
   background: rgba(40, 168, 255, 0.12);
   color: #e4f1ff;
 }
+html[data-theme="dark"] .portal-art-stage {
+  background: rgba(11, 20, 36, 0.72);
+  border-color: color-mix(in srgb, var(--char-color, #28a8ff) 44%, #2c466e);
+}
 html[data-theme="dark"] .infobox-media,
-html[data-theme="dark"] .portal-art-stage,
 html[data-theme="dark"] .hub-spine-thumb,
 html[data-theme="dark"] .hub-art-thumb,
-html[data-theme="dark"] .hub-art-thumb.portrait {
-  background: #0b1424;
+html[data-theme="dark"] .hub-art-thumb.portrait,
+html[data-theme="dark"] .char-card-media,
+html[data-theme="dark"] .char-card-media.attr-aggressive,
+html[data-theme="dark"] .char-card-media.attr-clever,
+html[data-theme="dark"] .char-card-media.attr-comical,
+html[data-theme="dark"] .char-card-media.attr-cute,
+html[data-theme="dark"] .char-card-media.attr-shy,
+html[data-theme="dark"] .char-card-media.attr-smart {
+  background-color: #0e192c;
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(28, 52, 92, 0.72) 0%, rgba(15, 28, 52, 0.88) 56%, rgba(9, 17, 34, 0.95) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
   border-color: #213556;
+}
+html[data-theme="dark"] .cc-stat-k,
+html[data-theme="dark"] .cd-stat-k {
+  color: #8ea7cb;
 }
 html[data-theme="dark"] .infobox-specs th,
 html[data-theme="dark"] .portal-fact-cell,
@@ -12802,8 +12890,40 @@ html[data-theme="dark"] input[type="range"]::-moz-range-thumb {
   background: linear-gradient(180deg, #4cb8ff 0%, #1084eb 100%);
   border-color: #d6eeff;
 }
+html[data-theme="dark"] .stage-surface,
+html[data-theme="dark"] .theater-outer,
+html[data-theme="dark"] #vn-stage,
+html[data-theme="dark"] .lobby-theater,
+html[data-theme="dark"] .lobby-stage {
+  background: linear-gradient(180deg, #0d172a 0%, #09111f 100%);
+  border-color: var(--border);
+}
 html[data-theme="dark"] .stage-surface.bg-zartum-card {
   background-color: #0e192c;
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(28, 52, 92, 0.72) 0%, rgba(15, 28, 52, 0.88) 54%, rgba(9, 17, 34, 0.95) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
+}
+/* Dark Checkered Transparency Grids (Spine, Lightbox, Collectibles, CG & Memory Frames) */
+html[data-theme="dark"] .stage-surface.bg-grid,
+html[data-theme="dark"] .modal-viewer,
+html[data-theme="dark"] .modal-viewer.collectible-view,
+html[data-theme="dark"] .portal-art-stage.cg-mode,
+html[data-theme="dark"] .card-detail-art-frame.memory-mode,
+html[data-theme="dark"] .col-media {
+  background-color: #101a2c;
+  background-image:
+    linear-gradient(45deg, #192842 25%, transparent 25%),
+    linear-gradient(-45deg, #192842 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #192842 75%),
+    linear-gradient(-45deg, transparent 75%, #192842 75%);
+}
+html[data-theme="dark"] #rng-anim-seek {
+  background: #0f1b30;
+  border-color: #29436b;
+}
+html[data-theme="dark"] .lip-bar {
+  background: #192b49;
 }
 
 /* Scenes Sidebar, Composer, ADV Log & Audio Picker */
@@ -12870,6 +12990,46 @@ html[data-theme="dark"] .cue-table select {
   background: #0c1526;
   border-color: #29436b;
   color: var(--ink);
+}
+html[data-theme="dark"] .cue-table input[type="text"]:focus,
+html[data-theme="dark"] .cue-table input[type="number"]:focus,
+html[data-theme="dark"] .cue-table select:focus {
+  background-color: #0f1d35;
+  border-color: var(--cyan);
+}
+html[data-theme="dark"] .cue-table td:first-child {
+  color: #84b5eb;
+}
+html[data-theme="dark"] .composer-cue-btn.empty {
+  color: #7c98be;
+  background: #101c30;
+  border-color: #2c466e;
+}
+html[data-theme="dark"] .cue-dur {
+  color: #7cc9ff;
+  background: rgba(40, 168, 255, 0.16);
+  border-color: rgba(40, 168, 255, 0.36);
+}
+html[data-theme="dark"] .adv-icon-btn {
+  background: rgba(14, 26, 48, 0.88);
+  border-color: rgba(83, 181, 255, 0.72);
+  color: #6cc5ff;
+  box-shadow: 0 2px 10px rgba(2, 8, 22, 0.45);
+}
+html[data-theme="dark"] .adv-icon-btn:hover {
+  background: #183056;
+  border-color: #6cc5ff;
+}
+html[data-theme="dark"] .adv-icon-btn .adv-ico {
+  background-color: #6cc5ff;
+}
+html[data-theme="dark"] .adv-log-btn.voice {
+  color: #6cc5ff;
+  border-color: rgba(40, 168, 255, 0.44);
+}
+html[data-theme="dark"] .talk-avatar {
+  background: #172b4a;
+  color: #eef5ff;
 }
 html[data-theme="dark"] .composer-cue-btn,
 html[data-theme="dark"] .cue-actions .c-test,
@@ -12995,9 +13155,13 @@ html[data-theme="dark"] .ep-char-ep-sub {
   color: var(--navy);
 }
 html[data-theme="dark"] .ep-game-top,
-html[data-theme="dark"] .ep-empty-desc,
-html[data-theme="dark"] .ep-cover-desc {
+html[data-theme="dark"] .ep-empty-desc {
   color: var(--muted);
+}
+html[data-theme="dark"] .ep-cover-desc {
+  background: rgba(16, 28, 48, 0.90);
+  border-color: #28426a;
+  color: #c7dcf7;
 }
 html[data-theme="dark"] .ep-game-num,
 html[data-theme="dark"] .ep-char-ep-var,
@@ -13014,6 +13178,39 @@ html[data-theme="dark"] .ep-browser-nav {
   background: #101c30;
   border-color: var(--border);
 }
+html[data-theme="dark"] .ep-grid-wrap {
+  background: rgba(11, 20, 36, 0.94);
+}
+html[data-theme="dark"] .ep-strip-arrow {
+  background: #162642;
+  border-color: #2c466e;
+  color: #9ec8f8;
+}
+html[data-theme="dark"] .ep-strip-arrow:hover {
+  background: #20385e;
+  border-color: var(--cyan);
+  color: #ffffff;
+}
+html[data-theme="dark"] .ep-part-code,
+html[data-theme="dark"] .ep-date-pill {
+  background: rgba(40, 168, 255, 0.16);
+  border-color: rgba(40, 168, 255, 0.36);
+  color: #7cc9ff;
+}
+html[data-theme="dark"] .ep-arc-select {
+  background-color: #14243e;
+  border-color: #3568a3;
+  color: #7cc9ff;
+}
+html[data-theme="dark"] .ep-game-thumb,
+html[data-theme="dark"] .ep-char-ep-thumb {
+  background: #0d1729;
+  border-color: #253c60;
+}
+html[data-theme="dark"] .ep-char-group-ava {
+  background: #0d1729;
+  border-color: #2c466e;
+}
 
 /* Smart Device (Talk + Tweety) */
 html[data-theme="dark"] .sd-tablet-screen {
@@ -13026,10 +13223,30 @@ html[data-theme="dark"] .sd-holo-tab {
 }
 html[data-theme="dark"] .sd-talk-directory,
 html[data-theme="dark"] .sd-tweety-body,
-html[data-theme="dark"] .talk-phone-screen,
-html[data-theme="dark"] .talk-screen-body {
+html[data-theme="dark"] .talk-phone-screen {
   background: linear-gradient(180deg, #101c30 0%, #0c1525 100%);
   color: var(--ink);
+}
+html[data-theme="dark"] .talk-screen-body {
+  background-color: #141225;
+  background-image:
+    linear-gradient(180deg, rgba(22, 14, 34, 0.72) 0%, rgba(14, 18, 36, 0.80) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bg_talk_bg.png");
+  color: var(--ink);
+}
+html[data-theme="dark"] .talk-call-topic {
+  background: rgba(16, 26, 46, 0.80);
+  border-color: rgba(255, 130, 185, 0.38);
+  color: #ffc2df;
+}
+html[data-theme="dark"] .sd-talk-contact-likes {
+  color: #8ea7cb;
+}
+html[data-theme="dark"] .tw-stat-reply {
+  color: #6cc5ff;
+}
+html[data-theme="dark"] .talk-ctrl-pill.talk-nav-btn {
+  color: #dcebff;
 }
 html[data-theme="dark"] .sd-talk-contact-card,
 html[data-theme="dark"] .tw-overview-card,
@@ -13060,9 +13277,13 @@ html[data-theme="dark"] .talk-toggle-label {
 }
 html[data-theme="dark"] .sd-talk-contact-sub,
 html[data-theme="dark"] .sd-tweety-prev,
-html[data-theme="dark"] .tw-reply-to,
-html[data-theme="dark"] .talk-line-meta {
+html[data-theme="dark"] .tw-reply-to {
   color: var(--muted);
+}
+html[data-theme="dark"] .talk-line-meta {
+  background: rgba(16, 26, 46, 0.80);
+  border-color: rgba(255, 130, 185, 0.36);
+  color: #ffc2df;
 }
 html[data-theme="dark"] .sd-talk-contact-ava,
 html[data-theme="dark"] .tw-avatar,
@@ -13102,6 +13323,16 @@ html[data-theme="dark"] .lobby-speech-btn.active {
   border-color: var(--cyan);
   color: #ffffff;
 }
+html[data-theme="dark"] .lobby-speech-btn.motion {
+  background: rgba(255, 77, 154, 0.16);
+  border-color: rgba(255, 77, 154, 0.46);
+  color: #ff9ec8;
+}
+html[data-theme="dark"] .gallery-sub-kicker {
+  color: #9ec8f8;
+  background: #14243e;
+  border-color: #28426a;
+}
 html[data-theme="dark"] .sub-chips .chip {
   background: #15243e;
   border-color: #284066;
@@ -13119,17 +13350,23 @@ html[data-theme="dark"] .gal-empty-state {
   border-color: var(--border);
   color: var(--ink);
 }
-html[data-theme="dark"] .portraits-mode .gal-media,
-html[data-theme="dark"] .col-media {
-  background: #0c1525;
+html[data-theme="dark"] .portraits-mode .gal-media {
+  background-color: #0e192c;
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(28, 52, 92, 0.72) 0%, rgba(15, 28, 52, 0.88) 56%, rgba(9, 17, 34, 0.95) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
 }
 html[data-theme="dark"] .audio-bank-bar,
 html[data-theme="dark"] .voice-pane,
 html[data-theme="dark"] .audio-mini-split,
-html[data-theme="dark"] .mini-ch-card {
+html[data-theme="dark"] .mini-ch-card,
+html[data-theme="dark"] .ggx-mini-player {
   background: #101c30;
   border-color: var(--border);
   color: var(--ink);
+}
+html[data-theme="dark"] .ggx-mini-player .ggx-seek-bg {
+  background: #243c60;
 }
 
 /* About Tab & Preferences Controls */
@@ -13145,8 +13382,7 @@ html[data-theme="dark"] .about-lead,
 html[data-theme="dark"] .about-card-text {
   color: #b5cae8;
 }
-html[data-theme="dark"] .about-game-pill,
-html[data-theme="dark"] .about-pref-hint {
+html[data-theme="dark"] .about-game-pill {
   color: #7cc9ff;
   background: rgba(40, 168, 255, 0.15);
   border-color: rgba(40, 168, 255, 0.34);
@@ -13235,15 +13471,19 @@ html[data-theme="dark"] .mobile-nav-drawer {
   border-right-color: var(--border);
 }
 html[data-theme="dark"] .mobile-nav-item {
-  color: #c8defa;
+  background: #14223a;
+  border-color: #263e64;
+  color: #d6e6fb;
 }
 html[data-theme="dark"] .mobile-nav-item:hover {
-  background: rgba(40, 168, 255, 0.14);
+  background: rgba(40, 168, 255, 0.16);
+  border-color: #3f7ec8;
   color: #ffffff;
 }
 html[data-theme="dark"] .mobile-nav-item.active {
   background: rgba(40, 168, 255, 0.24);
-  color: #82ceff;
+  border-color: var(--cyan);
+  color: #8ad0ff;
 }
 html[data-theme="dark"] .mobile-nav-foot,
 html[data-theme="dark"] .mobile-device-pill,
@@ -13254,11 +13494,78 @@ html[data-theme="dark"] .mobile-tab-list-btn {
   color: var(--ink);
 }
 
+html[data-theme="dark"] .mobile-nav-head,
+html[data-theme="dark"] .modal-head {
+  background-color: #0b2449;
+  background-image:
+    linear-gradient(95deg, rgba(8, 36, 82, 0.90) 0%, rgba(11, 66, 122, 0.80) 60%, rgba(10, 82, 108, 0.86) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png");
+  border-bottom-color: rgba(86, 188, 255, 0.34);
+}
+html[data-theme="dark"] .mobile-tab-list-btn:active {
+  background: #1d3356;
+  border-color: var(--cyan);
+}
+html[data-theme="dark"] .ggx-select-handle {
+  background: #345484;
+}
+
 /* Modals: Card Detail, Import Modal & Lightbox Sheet */
 html[data-theme="dark"] .modal-sheet {
   background: #101c30;
   border-color: #2b456e;
   color: var(--ink);
+}
+html[data-theme="dark"] .card-detail-body {
+  background-color: color-mix(in srgb, var(--char-color, #28a8ff) 14%, #0f1b30);
+  background-image:
+    radial-gradient(circle at 42% 45%, color-mix(in srgb, var(--char-color, #28a8ff) 20%, rgba(18, 32, 56, 0.86)) 0%, rgba(13, 24, 44, 0.92) 58%, rgba(9, 17, 32, 0.96) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
+}
+html[data-theme="dark"] .card-detail-art-frame {
+  background-color: color-mix(in srgb, var(--char-color, #28a8ff) 12%, #0d1729);
+  background-image:
+    radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--char-color, #28a8ff) 18%, rgba(20, 36, 62, 0.82)) 0%, rgba(12, 22, 40, 0.92) 56%, rgba(8, 16, 30, 0.96) 100%),
+    url("https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/pattern.png");
+  border-color: #2c466e;
+  box-shadow: 0 12px 30px rgba(2, 8, 22, 0.52);
+}
+html[data-theme="dark"] .cd-badge-rar.rar-ssr {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.28) 0%, rgba(236, 72, 153, 0.24) 52%, rgba(56, 189, 248, 0.26) 100%);
+  color: #e9d5ff;
+  border-color: rgba(192, 132, 252, 0.55);
+}
+html[data-theme="dark"] .cd-badge-rar.rar-sr {
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.26) 0%, rgba(180, 83, 9, 0.22) 100%);
+  color: #fde68a;
+  border-color: rgba(245, 185, 53, 0.52);
+}
+html[data-theme="dark"] .cd-badge-rar.rar-r {
+  background: rgba(40, 168, 255, 0.20);
+  color: #93d5ff;
+  border-color: rgba(86, 182, 255, 0.48);
+}
+html[data-theme="dark"] .cd-badge-rar.rar-ur,
+html[data-theme="dark"] .cd-badge-rar.rar-lr {
+  background: rgba(255, 77, 154, 0.22);
+  color: #ffadd0;
+  border-color: rgba(255, 108, 174, 0.52);
+}
+html[data-theme="dark"] .cd-badge-story {
+  background: rgba(40, 168, 255, 0.16);
+  color: #82ceff;
+  border-color: rgba(40, 168, 255, 0.40);
+}
+html[data-theme="dark"] .import-dest-lbl,
+html[data-theme="dark"] .import-pct-lbl,
+html[data-theme="dark"] .import-stat-tile.st-new .import-stat-v {
+  color: #6cc5ff;
+}
+html[data-theme="dark"] .import-stat-tile.st-skip .import-stat-v {
+  color: #6ee7b7;
+}
+html[data-theme="dark"] .import-stat-k {
+  color: #8ea7cb;
 }
 html[data-theme="dark"] .cd-media-tabs {
   background: #0d1729;
