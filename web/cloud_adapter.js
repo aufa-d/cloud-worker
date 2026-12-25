@@ -270,17 +270,18 @@
       let overlay = document.getElementById("ggx-stepup-modal");
       if (overlay) overlay.remove();
 
+      const isDark = document.documentElement.dataset.theme === "dark";
       overlay = document.createElement("div");
       overlay.id = "ggx-stepup-modal";
       overlay.style.cssText =
-        "position:fixed;inset:0;z-index:10040;background:rgba(8,18,34,0.68);" +
+        "position:fixed;inset:0;z-index:10040;background:rgba(6,14,28,0.72);" +
         "display:flex;align-items:center;justify-content:center;padding:16px;";
       overlay.innerHTML = `
-        <div style="background:#ffffff;color:#12253f;border-radius:14px;padding:20px 22px;max-width:380px;width:100%;box-shadow:0 18px 48px rgba(0,0,0,0.35);text-align:center;">
+        <div style="background:${isDark ? "#121f36" : "#ffffff"};color:${isDark ? "#e6f0ff" : "#12253f"};border:1.5px solid ${isDark ? "#29436b" : "#cfe0f4"};border-radius:14px;padding:20px 22px;max-width:380px;width:100%;box-shadow:0 18px 48px rgba(0,0,0,0.42);text-align:center;">
           <div style="font-size:16px;font-weight:800;margin-bottom:6px;">Verification Required</div>
-          <div id="ggx-stepup-sub" style="font-size:13px;color:#4a607a;margin-bottom:14px;"></div>
+          <div id="ggx-stepup-sub" style="font-size:13px;color:${isDark ? "#94add0" : "#4a607a"};margin-bottom:14px;"></div>
           <div id="ggx-stepup-widget" style="display:flex;justify-content:center;min-height:68px;margin-bottom:12px;"></div>
-          <button type="button" id="ggx-stepup-cancel" style="padding:7px 16px;border-radius:8px;border:1px solid #cad8ea;background:#f4f8fd;color:#274469;font-weight:700;cursor:pointer;">Cancel</button>
+          <button type="button" id="ggx-stepup-cancel" style="padding:7px 16px;border-radius:8px;border:1px solid ${isDark ? "#2c466e" : "#cad8ea"};background:${isDark ? "#182946" : "#f4f8fd"};color:${isDark ? "#dce9ff" : "#274469"};font-weight:700;cursor:pointer;">Cancel</button>
         </div>
       `;
       document.body.appendChild(overlay);
@@ -307,6 +308,7 @@
       try {
         widgetId = window.turnstile.render(overlay.querySelector("#ggx-stepup-widget"), {
           sitekey: TURNSTILE_SITE_KEY,
+          theme: isDark ? "dark" : "light",
           callback: (tok) => done(tok),
           "error-callback": () => done(""),
         });
@@ -1101,6 +1103,7 @@
           wrap.dataset.rendered = "1";
           turnstileWidgetId = window.turnstile.render(wrap, {
             sitekey: TURNSTILE_SITE_KEY,
+            theme: document.documentElement.dataset.theme === "dark" ? "dark" : "light",
             callback: (tok) => {
               turnstileToken = tok;
             },

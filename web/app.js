@@ -4027,8 +4027,12 @@
     return keys;
   }
 
+  let _paneLeaveTimer = null;
+  let _paneLeaveToken = 0;
+
   function switchTab(tab) {
     const prevTab = $(".tab-pane.active")?.id?.replace(/^pane-/, "") || "";
+    const prevPaneEl = prevTab ? $(`#pane-${prevTab}`) : null;
     if (tab === "collectibles") {
       tab = "gallery";
       state.galleryGroup = "collectibles";
@@ -4036,10 +4040,32 @@
       state.galleryLimit = 120;
       $$("#gallery-filters .chip").forEach((c) => c.classList.toggle("active", c.dataset.group === "collectibles"));
     }
+    if (_paneLeaveTimer) {
+      clearTimeout(_paneLeaveTimer);
+      _paneLeaveTimer = null;
+    }
+    _paneLeaveToken += 1;
+    $$(".tab-pane.is-leaving").forEach((el) => el.classList.remove("is-leaving"));
+
     $("#btn-scroll-top")?.classList.add("hidden");
     $$("#main-tabs .nav-pill").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $$("#mobile-nav-list .mobile-nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $$(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `pane-${tab}`));
+
+    if (prevPaneEl && prevTab && prevTab !== tab && (tab === "scene" || prevTab === "scene")) {
+      const leaveTok = _paneLeaveToken;
+      prevPaneEl.classList.add("is-leaving");
+      const clearLeave = () => {
+        if (leaveTok !== _paneLeaveToken) return;
+        prevPaneEl.classList.remove("is-leaving");
+        if (_paneLeaveTimer) {
+          clearTimeout(_paneLeaveTimer);
+          _paneLeaveTimer = null;
+        }
+      };
+      prevPaneEl.addEventListener("animationend", clearLeave, { once: true });
+      _paneLeaveTimer = setTimeout(clearLeave, 240);
+    }
     if (typeof _closeMobileOverlays === "function") _closeMobileOverlays();
     if (tab === "about" && typeof renderAboutPage === "function") renderAboutPage();
     if (tab === "characters" && !_lazyTabsReady.characters && state.index) {
@@ -4187,13 +4213,23 @@
   }
 
   // ==================== BOOTSTRAP ====================
+  let _rawIndex = null;
+  let _rawActiveSceneDetail = null;
+  const _rawTalkCache = new Map();
+
   async function fetchIndex() {
     const appLoader = $("#app-zartum-loader");
     appLoader?.classList.remove("hidden");
     try {
       const res = await fetch("/api/index");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      state.index = await res.json();
+      _rawIndex = await res.json();
+      if (window.GGXLocale) {
+        await window.GGXLocale.ensureLocalePack(window.GGXLocale.getLang());
+        state.index = window.GGXLocale.localizeIndex(_rawIndex);
+      } else {
+        state.index = _rawIndex;
+      }
 
       populateSelectors();
       renderWikiHome();
@@ -6750,7 +6786,9 @@
     container.innerHTML = `<div class="hint-text" style="padding:10px">Loading Tweety conversation...</div>`;
     try {
       const res = await fetch(`/api/talk/${encodeURIComponent(talkId)}`);
-      const data = await res.json();
+      const rawData = await res.json();
+      _rawTalkCache.set(String(talkId), rawData);
+      const data = window.GGXLocale ? window.GGXLocale.localizeTalk(talkId, rawData) : rawData;
       container.innerHTML = `<div class="talk-inline-head"><strong>${escapeHtml(data.title)}</strong><button class="btn tiny">Close</button></div>`;
       container.querySelector("button").addEventListener("click", () => container.classList.add("hidden"));
       container.appendChild(_renderTalkThreadDom(data));
@@ -6771,7 +6809,9 @@
     root.innerHTML = `<div class="wiki-article-header"><h1 class="wiki-h1">${escapeHtml(tkSummary.title)}</h1><div class="wiki-ruby">Tweety · ${tkSummary.messageCount} messages</div></div><div id="talk-thread-mount"><div class="hint-text">Loading conversation...</div></div>`;
     try {
       const res = await fetch(`/api/talk/${encodeURIComponent(tkSummary.id)}`);
-      const data = await res.json();
+      const rawData = await res.json();
+      _rawTalkCache.set(String(tkSummary.id), rawData);
+      const data = window.GGXLocale ? window.GGXLocale.localizeTalk(tkSummary.id, rawData) : rawData;
       const mount = $("#talk-thread-mount");
       if (mount) {
         mount.innerHTML = "";
@@ -9006,7 +9046,9 @@
     try {
       const res = await fetch(`/api/talk/${encodeURIComponent(talkId)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const rawData = await res.json();
+      _rawTalkCache.set(String(talkId), rawData);
+      const data = window.GGXLocale ? window.GGXLocale.localizeTalk(talkId, rawData) : rawData;
       if (reqTok !== smartDevice.tweetyReqToken) return;
       if (bodyEl) {
         bodyEl.innerHTML = "";
@@ -11932,7 +11974,10 @@
     let detail;
     try {
       const res = await fetch(`/api/scene/${encodeURIComponent(scMeta.id)}`);
-      detail = await res.json();
+      const rawDetail = await res.json();
+      if (token !== state.scenePlayToken) return;
+      _rawActiveSceneDetail = rawDetail;
+      detail = window.GGXLocale ? window.GGXLocale.localizeScene(scMeta.id, rawDetail) : rawDetail;
     } finally {
       if (token === state.scenePlayToken) vnLoader?.classList.add("hidden");
     }
@@ -15814,6 +15859,622 @@
     }
   });
 
+  // ==================== THEME & FULL-SCOPE LOCALIZATION ====================
+  const GGX_THEME_KEY = "ggx_theme";
+  const GGX_LANG_KEY = "ggx_lang";
+
+  const _localeRegistry = new Map([
+    [
+      "en",
+      {
+        code: "en",
+        label: "English",
+        ui: {
+          "nav.home": "Home",
+          "nav.characters": "Characters",
+          "nav.episodes": "Episodes",
+          "nav.scene": "Scenes",
+          "nav.smartDevice": "Smart Device",
+          "nav.lobby": "Lobby",
+          "nav.spine": "Spine",
+          "nav.gallery": "Gallery",
+          "nav.audio": "Audio",
+          "nav.about": "About",
+          "about.modules.title": "Modules",
+          "about.modules.charsTitle": "Characters & Episodes",
+          "about.modules.charsDesc": "Student profiles, squad rosters, card stats, memories, and full Main Story & Event episode browser.",
+          "about.modules.scenesTitle": "Scenes & Composer",
+          "about.modules.scenesDesc": "ADV scene player with multi-actor Spine, cockpit views, reactions, VFX, voice sync, and capture.",
+          "about.modules.sdTitle": "Smart Device & Lobby",
+          "about.modules.sdDesc": "Interactive Talk voice calls, Tweety threads, and customizable Spine or artwork Lobby stage.",
+          "about.modules.mediaTitle": "Spine, Gallery & Audio",
+          "about.modules.mediaDesc": "Spine animation inspector (including MG Units & H-CG), artwork gallery, and lossless audio player.",
+          "about.importer.title": "Data Importer",
+          "about.importer.desc": "Import or update PC game files into GGXView. Unchanged files are skipped via MD5 check.",
+          "about.importer.mobileNote": "Open GGXView on PC to import or update local game files.",
+          "about.importer.openBtn": "Open Asset Importer",
+          "about.prefs.title": "Preferences",
+          "prefs.theme.label": "Theme",
+          "prefs.theme.light": "Light",
+          "prefs.theme.auto": "Auto",
+          "prefs.theme.dark": "Dark",
+          "prefs.lang.label": "Language",
+        },
+        strings: null,
+        domains: null,
+        scenes: null,
+        talks: null,
+        index: null,
+      },
+    ],
+  ]);
+  const _localePackLoaders = [];
+  const _loadedPackCodes = new Set(["en"]);
+
+  let _activeLang = "en";
+  try {
+    const savedLang = localStorage.getItem(GGX_LANG_KEY);
+    if (savedLang && _localeRegistry.has(savedLang)) _activeLang = savedLang;
+  } catch (_) {}
+
+  function _hasDataOverrides(pack) {
+    return Boolean(pack && (pack.strings || pack.domains || pack.scenes || pack.talks || pack.index));
+  }
+
+  function _trStr(pack, val, domain = "", id = "") {
+    if (typeof val !== "string" || !val) return val;
+    if (domain && id && pack?.domains?.[domain] && Object.prototype.hasOwnProperty.call(pack.domains[domain], id)) {
+      return pack.domains[domain][id];
+    }
+    if (pack?.strings && Object.prototype.hasOwnProperty.call(pack.strings, val)) {
+      return pack.strings[val];
+    }
+    return val;
+  }
+
+  function _mapTextFields(obj, pack, fields, domain = "", idPrefix = "") {
+    if (!obj || typeof obj !== "object") return obj;
+    const out = { ...obj };
+    for (const f of fields) {
+      if (typeof out[f] === "string" && out[f]) {
+        const key = idPrefix ? `${idPrefix}.${f}` : "";
+        out[f] = _trStr(pack, out[f], domain, key);
+      }
+    }
+    return out;
+  }
+
+  function _localizeEpisodeList(list, pack, domain) {
+    if (!Array.isArray(list)) return list;
+    return list.map((ep) => {
+      const id = ep?.episodeId ?? ep?.sceneId ?? ep?.id ?? "";
+      return _mapTextFields(ep, pack, ["title", "subtitle", "description", "charName", "charVariant", "teamName"], domain, String(id));
+    });
+  }
+
+  function _localizeIndex(rawIndex, lang = _activeLang) {
+    if (!rawIndex || typeof rawIndex !== "object") return rawIndex;
+    const pack = _localeRegistry.get(lang);
+    if (!_hasDataOverrides(pack)) return rawIndex;
+
+    const out = { ...rawIndex };
+
+    if (Array.isArray(rawIndex.characterHubs)) {
+      out.characterHubs = rawIndex.characterHubs.map((h) => {
+        const hid = String(h?.baseId ?? h?.id ?? "");
+        const nh = _mapTextFields(
+          h,
+          pack,
+          ["name", "fullName", "title", "teamName", "profile", "bio", "description", "tagline", "quote", "affiliation", "grade", "birthday"],
+          "characters",
+          hid
+        );
+        if (Array.isArray(h.variants)) {
+          nh.variants = h.variants.map((v) => {
+            const vid = String(v?.id ?? v?.cardId ?? "");
+            const nv = _mapTextFields(v, pack, ["name", "title", "subtitle", "variantTitle", "quote", "description"], "cards", vid);
+            if (Array.isArray(v.skills)) {
+              nv.skills = v.skills.map((sk, idx) =>
+                _mapTextFields(sk, pack, ["name", "title", "description", "desc"], "skills", `${vid}_${sk?.id ?? idx}`)
+              );
+            }
+            return nv;
+          });
+        }
+        if (Array.isArray(h.cards)) {
+          nh.cards = h.cards.map((c) => {
+            const cid = String(c?.id ?? c?.cardId ?? "");
+            const nc = _mapTextFields(c, pack, ["name", "title", "subtitle", "quote", "description"], "cards", cid);
+            if (Array.isArray(c.skills)) {
+              nc.skills = c.skills.map((sk, idx) =>
+                _mapTextFields(sk, pack, ["name", "title", "description", "desc"], "skills", `${cid}_${sk?.id ?? idx}`)
+              );
+            }
+            return nc;
+          });
+        }
+        if (Array.isArray(h.illustrations)) {
+          nh.illustrations = h.illustrations.map((il) =>
+            _mapTextFields(il, pack, ["title", "label", "subtitle"], "illustrations", String(il?.key || ""))
+          );
+        }
+        return nh;
+      });
+    }
+
+    if (Array.isArray(rawIndex.memoryCards)) {
+      out.memoryCards = rawIndex.memoryCards.map((mc) => {
+        const mid = String(mc?.id ?? "");
+        const nm = _mapTextFields(mc, pack, ["name", "title", "subtitle", "quote", "description"], "memoryCards", mid);
+        if (Array.isArray(mc.skills)) {
+          nm.skills = mc.skills.map((sk, idx) =>
+            _mapTextFields(sk, pack, ["name", "title", "description", "desc"], "skills", `mc_${mid}_${sk?.id ?? idx}`)
+          );
+        }
+        return nm;
+      });
+    }
+
+    if (rawIndex.episodeCatalog && typeof rawIndex.episodeCatalog === "object") {
+      const cat = { ...rawIndex.episodeCatalog };
+      if (Array.isArray(cat.chapters)) {
+        cat.chapters = cat.chapters.map((ch) => {
+          const nch = _mapTextFields(ch, pack, ["title", "subtitle", "description"], "chapters", String(ch?.id ?? ""));
+          if (Array.isArray(ch.parts)) {
+            nch.parts = ch.parts.map((pt) => {
+              const npt = _mapTextFields(pt, pack, ["title", "code", "description"], "parts", String(pt?.id ?? ""));
+              if (Array.isArray(pt.episodes)) {
+                npt.episodes = _localizeEpisodeList(pt.episodes, pack, "episodes");
+              }
+              return npt;
+            });
+          }
+          return nch;
+        });
+      }
+      if (Array.isArray(cat.events)) {
+        cat.events = cat.events.map((ev) => {
+          const nev = _mapTextFields(ev, pack, ["title", "subtitle", "description"], "events", String(ev?.id ?? ""));
+          if (Array.isArray(ev.episodes)) {
+            nev.episodes = _localizeEpisodeList(ev.episodes, pack, "episodes");
+          }
+          return nev;
+        });
+      }
+      for (const k of ["characterEpisodes", "dateEpisodes", "memoryCardEpisodes", "memoryEpisodes", "otherEpisodes"]) {
+        if (Array.isArray(cat[k])) cat[k] = _localizeEpisodeList(cat[k], pack, "episodes");
+      }
+      out.episodeCatalog = cat;
+    }
+
+    if (Array.isArray(rawIndex.scenes)) {
+      out.scenes = rawIndex.scenes.map((sc) =>
+        _mapTextFields(sc, pack, ["title", "subtitle", "category", "episodeTitle"], "scenes", String(sc?.id ?? ""))
+      );
+    }
+
+    if (Array.isArray(rawIndex.talks)) {
+      out.talks = rawIndex.talks.map((tk) =>
+        _mapTextFields(tk, pack, ["title", "preview", "charName", "teamName"], "talks", String(tk?.id ?? ""))
+      );
+    }
+
+    if (Array.isArray(rawIndex.homeScenarios)) {
+      out.homeScenarios = rawIndex.homeScenarios.map((hs) => {
+        const hid = String(hs?.id ?? "");
+        const nh = _mapTextFields(hs, pack, ["title", "subtitle", "charName"], "homeScenarios", hid);
+        if (Array.isArray(hs.lines)) {
+          nh.lines = hs.lines.map((ln, idx) =>
+            _mapTextFields(ln, pack, ["text", "subtitle", "speaker"], "homeScenarios", `${hid}.line.${idx}`)
+          );
+        }
+        return nh;
+      });
+    }
+
+    if (Array.isArray(rawIndex.lobbyUnits)) {
+      out.lobbyUnits = rawIndex.lobbyUnits.map((u) => {
+        const uid = String(u?.id ?? u?.spineKey ?? "");
+        const nu = _mapTextFields(u, pack, ["title", "speaker", "variantTitle", "teamName", "categoryLabel"], "lobby", uid);
+        if (Array.isArray(u.speeches)) {
+          nu.speeches = u.speeches.map((sp, idx) =>
+            _mapTextFields(sp, pack, ["text", "label", "title", "subtitle"], "lobby", `${uid}.sp.${idx}`)
+          );
+        }
+        return nu;
+      });
+    }
+
+    if (Array.isArray(rawIndex.bgm)) {
+      out.bgm = rawIndex.bgm.map((b) =>
+        _mapTextFields(b, pack, ["title", "artist", "category"], "bgm", String(b?.key ?? ""))
+      );
+    }
+
+    if (Array.isArray(rawIndex.illustrations)) {
+      out.illustrations = rawIndex.illustrations.map((il) =>
+        _mapTextFields(il, pack, ["title", "label", "subtitle", "groupLabel"], "illustrations", String(il?.key ?? ""))
+      );
+    }
+
+    if (Array.isArray(rawIndex.spines)) {
+      out.spines = rawIndex.spines.map((sp) =>
+        _mapTextFields(sp, pack, ["label", "title", "category", "teamName"], "spines", String(sp?.key ?? ""))
+      );
+    }
+
+    if (Array.isArray(rawIndex.guides)) {
+      out.guides = rawIndex.guides.map((g, idx) => {
+        const gid = String(g?.id ?? idx);
+        const ng = _mapTextFields(g, pack, ["title", "subtitle", "summary", "content"], "guides", gid);
+        if (Array.isArray(g.sections)) {
+          ng.sections = g.sections.map((s, si) =>
+            _mapTextFields(s, pack, ["title", "heading", "body", "text"], "guides", `${gid}.s.${si}`)
+          );
+        }
+        return ng;
+      });
+    }
+
+    if (rawIndex.namedCategories && typeof rawIndex.namedCategories === "object") {
+      const nc = { ...rawIndex.namedCategories };
+      if (Array.isArray(nc.teams)) {
+        nc.teams = nc.teams.map((t) => _mapTextFields(t, pack, ["name", "title", "description"], "teams", String(t?.id ?? t?.name ?? "")));
+      }
+      out.namedCategories = nc;
+    }
+
+    return out;
+  }
+
+  function _localizeScene(sceneId, rawScene, lang = _activeLang) {
+    if (!rawScene || typeof rawScene !== "object") return rawScene;
+    const pack = _localeRegistry.get(lang);
+    if (!_hasDataOverrides(pack)) return rawScene;
+
+    const sid = String(sceneId ?? rawScene.id ?? "");
+    const sceneOv = pack.scenes?.[sid] || null;
+    const out = _mapTextFields(rawScene, pack, ["title", "subtitle"], "scenes", sid);
+    if (sceneOv?.title) out.title = sceneOv.title;
+    if (sceneOv?.subtitle) out.subtitle = sceneOv.subtitle;
+
+    if (Array.isArray(rawScene.frames)) {
+      out.frames = rawScene.frames.map((fr, idx) => {
+        const fOv = sceneOv?.frames?.[idx] || (fr?.id != null ? sceneOv?.frames?.[String(fr.id)] : null) || null;
+        const nf = _mapTextFields(fr, pack, ["speaker", "name", "team", "subtitle", "text", "title", "caption"], "scenes", `${sid}.f.${idx}`);
+        if (fOv) {
+          for (const k of ["speaker", "name", "team", "subtitle", "text", "title", "caption"]) {
+            if (typeof fOv[k] === "string") nf[k] = fOv[k];
+          }
+        }
+        if (Array.isArray(fr.choices)) {
+          nf.choices = fr.choices.map((ch, ci) => {
+            if (typeof ch === "string") return fOv?.choices?.[ci] ?? _trStr(pack, ch, "scenes", `${sid}.f.${idx}.c.${ci}`);
+            const nch = _mapTextFields(ch, pack, ["text", "label"], "scenes", `${sid}.f.${idx}.c.${ci}`);
+            if (typeof fOv?.choices?.[ci] === "string") nch.text = fOv.choices[ci];
+            return nch;
+          });
+        }
+        return nf;
+      });
+    }
+    return out;
+  }
+
+  function _localizeTalk(talkId, rawTalk, lang = _activeLang) {
+    if (!rawTalk || typeof rawTalk !== "object") return rawTalk;
+    const pack = _localeRegistry.get(lang);
+    if (!_hasDataOverrides(pack)) return rawTalk;
+
+    const tid = String(talkId ?? rawTalk.id ?? "");
+    const talkOv = pack.talks?.[tid] || null;
+    const out = _mapTextFields(rawTalk, pack, ["title", "preview"], "talks", tid);
+    if (talkOv?.title) out.title = talkOv.title;
+
+    if (Array.isArray(rawTalk.messages)) {
+      out.messages = rawTalk.messages.map((m, idx) => {
+        const mOv = talkOv?.messages?.[idx] || (m?.id != null ? talkOv?.messages?.[String(m.id)] : null) || null;
+        const nm = _mapTextFields(m, pack, ["speaker", "name", "text", "replyTo"], "talks", `${tid}.m.${idx}`);
+        if (mOv) {
+          for (const k of ["speaker", "name", "text", "replyTo"]) {
+            if (typeof mOv[k] === "string") nm[k] = mOv[k];
+          }
+        }
+        if (Array.isArray(m.choices)) {
+          nm.choices = m.choices.map((ch, ci) => {
+            if (typeof ch === "string") return mOv?.choices?.[ci] ?? _trStr(pack, ch, "talks", `${tid}.m.${idx}.c.${ci}`);
+            const nch = _mapTextFields(ch, pack, ["text", "label"], "talks", `${tid}.m.${idx}.c.${ci}`);
+            if (typeof mOv?.choices?.[ci] === "string") nch.text = mOv.choices[ci];
+            return nch;
+          });
+        }
+        return nm;
+      });
+    }
+    return out;
+  }
+
+  function _uiText(key, fallback = "", vars = null) {
+    const cur = _localeRegistry.get(_activeLang);
+    const en = _localeRegistry.get("en");
+    let text = cur?.ui?.[key] ?? en?.ui?.[key] ?? fallback ?? key;
+    if (vars && typeof vars === "object") {
+      for (const [vk, vv] of Object.entries(vars)) {
+        text = text.replace(new RegExp(`\\{${vk}\\}`, "g"), String(vv));
+      }
+    }
+    return text;
+  }
+
+  function _applyUiTranslations(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (!k) return;
+      const val = _uiText(k, el.textContent || "");
+      if (val) el.textContent = val;
+    });
+    root.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-placeholder");
+      if (!k) return;
+      const val = _uiText(k, el.getAttribute("placeholder") || "");
+      if (val) el.setAttribute("placeholder", val);
+    });
+    root.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-title");
+      if (!k) return;
+      const val = _uiText(k, el.getAttribute("title") || "");
+      if (val) el.setAttribute("title", val);
+    });
+    root.querySelectorAll("[data-i18n-aria-label]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-aria-label");
+      if (!k) return;
+      const val = _uiText(k, el.getAttribute("aria-label") || "");
+      if (val) el.setAttribute("aria-label", val);
+    });
+  }
+
+  function _syncLanguageDropdown() {
+    const sel = $("#pref-language-select");
+    if (!sel) return;
+    const existing = new Set(Array.from(sel.options).map((o) => o.value));
+    for (const [code, loc] of _localeRegistry.entries()) {
+      if (!existing.has(code)) {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = loc.label || code;
+        sel.appendChild(opt);
+      }
+    }
+    sel.value = _activeLang;
+    if (sel.__ggxEntry) _syncThemedSelectEntry(sel.__ggxEntry);
+  }
+
+  function _rerenderAllForLanguage() {
+    _applyUiTranslations(document);
+    if (window.GGXTheme) window.GGXTheme.refreshStatus();
+    if (!_rawIndex) return;
+
+    state.index = _localizeIndex(_rawIndex, _activeLang);
+    populateSelectors();
+    renderWikiHome();
+    renderSpineList();
+    renderSceneList();
+    if (typeof populateLobbySelectors === "function") populateLobbySelectors();
+    if (_lazyTabsReady.characters) {
+      renderHubSidebar();
+      if (state.activeHubBaseId) openCharacterHub(state.activeHubBaseId, false);
+    }
+    if (_lazyTabsReady.episodes && typeof renderEpisodesPage === "function") renderEpisodesPage();
+    if (_lazyTabsReady.gallery && typeof renderGallery === "function") renderGallery();
+    if (_lazyTabsReady.audio && typeof renderAudioArchive === "function") renderAudioArchive();
+    if (_lazyTabsReady.lobby && typeof renderLobbyList === "function") renderLobbyList();
+    if (_lazyTabsReady.smartDevice && typeof renderSmartDeviceList === "function") {
+      renderSmartDeviceList();
+      if (smartDevice.app === "tweety" && smartDevice.activeTalkId && _rawTalkCache.has(String(smartDevice.activeTalkId))) {
+        const bodyEl = $("#sd-tweety-body");
+        if (bodyEl) {
+          bodyEl.innerHTML = "";
+          bodyEl.appendChild(_renderTweetyThreadDom(_localizeTalk(smartDevice.activeTalkId, _rawTalkCache.get(String(smartDevice.activeTalkId)), _activeLang)));
+        }
+      }
+    }
+    if (state.activeSceneMeta && _rawActiveSceneDetail) {
+      const updatedMeta = (state.index.scenes || []).find((s) => s.id === state.activeSceneMeta.id) || state.activeSceneMeta;
+      state.activeSceneMeta = updatedMeta;
+      const locDetail = _localizeScene(updatedMeta.id, _rawActiveSceneDetail, _activeLang);
+      state.activeSceneDetail = locDetail;
+      $("#active-scene-title").textContent = updatedMeta.title && !updatedMeta.title.startsWith("Scene ") ? updatedMeta.title : (updatedMeta.title || updatedMeta.id);
+      const prevIdx = state.scenePlayIndex || 0;
+      state.composerCues = buildSceneCuesFromOriginal(updatedMeta, locDetail);
+      renderComposerTable();
+      const curCue = state.composerCues[Math.min(prevIdx, Math.max(0, state.composerCues.length - 1))];
+      if (curCue) {
+        const spkEl = $("#vn-speaker");
+        const txtEl = $("#vn-text");
+        const teamEl = $("#vn-team-tag");
+        if (spkEl) spkEl.textContent = curCue.speaker || "";
+        if (teamEl) {
+          teamEl.textContent = curCue.speaker && curCue.team ? curCue.team : "";
+          teamEl.classList.toggle("hidden", !(curCue.speaker && curCue.team));
+        }
+        if (txtEl && curCue.subtitle != null) {
+          _stopTypewriter();
+          state.typewriterFullText = curCue.subtitle || "";
+          state.typewriterDone = true;
+          txtEl.textContent = curCue.subtitle || "";
+        }
+      }
+    }
+    _syncAllThemedSelects();
+  }
+
+  async function _ensureLocalePack(lang) {
+    if (_loadedPackCodes.has(lang)) return;
+    for (const loader of _localePackLoaders) {
+      try {
+        const pack = await loader(lang);
+        if (pack && typeof pack === "object") {
+          const prev = _localeRegistry.get(lang) || { code: lang, label: pack.label || lang, ui: {} };
+          _localeRegistry.set(lang, {
+            ...prev,
+            label: pack.label || prev.label,
+            ui: { ...(prev.ui || {}), ...(pack.ui || {}) },
+            strings: pack.strings || prev.strings || null,
+            domains: pack.domains || prev.domains || null,
+            scenes: pack.scenes || prev.scenes || null,
+            talks: pack.talks || prev.talks || null,
+            index: pack.index || prev.index || null,
+          });
+          _loadedPackCodes.add(lang);
+          return;
+        }
+      } catch (_) {}
+    }
+  }
+
+  window.GGXLocale = {
+    getLang: () => _activeLang,
+    getAvailable: () => Array.from(_localeRegistry.values()).map(({ code, label }) => ({ code, label })),
+    ui: _uiText,
+    applyUiTranslations: _applyUiTranslations,
+    localizeIndex: _localizeIndex,
+    localizeScene: _localizeScene,
+    localizeTalk: _localizeTalk,
+    ensureLocalePack: _ensureLocalePack,
+    registerPackLoader: (fn) => {
+      if (typeof fn === "function") _localePackLoaders.push(fn);
+    },
+    registerLocale: (code, def = {}) => {
+      const c = String(code || "").trim();
+      if (!c) return;
+      const prev = _localeRegistry.get(c) || { code: c, label: def.label || c, ui: {} };
+      _localeRegistry.set(c, {
+        ...prev,
+        label: def.label || prev.label,
+        ui: { ...(prev.ui || {}), ...(def.ui || {}) },
+        strings: def.strings ?? prev.strings ?? null,
+        domains: def.domains ?? prev.domains ?? null,
+        scenes: def.scenes ?? prev.scenes ?? null,
+        talks: def.talks ?? prev.talks ?? null,
+        index: def.index ?? prev.index ?? null,
+      });
+      if (_hasDataOverrides(def) || def.ui) _loadedPackCodes.add(c);
+      _syncLanguageDropdown();
+    },
+    setLang: async (lang) => {
+      const next = _localeRegistry.has(lang) ? lang : "en";
+      _activeLang = next;
+      try { localStorage.setItem(GGX_LANG_KEY, next); } catch (_) {}
+      document.documentElement.lang = next;
+      await _ensureLocalePack(next);
+      _syncLanguageDropdown();
+      _rerenderAllForLanguage();
+      window.dispatchEvent(new CustomEvent("ggx:languagechange", { detail: { lang: next } }));
+      return next;
+    },
+  };
+
+  // Theme controller (default: "light", cached in localStorage, live OS tracking when "auto")
+  const _themeMediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  let _themeMode = "light";
+  try {
+    const savedTheme = localStorage.getItem(GGX_THEME_KEY);
+    if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "auto") {
+      _themeMode = savedTheme;
+    }
+  } catch (_) {}
+
+  function _resolveTheme(mode) {
+    if (mode === "auto") {
+      return _themeMediaQuery && _themeMediaQuery.matches ? "dark" : "light";
+    }
+    return mode === "dark" ? "dark" : "light";
+  }
+
+  function _updateThemeUi(mode, resolved) {
+    const sw = $("#pref-theme-switch");
+    if (sw) {
+      sw.dataset.mode = mode;
+      sw.querySelectorAll(".theme-slider-opt").forEach((btn) => {
+        const active = btn.dataset.themeChoice === mode;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-checked", active ? "true" : "false");
+      });
+    }
+    const statusEl = $("#pref-theme-status");
+    if (statusEl) {
+      if (mode === "auto") {
+        const resLbl = _uiText(`prefs.theme.${resolved}`, resolved === "dark" ? "Dark" : "Light");
+        statusEl.textContent = `${_uiText("prefs.theme.auto", "Auto")} · ${resLbl}`;
+      } else {
+        statusEl.textContent = _uiText(`prefs.theme.${mode}`, mode === "dark" ? "Dark" : "Light");
+      }
+    }
+  }
+
+  function _applyTheme(mode, { persist = true } = {}) {
+    const norm = mode === "dark" || mode === "auto" ? mode : "light";
+    _themeMode = norm;
+    const resolved = _resolveTheme(norm);
+    const root = document.documentElement;
+    root.dataset.themeMode = norm;
+    root.dataset.theme = resolved;
+    root.style.colorScheme = resolved;
+    if (persist) {
+      try { localStorage.setItem(GGX_THEME_KEY, norm); } catch (_) {}
+    }
+    _updateThemeUi(norm, resolved);
+    window.dispatchEvent(new CustomEvent("ggx:themechange", { detail: { mode: norm, resolved } }));
+  }
+
+  window.GGXTheme = {
+    getMode: () => _themeMode,
+    getResolved: () => _resolveTheme(_themeMode),
+    setMode: (mode) => _applyTheme(mode, { persist: true }),
+    refreshStatus: () => _updateThemeUi(_themeMode, _resolveTheme(_themeMode)),
+  };
+
+  function _initPreferencesUi() {
+    _applyTheme(_themeMode, { persist: false });
+    _syncLanguageDropdown();
+    _applyUiTranslations(document);
+
+    const sw = $("#pref-theme-switch");
+    if (sw) {
+      sw.addEventListener("click", (e) => {
+        const btn = e.target.closest(".theme-slider-opt");
+        if (!btn) return;
+        _applyTheme(btn.dataset.themeChoice, { persist: true });
+      });
+      sw.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const order = ["light", "auto", "dark"];
+        const curIdx = Math.max(0, order.indexOf(_themeMode));
+        const nextIdx = (curIdx + (e.key === "ArrowRight" ? 1 : -1) + order.length) % order.length;
+        _applyTheme(order[nextIdx], { persist: true });
+        sw.querySelector(`[data-theme-choice="${order[nextIdx]}"]`)?.focus();
+      });
+    }
+
+    if (_themeMediaQuery) {
+      const onOsThemeChange = () => {
+        if (_themeMode === "auto") _applyTheme("auto", { persist: false });
+      };
+      if (typeof _themeMediaQuery.addEventListener === "function") {
+        _themeMediaQuery.addEventListener("change", onOsThemeChange);
+      } else if (typeof _themeMediaQuery.addListener === "function") {
+        _themeMediaQuery.addListener(onOsThemeChange);
+      }
+    }
+
+    $("#pref-language-select")?.addEventListener("change", (e) => {
+      window.GGXLocale.setLang(e.target.value);
+    });
+  }
+
+  _initPreferencesUi();
   _initMobileChipDropdowns();
   _initThemedSelects();
   _initRangeFills();
