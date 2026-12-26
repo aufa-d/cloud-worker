@@ -4336,20 +4336,10 @@
     }
     if (tab !== "smart-device") {
       if (typeof suspendPhoneCallOnLeave === "function") suspendPhoneCallOnLeave();
+    } else if (typeof _ensureSmartDeviceReady === "function") {
+      _ensureSmartDeviceReady();
     } else if (typeof initSmartDeviceIfNeeded === "function") {
-      if (window.GGXCloud && state.index && !_lazyTabsReady.smartDevice) {
-        const sdKeys = [];
-        for (const hs of (state.index.homeScenarios || []).slice(0, 80)) {
-          const k = typeof _resolveHomeTalkPortrait === "function" ? _resolveHomeTalkPortrait(hs) : "";
-          if (k) sdKeys.push(k);
-        }
-        window.GGXCloud.preloadImages(sdKeys).finally(() => {
-          _lazyTabsReady.smartDevice = true;
-          if ($("#pane-smart-device")?.classList.contains("active")) initSmartDeviceIfNeeded();
-        });
-      } else {
-        initSmartDeviceIfNeeded();
-      }
+      initSmartDeviceIfNeeded();
     }
     if (tab === "episodes" && typeof renderEpisodesPage === "function") {
       if (window.GGXCloud && state.index) {
@@ -9618,6 +9608,132 @@
     }
   }
 
+  const SMART_DEVICE_UI_ASSETS = [
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_smartdevice_left.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_smartdevice_right.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_sns_talk.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bg_talk_bg.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/dialog_header.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/icon_sns_arrow_back.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_sns_takl_later.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_sns_takl_answer.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_toggle_on.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt_toggle_off.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt1_pink.png",
+    "https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/bt1_blue.png",
+  ];
+  let _sdReadyPromise = null;
+  let _sdAssetsReady = false;
+
+  function _preloadImageUrl(url, timeoutMs = 4500) {
+    if (!url) return Promise.resolve();
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().then(finish, finish);
+        } else {
+          finish();
+        }
+      };
+      img.onerror = finish;
+      img.src = url;
+      if (img.complete && img.naturalWidth > 0) {
+        if (typeof img.decode === "function") img.decode().then(finish, finish);
+        else finish();
+      }
+    });
+  }
+
+  function _setSmartDeviceWaiting(waiting) {
+    const shell = $("#talk-device-shell");
+    const loader = $("#sd-stage-loader");
+    if (waiting) {
+      shell?.classList.add("is-loading");
+      loader?.classList.remove("hidden");
+    } else {
+      shell?.classList.remove("is-loading");
+      loader?.classList.add("hidden");
+    }
+  }
+
+  function _ensureSmartDeviceReady(extraPortraitKeys = []) {
+    if (_sdAssetsReady) {
+      if ($("#pane-smart-device")?.classList.contains("active")) {
+        initSmartDeviceIfNeeded();
+        _setSmartDeviceWaiting(false);
+      }
+      return Promise.resolve();
+    }
+    _setSmartDeviceWaiting(true);
+    if (!_sdReadyPromise) {
+      _sdReadyPromise = (async () => {
+        const uiPromises = SMART_DEVICE_UI_ASSETS.map((u) => _preloadImageUrl(u, 4500));
+        const inlineImgs = Array.from($$("#talk-device-shell img[src]")).map((el) => {
+          const s = el.getAttribute("src") || "";
+          if (!s) return Promise.resolve();
+          if (el.complete && el.naturalWidth > 0) {
+            return typeof el.decode === "function" ? el.decode().catch(() => {}) : Promise.resolve();
+          }
+          return new Promise((res) => {
+            const t = setTimeout(res, 4500);
+            const ok = () => { clearTimeout(t); res(); };
+            el.addEventListener("load", ok, { once: true });
+            el.addEventListener("error", ok, { once: true });
+          });
+        });
+
+        const portraitTask = (async () => {
+          if (!window.GGXCloud || !state.index) return;
+          const sdKeys = [...extraPortraitKeys.filter(Boolean)];
+          for (const hs of (state.index.homeScenarios || []).slice(0, 80)) {
+            const k = typeof _resolveHomeTalkPortrait === "function" ? _resolveHomeTalkPortrait(hs) : "";
+            if (k) sdKeys.push(k);
+          }
+          for (const tk of (state.index.talks || []).slice(0, 40)) {
+            const k = typeof _resolveTweetyThumb === "function" ? _resolveTweetyThumb(tk) : "";
+            if (k) sdKeys.push(k);
+          }
+          const uniqKeys = Array.from(new Set(sdKeys));
+          await window.GGXCloud.preloadImages(uniqKeys).catch(() => {});
+          // Decode the initial visible batch of avatars so directory/feed cards paint with zero pop-in
+          const initialUrls = uniqKeys
+            .slice(0, 16)
+            .map((k) => window.GGXCloud.imgUrl(k))
+            .filter(Boolean);
+          await Promise.all(initialUrls.map((u) => _preloadImageUrl(u, 3000)));
+        })();
+
+        await Promise.race([
+          Promise.all([...uiPromises, ...inlineImgs, portraitTask]),
+          new Promise((res) => setTimeout(res, 5500)),
+        ]);
+
+        _sdAssetsReady = true;
+        _lazyTabsReady.smartDevice = true;
+      })();
+    }
+    return _sdReadyPromise.then(() => {
+      if ($("#pane-smart-device")?.classList.contains("active")) {
+        initSmartDeviceIfNeeded();
+        requestAnimationFrame(() => {
+          if ($("#pane-smart-device")?.classList.contains("active")) {
+            _setSmartDeviceWaiting(false);
+          }
+        });
+      }
+    });
+  }
+
   function initSmartDeviceIfNeeded() {
     _syncSmartDevicePanels();
     renderSmartDeviceList();
@@ -9639,13 +9755,30 @@
     } else {
       smartDevice.tweetyView = talkId ? "thread" : "feed";
     }
+    const extraKeys = [];
+    if (homeScenario && typeof _resolveHomeTalkPortrait === "function") {
+      const pk = _resolveHomeTalkPortrait(homeScenario);
+      if (pk) extraKeys.push(pk);
+    }
+    const readyP = _sdAssetsReady ? null : _ensureSmartDeviceReady(extraKeys);
     switchTab("smart-device");
-    _syncSmartDevicePanels();
-    renderSmartDeviceList();
-    if (smartDevice.app === "talk" && homeScenario) {
-      openHomeTalkCall(homeScenario, { autoRing: true });
-    } else if (smartDevice.app === "tweety" && talkId) {
-      openSmartDeviceTweety(talkId);
+    const applyTarget = () => {
+      _syncSmartDevicePanels();
+      renderSmartDeviceList();
+      if (smartDevice.app === "talk" && homeScenario) {
+        openHomeTalkCall(homeScenario, { autoRing: true });
+      } else if (smartDevice.app === "tweety" && talkId) {
+        openSmartDeviceTweety(talkId);
+      }
+    };
+    if (_sdAssetsReady) {
+      applyTarget();
+    } else if (readyP) {
+      readyP.then(() => {
+        if ($("#pane-smart-device")?.classList.contains("active")) {
+          applyTarget();
+        }
+      });
     }
     _scheduleHistoryPush();
   }
@@ -17049,6 +17182,7 @@
           "sd.toggleVoices": "Toggle Voices",
           "sd.backToTweety": "Back to Tweety Feed",
           "sd.chooseTweety": "Choose a Tweety thread from the list to read.",
+          "sd.initializing": "Initializing Smart Device...",
 
           "lobby.title": "Lobby Stage",
           "lobby.searchPlaceholder": "Search character or unit...",
@@ -17352,7 +17486,7 @@
     async (lang) => {
       if (lang !== "id") return null;
       const [uiRes, dataOverlay] = await Promise.all([
-        fetch("./locales/id.json?v=3").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("./locales/id.json?v=4").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         window.GGXCloud?.fetchLocaleIndex ? window.GGXCloud.fetchLocaleIndex(lang).catch(() => null) : null,
       ]);
       if (!uiRes && !dataOverlay) return null;

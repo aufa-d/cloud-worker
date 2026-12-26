@@ -648,7 +648,7 @@ test("Indonesian UI localization has 100% key, placeholder, HTML, and JS parity 
 
   assert.equal(htmlSrc.includes('<option value="id">Bahasa Indonesia</option>'), true, "id option must be present in language dropdown");
   assert.equal(headersSrc.includes("/locales/*"), true, "_headers must include /locales/* cache rule");
-  assert.equal(appSrc.includes('fetch("./locales/id.json?v=3")'), true, "app.js must lazy-load ./locales/id.json?v=3");
+  assert.equal(appSrc.includes('fetch("./locales/id.json?v=4")'), true, "app.js must lazy-load ./locales/id.json?v=4");
 
   // Extract en.ui object literal from web/app.js
   const enUiMatch = appSrc.match(/code:\s*"en",\s*label:\s*"English",\s*ui:\s*(\{[\s\S]*?\n\s*\}),\s*strings:\s*null/);
@@ -815,4 +815,22 @@ test("Dark Mode active states, softened borders, music fullscreen transitions, a
   for (const [k, v] of Object.entries(idPack.ui)) {
     assert.equal(/\b(sblm|bktnya|sblmnya|brkt)\b/i.test(v), false, `Abbreviated nav term found in id.json[${k}]: ${v}`);
   }
+});
+
+test("ADV shot emotions preserve exact BoneFollower X and Smart Device waits until assets load", () => {
+  const vfxSrc = fs.readFileSync(new URL("../web/vfx_engine.js", import.meta.url), "utf8");
+  const htmlSrc = fs.readFileSync(new URL("../web/index.html", import.meta.url), "utf8");
+  const cssSrc = fs.readFileSync(new URL("../web/styles.css", import.meta.url), "utf8");
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+
+  // ADV shot emotions must NOT apply sideReachPx + 0.04*W left clamp (which pushes left-temple emotions across the face)
+  assert.equal(vfxSrc.includes("const shotMinOx = 12 * (W / 1920);"), true, "vfx_engine must preserve left-temple BoneFollower X for ADV shot emotions");
+  assert.equal(vfxSrc.includes("(isShot ? 0.04 : 0.025) * W"), false, "oversized 0.04*W horizontal margin must not exist for full-width shot canvas");
+
+  // Smart Device waiting state hides tablet shell behind Zartum loader until UI chrome + initial portraits decode
+  assert.equal(htmlSrc.includes('id="sd-stage-loader"'), true, "Smart Device stage loader element expected");
+  assert.equal(htmlSrc.includes('class="sd-tablet-unit is-loading" id="talk-device-shell"'), true, "Smart Device shell must start in is-loading state");
+  assert.equal(cssSrc.includes(".sd-tablet-unit.is-loading"), true, "CSS must hide Smart Device shell while is-loading");
+  assert.equal(appSrc.includes("SMART_DEVICE_UI_ASSETS"), true, "app.js must preload Smart Device UI frame/chrome assets");
+  assert.equal(appSrc.includes("function _ensureSmartDeviceReady"), true, "app.js must gate Smart Device reveal on _ensureSmartDeviceReady");
 });

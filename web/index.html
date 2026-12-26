@@ -22,7 +22,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=93" />
+  <link rel="stylesheet" href="./styles.css?v=94" />
   <script src="./vendor/spine-webgl.min.js"></script>
 </head>
 <body>
@@ -692,7 +692,16 @@
             </button>
           </div>
           <div class="sd-tablet-stage" id="scene-phone-workspace">
-            <div class="sd-tablet-unit" id="talk-device-shell">
+            <div class="zartum-stage-loader sd-stage-loader" id="sd-stage-loader" aria-live="polite">
+              <div class="zartum-loader-stack">
+                <div class="zartum-loader-emblem">
+                  <img class="zartum-zg-ring" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_txt_blue.png" alt="" />
+                  <img class="zartum-zg-core" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/img_loading_blue.png" alt="" />
+                </div>
+                <div class="sd-loader-label" data-i18n="sd.initializing">Initializing Smart Device...</div>
+              </div>
+            </div>
+            <div class="sd-tablet-unit is-loading" id="talk-device-shell">
               <img class="sd-bezel-rail left" src="https://pub-f3d89f8979754899947e04b6f57d531f.r2.dev/engine/UI/frm_smartdevice_left.png" alt="" aria-hidden="true" />
 
               <!-- Left Translucent Holographic Side-Tab Column (In-Game Smart Device Style) -->
@@ -718,12 +727,12 @@
                   </div>
 
                   <!-- Sub-view 1A: In-Game TALK Directory List (like Screenshot 3) -->
-                  <div class="sd-talk-directory hidden" id="sd-talk-directory">
+                  <div class="sd-talk-directory" id="sd-talk-directory">
                     <div class="sd-talk-dir-list" id="sd-talk-dir-list"></div>
                   </div>
 
                   <!-- Sub-view 1B: In-Game TALK Call Screen (like Screenshot 1) -->
-                  <div class="sd-talk-call-view" id="sd-talk-call-view">
+                  <div class="sd-talk-call-view hidden" id="sd-talk-call-view">
                     <div class="talk-caller-bar">
                       <div class="talk-caller-name" id="talk-caller-name" data-i18n="sd.selectTalk">Select a Talk</div>
                       <div class="talk-caller-status" id="talk-caller-status" data-i18n="sd.receiving">Receiving</div>
@@ -1516,7 +1525,7 @@
 
   <script src="./config.js"></script>
   <script src="./cloud_adapter.js?v=89"></script>
-  <script src="./vfx_engine.js?v=8"></script>
-  <script src="./app.js?v=103"></script>
+  <script src="./vfx_engine.js?v=9"></script>
+  <script src="./app.js?v=104"></script>
 </body>
 </html>

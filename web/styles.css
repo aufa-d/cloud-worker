@@ -7106,6 +7106,29 @@ body.is-resizing-row * {
   align-items: stretch;
   padding: 0 7px;
   filter: drop-shadow(0 18px 46px rgba(0, 12, 34, 0.58));
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+.sd-tablet-unit.is-loading {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 8px, 0) scale(0.992);
+  transition: none;
+}
+.sd-stage-loader {
+  z-index: 20;
+  background: radial-gradient(circle at 48% 45%, rgba(28, 48, 80, 0.88) 0%, rgba(12, 22, 40, 0.94) 100%);
+  pointer-events: auto;
+}
+.sd-loader-label {
+  font-family: "GGXDisplay", "GGXBody", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #d6ecff;
+  text-shadow: 0 2px 8px rgba(4, 14, 34, 0.65);
 }
 .sd-bezel-rail {
   position: absolute;

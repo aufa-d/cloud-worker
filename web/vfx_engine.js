@@ -869,19 +869,32 @@
         const glyphHalfY = Math.max(22 * (H / 1080), baseSz * 0.36 * scalePxY);
         const topReachPx = Math.max(glyphHalfY, (lpyEst + pivYEst * baseSz + upDrift + baseSz * 0.36) * scalePxY);
         const sideReachPx = Math.max(glyphHalfX, (Math.abs(lpxEst) + Math.abs(pivXEst) * baseSz + baseSz * 0.36) * scalePxX);
-        const marginTop = (isShot ? 0.04 : 0.025) * H;
-        const marginSide = (isShot ? 0.04 : 0.025) * W;
+        const marginTop = 0.025 * H;
+        const marginSide = 0.025 * W;
         const minOy = topReachPx + marginTop;
         const maxOy = H - glyphHalfY - marginTop;
-        const minOx = sideReachPx + marginSide;
-        const maxOx = W - sideReachPx - marginSide;
         if (minOy < maxOy) {
           if (oy < minOy) oy = minOy;
           else if (oy > maxOy) oy = maxOy;
         }
-        if (minOx < maxOx) {
-          if (ox < minOx) ox = minOx;
-          else if (ox > maxOx) ox = maxOx;
+        if (isShot) {
+          // ADV Shot wrapper spans the full 100% ADV width with the character anchored near the left edge (8%).
+          // Keep exact Unity BoneFollower X (identical to normal standing Spine mode) so left-side reactions
+          // (Sweat1/Sweat2/Surprise/Silence/etc.) stay on the left temple with natural outward direction instead
+          // of being pushed rightward across the character's face.
+          const shotMinOx = 12 * (W / 1920);
+          const shotMaxOx = W - sideReachPx - marginSide;
+          if (shotMinOx < shotMaxOx) {
+            if (ox < shotMinOx) ox = shotMinOx;
+            else if (ox > shotMaxOx) ox = shotMaxOx;
+          }
+        } else {
+          const minOx = sideReachPx + marginSide;
+          const maxOx = W - sideReachPx - marginSide;
+          if (minOx < maxOx) {
+            if (ox < minOx) ox = minOx;
+            else if (ox > maxOx) ox = maxOx;
+          }
         }
       } else {
         return;
