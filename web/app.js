@@ -7272,8 +7272,8 @@
     _scheduleHistoryPush();
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Characters", onClick: () => openWikiDirectoryMode("chars", "ALL") },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("nav.characters", "Characters"), onClick: () => openWikiDirectoryMode("chars", "ALL") },
       { label: teamName },
     ]);
     const teamMeta = (state.index.namedCategories?.teams || []).find((t) => t.name === teamName);
@@ -7420,8 +7420,8 @@
   async function openTalkDetailView(tkSummary) {
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Talks", onClick: () => openWikiDirectoryMode("talks") },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("chars.opt.talks", "Talks"), onClick: () => openWikiDirectoryMode("talks") },
       { label: tkSummary.title },
     ]);
     const root = $("#hub-detail-content");
@@ -7447,8 +7447,8 @@
   function renderGuidesLoreView(highlightGuide = null) {
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Guides & Academy Districts" },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("chars.opt.guides", "Guides & Lore") },
     ]);
     const dists = state.index.namedCategories.districts || [];
     const guides = (state.index.namedCategories.guides || [])
@@ -7485,8 +7485,8 @@
   function renderChapterView(ch) {
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Story Chapters", onClick: () => openWikiDirectoryMode("chapters") },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("chars.storyChapters", "Story Chapters"), onClick: () => openWikiDirectoryMode("chapters") },
       { label: ch.title },
     ]);
     const chScenes = state.index.scenes.filter((s) => s.chapterTitle === ch.title);
@@ -7544,8 +7544,8 @@
   function renderEventListView(selectedEv = null) {
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Events & Campaigns" },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("chars.eventsCampaigns", "Events & Campaigns") },
     ]);
     const evs = state.index.namedCategories.events || [];
     $("#hub-detail-content").innerHTML = `
@@ -7582,8 +7582,8 @@
   function renderMechaView() {
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Maze Guarder & Faction Units" },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("chars.opt.mecha", "Enemies & Mecha") },
     ]);
     const mList = state.index.namedCategories.mecha || [];
     $("#hub-detail-content").innerHTML = `
@@ -7595,8 +7595,8 @@
   function renderNpcDetailView(npc) {
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "NPCs", onClick: () => openWikiDirectoryMode("npcs") },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("chars.opt.npcs", "NPCs"), onClick: () => openWikiDirectoryMode("npcs") },
       { label: npc.name },
     ]);
     const root = $("#hub-detail-content");
@@ -7662,8 +7662,8 @@
   function renderEnemiesOverview() {
     _scrollHubTop();
     setBreadcrumbs([
-      { label: "Home", onClick: () => switchTab("home") },
-      { label: "Enemies & Shadow Units" },
+      { label: _uiText("nav.home", "Home"), onClick: () => switchTab("home") },
+      { label: _uiText("chars.opt.mecha", "Enemies & Mecha") },
     ]);
     const eSpines = state.index.spines.filter((s) => s.isEnemy).slice(0, 60);
     const eImgs = state.index.illustrations.filter((i) => i.group === "enemy").slice(0, 60);
@@ -17687,7 +17687,7 @@
     async (lang) => {
       if (lang !== "id") return null;
       const [uiRes, dataOverlay] = await Promise.all([
-        fetch("./locales/id.json?v=4").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("./locales/id.json?v=5").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         window.GGXCloud?.fetchLocaleIndex ? window.GGXCloud.fetchLocaleIndex(lang).catch(() => null) : null,
       ]);
       if (!uiRes && !dataOverlay) return null;

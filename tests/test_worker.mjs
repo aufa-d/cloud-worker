@@ -648,7 +648,7 @@ test("Indonesian UI localization has 100% key, placeholder, HTML, and JS parity 
 
   assert.equal(htmlSrc.includes('<option value="id">Bahasa Indonesia</option>'), true, "id option must be present in language dropdown");
   assert.equal(headersSrc.includes("/locales/*"), true, "_headers must include /locales/* cache rule");
-  assert.equal(appSrc.includes('fetch("./locales/id.json?v=4")'), true, "app.js must lazy-load ./locales/id.json?v=4");
+  assert.equal(appSrc.includes('fetch("./locales/id.json?v=5")'), true, "app.js must lazy-load ./locales/id.json?v=5");
 
   // Extract en.ui object literal from web/app.js
   const enUiMatch = appSrc.match(/code:\s*"en",\s*label:\s*"English",\s*ui:\s*(\{[\s\S]*?\n\s*\}),\s*strings:\s*null/);
@@ -814,7 +814,9 @@ test("Dark Mode active states, softened borders, music fullscreen transitions, a
   assert.equal(idPack.ui["scene.savePng"], "Simpan PNG");
   for (const [k, v] of Object.entries(idPack.ui)) {
     assert.equal(/\b(sblm|bktnya|sblmnya|brkt)\b/i.test(v), false, `Abbreviated nav term found in id.json[${k}]: ${v}`);
+    assert.equal(/\bskuad\b/i.test(v), false, `Expected 'Skuat' instead of 'Skuad' in id.json[${k}]: ${v}`);
   }
+  assert.equal(appSrc.includes('label: "Home",'), false, "No hardcoded English Home breadcrumb labels should remain");
 });
 
 test("ADV shot emotions preserve exact BoneFollower X and Smart Device waits until assets load", () => {
