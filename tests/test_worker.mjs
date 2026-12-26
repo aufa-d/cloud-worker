@@ -859,3 +859,29 @@ test("Layered selection guard and click-safe scene cursor auto-hide", () => {
   assert.equal(ctrlBlock.includes("if (!isHidden && !timer)"), true, "stationary clicks must preserve hidden state and running countdown");
   assert.equal(ctrlBlock.includes("WAKE_MOVE_PX"), true, "cursor wake must ignore tiny click micro-jitter");
 });
+
+test("Save PNG ADV shadows match live browser 13-layer CSS text-shadow stacks", () => {
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+  const cssSrc = fs.readFileSync(new URL("../web/styles.css", import.meta.url), "utf8");
+
+  const spkMatch = appSrc.match(/const ADV_SPEAKER_SHADOW_LAYERS\s*=\s*(\[[\s\S]*?\]);/);
+  const bodyMatch = appSrc.match(/const ADV_BODY_SHADOW_LAYERS\s*=\s*(\[[\s\S]*?\]);/);
+  assert.ok(spkMatch, "ADV_SPEAKER_SHADOW_LAYERS must be defined in web/app.js");
+  assert.ok(bodyMatch, "ADV_BODY_SHADOW_LAYERS must be defined in web/app.js");
+  const spkLayers = new Function(`return (${spkMatch[1]});`)();
+  const bodyLayers = new Function(`return (${bodyMatch[1]});`)();
+  assert.equal(spkLayers.length, 13, "Speaker/Team shadow stack must replicate all 13 CSS text-shadow layers");
+  assert.equal(bodyLayers.length, 13, "Dialogue body shadow stack must replicate all 13 CSS text-shadow layers");
+
+  // Verify key signature values stay in sync with live CSS
+  assert.equal(cssSrc.includes("0 0.042em 0.18em rgba(0, 0, 0, 0.86)"), true);
+  assert.deepEqual(bodyLayers[12], [0, 0.042, 0.18, "rgba(0, 0, 0, 0.86)"]);
+  assert.equal(cssSrc.includes("0 0.0275em 0.12em rgba(0, 0, 0, 0.74)"), true);
+  assert.deepEqual(spkLayers[12], [0, 0.0275, 0.12, "rgba(0, 0, 0, 0.74)"]);
+
+  // Verify captureStageNative1080 wires both shadow stacks and stage drop-shadows
+  assert.equal(appSrc.includes("shadowLayers: ADV_SPEAKER_SHADOW_LAYERS"), true);
+  assert.equal(appSrc.includes("shadowLayers: ADV_BODY_SHADOW_LAYERS"), true);
+  assert.equal(appSrc.includes('ctx.shadowColor = "rgba(6, 16, 36, 0.45)"'), true, "Cockpit box drop-shadow expected in capture");
+  assert.equal(appSrc.includes('ctx.shadowColor = "rgba(0, 0, 0, 0.55)"'), true, "ADV item drop-shadow expected in capture");
+});

@@ -3462,11 +3462,45 @@
     ctx.drawImage(img, sw - s, sh - s, s, s, x + w - b, y + h - b, b, b);
   }
 
+  // Exact 1:1 CSS text-shadow stacks copied from .vn-speaker/.vn-team-tag and .vn-text in web/styles.css
+  // so Save PNG captures produce the exact same shadow weight, halo thickness, and depth as the live browser window.
+  const ADV_SPEAKER_SHADOW_LAYERS = [
+    [0, 0.026, 0.011, "rgba(0, 0, 0, 0.98)"],
+    [0, -0.022, 0.011, "rgba(0, 0, 0, 0.90)"],
+    [0.025, 0, 0.011, "rgba(0, 0, 0, 0.94)"],
+    [-0.025, 0, 0.011, "rgba(0, 0, 0, 0.94)"],
+    [0.021, 0.021, 0.012, "rgba(0, 0, 0, 0.94)"],
+    [-0.021, 0.021, 0.012, "rgba(0, 0, 0, 0.94)"],
+    [0.02, -0.018, 0.011, "rgba(0, 0, 0, 0.88)"],
+    [-0.02, -0.018, 0.011, "rgba(0, 0, 0, 0.88)"],
+    [0, 0.044, 0.0275, "rgba(0, 0, 0, 0.86)"],
+    [0.041, 0, 0.0275, "rgba(0, 0, 0, 0.80)"],
+    [-0.041, 0, 0.0275, "rgba(0, 0, 0, 0.80)"],
+    [0, 0.0575, 0.0725, "rgba(0, 0, 0, 0.92)"],
+    [0, 0.0275, 0.12, "rgba(0, 0, 0, 0.74)"],
+  ];
+  const ADV_BODY_SHADOW_LAYERS = [
+    [0, 0.034, 0.014, "rgba(0, 0, 0, 1.0)"],
+    [0, -0.030, 0.014, "rgba(0, 0, 0, 0.96)"],
+    [0.034, 0, 0.014, "rgba(0, 0, 0, 0.98)"],
+    [-0.034, 0, 0.014, "rgba(0, 0, 0, 0.98)"],
+    [0.028, 0.028, 0.016, "rgba(0, 0, 0, 0.98)"],
+    [-0.028, 0.028, 0.016, "rgba(0, 0, 0, 0.98)"],
+    [0.026, -0.024, 0.014, "rgba(0, 0, 0, 0.94)"],
+    [-0.026, -0.024, 0.014, "rgba(0, 0, 0, 0.94)"],
+    [0, 0.056, 0.038, "rgba(0, 0, 0, 0.94)"],
+    [0.052, 0, 0.038, "rgba(0, 0, 0, 0.90)"],
+    [-0.052, 0, 0.038, "rgba(0, 0, 0, 0.90)"],
+    [0, 0.078, 0.11, "rgba(0, 0, 0, 0.96)"],
+    [0, 0.042, 0.18, "rgba(0, 0, 0, 0.86)"],
+  ];
+
   function _drawWrappedOutlineText(ctx, text, x, y, maxW, lineH, font, color, align = "left", styleOpts = null) {
     if (!text) return y;
     const opts = typeof styleOpts === "string"
       ? { strokeColor: styleOpts }
       : (styleOpts || {});
+    const shadowLayers = Array.isArray(opts.shadowLayers) && opts.shadowLayers.length ? opts.shadowLayers : null;
     const strokeColor = opts.strokeColor !== undefined ? opts.strokeColor : "rgba(0, 0, 0, 0.85)";
     const strokeRatio = opts.strokeRatio !== undefined ? opts.strokeRatio : 0.055;
     const shadowColor = opts.shadowColor !== undefined ? opts.shadowColor : "rgba(0, 0, 0, 0.50)";
@@ -3477,6 +3511,10 @@
     ctx.font = font;
     ctx.textAlign = align;
     ctx.textBaseline = "top";
+    const fontSizePx = parseFloat(font.match(/(\d+(?:\.\d+)?)px/)?.[1] || "24");
+    if (opts.letterSpacingEm && "letterSpacing" in ctx) {
+      ctx.letterSpacing = `${(opts.letterSpacingEm * fontSizePx).toFixed(2)}px`;
+    }
     const paras = String(text).split(/\r?\n/);
     const lines = [];
     for (const para of paras) {
@@ -3494,7 +3532,34 @@
       }
       if (cur) lines.push(cur.trimEnd());
     }
-    const fontSizePx = parseFloat(font.match(/(\d+(?:\.\d+)?)px/)?.[1] || "24");
+    if (shadowLayers) {
+      // Pass 1: replicate exact CSS multi-layer text-shadow stack back-to-front across all lines
+      ctx.fillStyle = "#000000";
+      for (let s = shadowLayers.length - 1; s >= 0; s--) {
+        const [dxEm, dyEm, blurEm, shCol] = shadowLayers[s];
+        ctx.shadowColor = shCol;
+        ctx.shadowOffsetX = dxEm * fontSizePx;
+        ctx.shadowOffsetY = dyEm * fontSizePx;
+        ctx.shadowBlur = blurEm * fontSizePx;
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i]) continue;
+          ctx.fillText(lines[i], x, y + i * lineH);
+        }
+      }
+      // Pass 2: crisp text fill on top so neighboring line shadows never darken glyph strokes
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = color;
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i]) continue;
+        ctx.fillText(lines[i], x, y + i * lineH);
+      }
+      ctx.restore();
+      return y + lines.length * lineH;
+    }
+
     const hasStroke = strokeRatio > 0 && Boolean(strokeColor);
     const hasShadow = Boolean(shadowColor) && shadowBlurRatio > 0;
     const sw = hasStroke ? Math.max(1.4, fontSizePx * strokeRatio) : 0;
@@ -3693,7 +3758,17 @@
           const bh = Math.max(4, r.h - ins * 2);
           ctx.save();
           ctx.globalAlpha = r.alpha;
+          // Match live .vn-cockpit-box drop shadow before clipping the monitor backdrop
+          ctx.shadowColor = "rgba(6, 16, 36, 0.45)";
+          ctx.shadowBlur = 16;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 4;
           _roundRectPath(ctx, bx, by, bw, bh, Math.min(bw, bh) * 0.052);
+          ctx.fillStyle = "#081224";
+          ctx.fill();
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
           ctx.clip();
           _drawCoverImage(ctx, wipeBgImg, bx, by, bw, bh);
           ctx.restore();
@@ -3755,7 +3830,13 @@
           const ir = itemImg.getBoundingClientRect();
           if (ir.width > 0 && ir.height > 0) {
             const safeItemImg = itemImg.crossOrigin === "anonymous" ? itemImg : (await _loadCaptureImage(itemImg.currentSrc || itemImg.src)) || itemImg;
+            ctx.save();
+            ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+            ctx.shadowBlur = 22;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 8;
             ctx.drawImage(safeItemImg, toX(ir.left), toY(ir.top), ir.width * mapScale, ir.height * mapScale);
+            ctx.restore();
           }
         }
 
@@ -3829,10 +3910,14 @@
           const nameVisible = Boolean(nameRow && !nameRow.classList.contains("nameless"));
           if (spkText && nameVisible) {
             const spkFontStr = `400 ${spkFontPx.toFixed(1)}px ${fam}`;
-            _drawWrappedOutlineText(ctx, spkText, padX, spkTopY, boxW, spkLh, spkFontStr, "#ffffff");
+            _drawWrappedOutlineText(ctx, spkText, padX, spkTopY, boxW, spkLh, spkFontStr, "#ffffff", "left", {
+              shadowLayers: ADV_SPEAKER_SHADOW_LAYERS,
+              letterSpacingEm: 0.01,
+            });
             if (teamEl && !teamEl.classList.contains("hidden") && teamEl.textContent.trim()) {
               ctx.save();
               ctx.font = spkFontStr;
+              if ("letterSpacing" in ctx) ctx.letterSpacing = `${(0.01 * spkFontPx).toFixed(2)}px`;
               const spkW = ctx.measureText(spkText).width;
               ctx.restore();
               const teamFontPx = Math.min(36, W * 0.0182);
@@ -3840,16 +3925,15 @@
               const teamX = padX + spkW + teamGap;
               const teamTopY = spkTopY + (spkFontPx - teamFontPx) * 0.90;
               const teamCol = teamEl.style.color || "#ffffff";
-              _drawWrappedOutlineText(ctx, teamEl.textContent.trim(), teamX, teamTopY, Math.max(120, boxW - spkW - teamGap), teamFontPx * 1.15, `400 ${teamFontPx.toFixed(1)}px ${fam}`, teamCol);
+              _drawWrappedOutlineText(ctx, teamEl.textContent.trim(), teamX, teamTopY, Math.max(120, boxW - spkW - teamGap), teamFontPx * 1.15, `400 ${teamFontPx.toFixed(1)}px ${fam}`, teamCol, "left", {
+                shadowLayers: ADV_SPEAKER_SHADOW_LAYERS,
+              });
             }
           }
           if (txtEl && txtEl.textContent) {
             _drawWrappedOutlineText(ctx, txtEl.textContent, padX, textTopY, boxW, bodyLh, `400 ${bodyFontPx.toFixed(1)}px ${fam}`, "#ffffff", "left", {
-              strokeColor: "rgba(0, 0, 0, 0.94)",
-              strokeRatio: 0.072,
-              shadowColor: "rgba(0, 0, 0, 0.76)",
-              shadowBlurRatio: 0.135,
-              shadowOffsetYRatio: 0.055,
+              shadowLayers: ADV_BODY_SHADOW_LAYERS,
+              letterSpacingEm: isLrg ? 0.015 : 0.005,
             });
           }
         }
@@ -3869,12 +3953,19 @@
           let curY = H * 0.48 - totalH * 0.5;
           for (const b of btns) {
             ctx.save();
+            ctx.shadowColor = "rgba(180, 22, 82, 0.28)";
+            ctx.shadowBlur = 14;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 3;
             _roundRectPath(ctx, bx, curY, bw, btnH, btnH * 0.5);
             const grad = ctx.createLinearGradient(0, curY, 0, curY + btnH);
             grad.addColorStop(0, "rgba(255, 114, 162, 0.95)");
             grad.addColorStop(1, "rgba(252, 82, 143, 0.95)");
             ctx.fillStyle = grad;
             ctx.fill();
+            ctx.shadowColor = "transparent";
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
             ctx.lineWidth = 3;
             ctx.strokeStyle = "#ffffff";
             ctx.stroke();
@@ -3909,7 +4000,13 @@
           const rx = (W - rw) * 0.5;
           const ry = (H - rh) * 0.5;
           if (ribImg && ribImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.shadowColor = "rgba(235, 34, 108, 0.24)";
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 5;
             _drawNinePatchFrame(ctx, ribImg, rx, ry, rw, rh, 189, wingW);
+            ctx.restore();
           }
           const _fitCaptureSingle = (text, startPx, minPx) => {
             ctx.font = `400 ${startPx}px ${fam}`;
