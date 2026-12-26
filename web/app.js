@@ -4302,6 +4302,7 @@
       }
     }
     if (tab !== "scene") {
+      if (typeof _fsCursorCtrl !== "undefined") _fsCursorCtrl.sync();
       stopScenePlayback(true);
       vnStage.stopLoop();
       hiddenCharStage.stopLoop();
@@ -8158,13 +8159,36 @@
     }
   }
 
-  // Global Fullscreen Auto-Hide Cursor Controller (works across Scenes, Spine Studio, Lobby, Gallery/Video, etc.)
+  // Layered JS Selection & Drag Guard (complements CSS Layer 1-3 across Firefox/Safari/Chromium)
+  document.addEventListener("dragstart", (e) => {
+    const el = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+    if (el && (el.tagName === "IMG" || el.closest?.("img, picture, svg, canvas, video, button, [role='button'], .btn, .nav-pill, .chip"))) {
+      e.preventDefault();
+    }
+  }, true);
+  document.addEventListener("selectstart", (e) => {
+    const el = e.target?.nodeType === 1 ? e.target : e.target?.parentElement;
+    if (!el) return;
+    if (el.closest?.("img, picture, svg, canvas, video, button, [role='button'], [role='tab'], .btn, .nav-pill, .chip, .seg, .anim-btn, .portal-pill, .jump-pill, .ggx-select-trigger, .ggx-select-opt, .theme-slider-switch, .sd-holo-tab, .adv-icon-btn, .vn-choice-btn")) {
+      e.preventDefault();
+    }
+  }, true);
+
+  // Global Fullscreen & Scene Stage Auto-Hide Cursor Controller
+  // Hides cursor after IDLE_MS without pointer movement AND keeps cursor hidden (and lets countdown finish)
+  // while clicking in place to advance dialogue — only genuine pointer movement restores the cursor.
   const _fsCursorCtrl = (() => {
     const IDLE_MS = 2500;
+    const WAKE_MOVE_PX = 5;
+    const ACTIVE_MOVE_PX = 3;
+    const STAGE_INTERACTIVE_SEL = ".vn-overlay-top, .adv-log-overlay, .vn-choice-overlay";
     let timer = null;
     let taggedEl = null;
-    let lastX = null;
-    let lastY = null;
+    let isHidden = false;
+    let overVnStage = false;
+    let overStageInteractive = false;
+    let anchorX = null;
+    let anchorY = null;
 
     const fsMedia = window.matchMedia ? window.matchMedia("(display-mode: fullscreen)") : null;
 
@@ -8178,10 +8202,30 @@
       return null;
     };
 
+    const getActiveTarget = () => {
+      const fsEl = getFsTarget();
+      if (fsEl) return { el: fsEl, isFs: true };
+      const vnStageEl = $("#vn-stage");
+      if (
+        overVnStage &&
+        !overStageInteractive &&
+        vnStageEl &&
+        $("#pane-scene")?.classList.contains("active") &&
+        $("#adv-log-overlay")?.classList.contains("hidden") &&
+        $("#vn-choice-overlay")?.classList.contains("hidden")
+      ) {
+        return { el: vnStageEl, isFs: false };
+      }
+      return null;
+    };
+
     const showCursor = () => {
+      isHidden = false;
       document.documentElement.classList.remove("fs-cursor-hidden");
+      $("#vn-stage")?.classList.remove("stage-cursor-hidden");
       if (taggedEl) {
         taggedEl.classList.remove("fs-cursor-hidden");
+        taggedEl.classList.remove("stage-cursor-hidden");
         taggedEl = null;
       }
     };
@@ -8191,8 +8235,8 @@
         clearTimeout(timer);
         timer = null;
       }
-      lastX = null;
-      lastY = null;
+      anchorX = null;
+      anchorY = null;
       showCursor();
     };
 
@@ -8201,51 +8245,111 @@
         clearTimeout(timer);
         timer = null;
       }
-      const fsEl = getFsTarget();
-      if (!fsEl) {
+      const tgt = getActiveTarget();
+      if (!tgt) {
         showCursor();
         return;
       }
       timer = setTimeout(() => {
         timer = null;
-        const curFs = getFsTarget();
-        if (!curFs) return;
-        if (curFs === document.documentElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) {
+        const cur = getActiveTarget();
+        if (!cur) return;
+        if (cur.el === document.documentElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) {
           return;
         }
-        document.documentElement.classList.add("fs-cursor-hidden");
-        curFs.classList.add("fs-cursor-hidden");
-        taggedEl = curFs;
+        isHidden = true;
+        if (cur.isFs) {
+          document.documentElement.classList.add("fs-cursor-hidden");
+          cur.el.classList.add("fs-cursor-hidden");
+        } else {
+          cur.el.classList.add("stage-cursor-hidden");
+        }
+        taggedEl = cur.el;
       }, IDLE_MS);
     };
 
-    const onPointerActivity = (e) => {
-      if (!getFsTarget()) return;
-      if (e.type === "mousemove" || e.type === "pointermove") {
-        const cx = e.clientX;
-        const cy = e.clientY;
-        if (lastX !== null && lastY !== null && Math.abs(cx - lastX) < 2 && Math.abs(cy - lastY) < 2) {
-          return;
-        }
-        lastX = cx;
-        lastY = cy;
+    const updateStageHover = (target) => {
+      const el = target?.nodeType === 1 ? target : target?.parentElement;
+      const vnEl = $("#vn-stage");
+      overVnStage = Boolean(el && vnEl && vnEl.contains(el));
+      overStageInteractive = Boolean(overVnStage && el?.closest?.(STAGE_INTERACTIVE_SEL));
+    };
+
+    const onPointerMove = (e) => {
+      if (e.pointerType === "touch") return;
+      updateStageHover(e.target);
+      const tgt = getActiveTarget();
+      if (!tgt) {
+        if (isHidden || timer) stop();
+        return;
       }
+      const cx = e.clientX;
+      const cy = e.clientY;
+      if (anchorX === null || anchorY === null) {
+        anchorX = cx;
+        anchorY = cy;
+        if (!isHidden && !timer) scheduleHide();
+        return;
+      }
+      const dist = Math.hypot(cx - anchorX, cy - anchorY);
+      const threshold = isHidden ? WAKE_MOVE_PX : ACTIVE_MOVE_PX;
+      if (dist < threshold) return;
+      anchorX = cx;
+      anchorY = cy;
       showCursor();
       scheduleHide();
     };
 
-    document.addEventListener("pointermove", onPointerActivity, { capture: true, passive: true });
-    document.addEventListener("mousemove", onPointerActivity, { capture: true, passive: true });
-    document.addEventListener("pointerdown", onPointerActivity, { capture: true, passive: true });
-    document.addEventListener("wheel", onPointerActivity, { capture: true, passive: true });
-    window.addEventListener("blur", stop);
+    const onPointerDown = (e) => {
+      if (e.pointerType === "touch") return;
+      updateStageHover(e.target);
+      if (overStageInteractive) {
+        // Clicking HUD controls/choices/backlog explicitly keeps cursor visible
+        showCursor();
+        if (getActiveTarget()) scheduleHide();
+        return;
+      }
+      const tgt = getActiveTarget();
+      if (!tgt) return;
+      if (anchorX === null || anchorY === null) {
+        anchorX = e.clientX;
+        anchorY = e.clientY;
+      }
+      // Stationary click: keep cursor hidden if already hidden, and never cancel/reset an active hide countdown
+      if (!isHidden && !timer) {
+        scheduleHide();
+      }
+    };
+
+    const onWheel = (e) => {
+      updateStageHover(e.target);
+      const tgt = getActiveTarget();
+      if (!tgt) return;
+      showCursor();
+      scheduleHide();
+    };
+
+    document.addEventListener("pointermove", onPointerMove, { capture: true, passive: true });
+    document.addEventListener("mousemove", onPointerMove, { capture: true, passive: true });
+    document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+    document.addEventListener("wheel", onWheel, { capture: true, passive: true });
+    $("#vn-stage")?.addEventListener("pointerleave", () => {
+      overVnStage = false;
+      overStageInteractive = false;
+      if (!getFsTarget()) stop();
+    });
+    window.addEventListener("blur", () => {
+      overVnStage = false;
+      overStageInteractive = false;
+      stop();
+    });
 
     const sync = () => {
-      const fsEl = getFsTarget();
-      if (fsEl) {
+      const tgt = getActiveTarget();
+      if (tgt) {
         showCursor();
-        lastX = null;
-        lastY = null;
+        anchorX = null;
+        anchorY = null;
         scheduleHide();
       } else {
         stop();

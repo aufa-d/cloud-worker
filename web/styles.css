@@ -3037,7 +3037,9 @@ input[type="range"]:hover::-moz-range-thumb {
 html.fs-cursor-hidden,
 html.fs-cursor-hidden *,
 .fs-cursor-hidden,
-.fs-cursor-hidden * {
+.fs-cursor-hidden *,
+#vn-stage.stage-cursor-hidden,
+#vn-stage.stage-cursor-hidden * {
   cursor: none !important;
 }
 .vn-cockpit-layer {
@@ -7354,8 +7356,6 @@ body.is-resizing-row * {
   background:
     radial-gradient(circle at 88% 92%, rgba(28, 146, 245, 0.08) 0%, transparent 48%),
     linear-gradient(180deg, #f8fbff 0%, #edf5fe 100%);
-  user-select: text;
-  -webkit-user-select: text;
 }
 .sd-tweety-prev {
   font-weight: 500;
@@ -14237,4 +14237,153 @@ html[data-theme="dark"] .import-error-msg {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+}
+
+/* ==================== LAYERED SELECTION GUARD (GLOBAL) ==================== */
+/* Layer 3 (Base): Disable selection site-wide except raw readable text & text inputs */
+html,
+body {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+[contenteditable="true"],
+code,
+pre,
+.vn-text,
+.vn-speaker,
+.adv-log-bubble-text,
+.adv-log-spk,
+.portal-bio-scroll,
+.portal-fact-val,
+.infobox-specs td,
+.wiki-table td,
+.cd-quote-text,
+.cd-mc-skill-name,
+.cd-mc-skill-desc,
+.mem-card-quote,
+.ep-synopsis-text,
+.ep-cover-desc,
+.talk-subtitle-text,
+.talk-bubble,
+.tw-post-text,
+.tw-reply-to,
+.tw-author-name,
+.tw-author-handle,
+.voice-sub-text,
+.voice-sub-key,
+.about-lead,
+.about-card-text,
+.about-feature-item span,
+.about-legal-item span,
+.wiki-cr-notice,
+.wiki-cr-disclaimer,
+.import-dest-path,
+.import-field-desc,
+.import-note-strip,
+.import-error-msg,
+.stage-error {
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  user-select: text;
+}
+
+/* Layer 2: Strictly disable selection inside all buttons, tabs, pills, chips & controls */
+button,
+button *,
+[role="button"],
+[role="button"] *,
+[role="tab"],
+[role="tab"] *,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+.btn,
+.btn *,
+.nav-pill,
+.nav-pill *,
+.chip,
+.chip *,
+.seg,
+.seg *,
+.anim-btn,
+.anim-btn *,
+.portal-pill,
+.portal-pill *,
+.jump-pill,
+.jump-pill *,
+.rail-squad-chip,
+.rail-squad-chip *,
+.theme-slider-switch,
+.theme-slider-switch *,
+.ggx-select-trigger,
+.ggx-select-trigger *,
+.ggx-select-opt,
+.ggx-select-opt *,
+.sd-holo-tab,
+.sd-holo-tab *,
+.adv-icon-btn,
+.adv-icon-btn *,
+.vn-choice-btn,
+.vn-choice-btn *,
+.talk-ctrl-pill,
+.talk-ctrl-pill *,
+.talk-game-btn,
+.talk-game-btn *,
+.talk-call-action-btn,
+.talk-call-action-btn *,
+.talk-switch-btn,
+.talk-switch-btn *,
+.ep-part-btn,
+.ep-part-btn *,
+.ep-ch-pill,
+.ep-ch-pill *,
+.mobile-nav-item,
+.mobile-nav-item *,
+.mobile-tab-list-btn,
+.mobile-tab-list-btn *,
+.lobby-speech-btn,
+.lobby-speech-btn *,
+.squad-slider-arrow,
+.squad-slider-dot,
+.header-icon-btn,
+.lb-nav-btn,
+.floating-top-btn,
+.bgm-btn,
+.bgm-fs-btn {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+/* Layer 1 (Highest Priority): Strictly disable image & visual media selection / drag */
+img,
+picture,
+svg,
+canvas,
+video,
+figure,
+.gal-media,
+.col-media,
+.roster-thumb,
+.hub-art-thumb,
+.hub-spine-thumb,
+.ep-card-thumb,
+.ep-card-phone-thumb,
+.ep-game-thumb,
+.ep-char-ep-thumb,
+.portal-art-stage,
+.card-detail-art-frame,
+.squad-hero-frame,
+.modal-viewer {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+  -webkit-touch-callout: none !important;
 }

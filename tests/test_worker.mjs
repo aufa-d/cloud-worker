@@ -834,3 +834,28 @@ test("ADV shot emotions preserve exact BoneFollower X and Smart Device waits unt
   assert.equal(appSrc.includes("SMART_DEVICE_UI_ASSETS"), true, "app.js must preload Smart Device UI frame/chrome assets");
   assert.equal(appSrc.includes("function _ensureSmartDeviceReady"), true, "app.js must gate Smart Device reveal on _ensureSmartDeviceReady");
 });
+
+test("Layered selection guard and click-safe scene cursor auto-hide", () => {
+  const cssSrc = fs.readFileSync(new URL("../web/styles.css", import.meta.url), "utf8");
+  const appSrc = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
+
+  // 3-layer CSS selection guard: Layer 3 global base + raw text allowlist, Layer 2 buttons, Layer 1 images
+  assert.equal(cssSrc.includes("LAYERED SELECTION GUARD"), true, "Layered selection guard section expected in styles.css");
+  assert.equal(/button,\r?\nbutton \*,/.test(cssSrc), true, "Layer 2 must disable selection inside all buttons");
+  assert.equal(/img,\r?\npicture,\r?\nsvg,\r?\ncanvas,/.test(cssSrc), true, "Layer 1 must disable image/media selection & drag");
+  assert.equal(cssSrc.includes("#vn-stage.stage-cursor-hidden"), true, "Windowed scene stage cursor-hide rule expected");
+
+  // JS drag/select guards
+  assert.equal(appSrc.includes('document.addEventListener("dragstart"'), true, "JS dragstart guard for images/buttons expected");
+  assert.equal(appSrc.includes('document.addEventListener("selectstart"'), true, "JS selectstart guard for images/buttons expected");
+
+  // Cursor auto-hide must NOT wake cursor or reset timer on stationary clicks
+  const ctrlStart = appSrc.indexOf("const _fsCursorCtrl = (() => {");
+  const ctrlEnd = appSrc.indexOf("return { sync };", ctrlStart);
+  const ctrlBlock = appSrc.slice(ctrlStart, ctrlEnd);
+  assert.ok(ctrlBlock.length > 500, "_fsCursorCtrl block must exist");
+  assert.equal(ctrlBlock.includes('addEventListener("pointerdown", onPointerActivity'), false, "pointerdown must not wake cursor via onPointerActivity");
+  assert.equal(ctrlBlock.includes('addEventListener("pointerdown", onPointerDown'), true, "pointerdown must use click-safe onPointerDown handler");
+  assert.equal(ctrlBlock.includes("if (!isHidden && !timer)"), true, "stationary clicks must preserve hidden state and running countdown");
+  assert.equal(ctrlBlock.includes("WAKE_MOVE_PX"), true, "cursor wake must ignore tiny click micro-jitter");
+});
