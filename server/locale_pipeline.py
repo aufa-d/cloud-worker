@@ -116,7 +116,7 @@ def _md5_bytes(data: bytes) -> str:
 
 
 def _json_compact(obj: Any) -> bytes:
-    return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
 
 
 def _write_json_pretty(path: Path, obj: Any) -> None:
@@ -158,6 +158,27 @@ def _effective_status(entry: Dict[str, Any]) -> str:
 def _has_translation(entry: Dict[str, Any]) -> bool:
     st = _effective_status(entry)
     return st in ("translated", "reviewed") and bool(str(entry.get("id") or "").strip())
+
+
+def _is_entry_strictly_translated(entry: Dict[str, Any]) -> bool:
+    """Strict completeness check: explicit status 'translated'/'reviewed' AND non-empty `id`."""
+    raw_st = str(entry.get("status") or "").strip().lower()
+    tr = str(entry.get("id") or "").strip()
+    return raw_st in ("translated", "reviewed") and bool(tr)
+
+
+def _check_document_complete(doc: Dict[str, Any]) -> Tuple[bool, int, int]:
+    """
+    Return (is_complete, translated_count, total_count).
+    A JSON work document is strictly complete ONLY when it has >= 1 entry and
+    EVERY entry is strictly translated (status in {'translated', 'reviewed'} with non-empty `id`).
+    """
+    entries = doc.get("entries") or []
+    total = len(entries)
+    if total == 0:
+        return (False, 0, 0)
+    done = sum(1 for ent in entries if _is_entry_strictly_translated(ent))
+    return (done == total, done, total)
 
 
 # ==================== 1. PULL (READ-ONLY FROM R2) ====================
@@ -1770,17 +1791,21 @@ def validate_work_files(work_root: Path) -> Dict[str, Any]:
                 )
 
             # Hard check 2: forbidden slang pronouns (gue/gw/lu/elo/etc.)
+            # Skip verbatim tokens already present in EN (e.g. name stutter "Lu… Lucie!").
             if forb_re:
-                m = forb_re.search(tr)
-                if m:
+                for m in forb_re.finditer(tr):
+                    tok = m.group(0)
+                    if re.search(rf"\b{re.escape(tok)}\b", en):
+                        continue
                     errors.append(
                         {
                             "file": rel,
                             "key": k,
                             "code": "FORBIDDEN_PRONOUN",
-                            "msg": f"Kata ganti non-baku terlarang '{m.group(0)}' ditemukan",
+                            "msg": f"Kata ganti non-baku terlarang '{tok}' ditemukan",
                         }
                     )
+                    break
 
             # Soft warning 1: saya / Anda context check
             if warn_pron_re:
@@ -1852,10 +1877,19 @@ def validate_work_files(work_root: Path) -> Dict[str, Any]:
 
 
 def compute_stats(work_root: Path) -> Dict[str, Any]:
-    """Compute per-group translation progress across 02_work/."""
+    """Compute per-group translation progress and strict file-level completeness across 02_work/."""
     work_dir = work_root / "02_work"
     by_group: Dict[str, Dict[str, int]] = {}
-    totals = {"files": 0, "total": 0, "done": 0, "reviewed": 0, "todo": 0, "stale": 0}
+    totals = {
+        "files": 0,
+        "completeFiles": 0,
+        "incompleteFiles": 0,
+        "total": 0,
+        "done": 0,
+        "reviewed": 0,
+        "todo": 0,
+        "stale": 0,
+    }
 
     for p in sorted(work_dir.rglob("*.json")):
         if p.name.startswith("_"):
@@ -1868,9 +1902,28 @@ def compute_stats(work_root: Path) -> Dict[str, Any]:
             continue
         rel_parts = p.relative_to(work_dir).as_posix().split("/")
         grp_key = "/".join(rel_parts[:2]) if len(rel_parts) >= 2 else rel_parts[0]
-        g = by_group.setdefault(grp_key, {"files": 0, "total": 0, "done": 0, "reviewed": 0, "todo": 0, "stale": 0})
+        g = by_group.setdefault(
+            grp_key,
+            {
+                "files": 0,
+                "completeFiles": 0,
+                "incompleteFiles": 0,
+                "total": 0,
+                "done": 0,
+                "reviewed": 0,
+                "todo": 0,
+                "stale": 0,
+            },
+        )
         g["files"] += 1
         totals["files"] += 1
+        is_complete, _, _ = _check_document_complete(doc)
+        if is_complete:
+            g["completeFiles"] += 1
+            totals["completeFiles"] += 1
+        else:
+            g["incompleteFiles"] += 1
+            totals["incompleteFiles"] += 1
         for ent in doc.get("entries") or []:
             st = _effective_status(ent)
             if st == "skip":
@@ -1914,11 +1967,16 @@ def pack_to_dist(
     *,
     lang: str = "id",
     skip_validation: bool = False,
+    only_complete: bool = True,
 ) -> Dict[str, Any]:
     """
     Compile translated entries in 02_work/ into compact, content-addressed, database-ready
     overlay files in 03_dist/. Strictly validates zero duplicate IDs and verifies every
     scene/talk ID exists in 01_raw_r2/ so isolated H-CG scenes always map 100% accurately.
+
+    When `only_complete=True` (default), ONLY JSON documents whose EVERY line is strictly
+    translated (status in {'translated', 'reviewed'} with non-empty `id`) are packed.
+    Any unfinished/partial JSON document is skipped completely.
     """
     if not skip_validation:
         val = validate_work_files(work_root)
@@ -1930,6 +1988,7 @@ def pack_to_dist(
     raw_dir = work_root / "01_raw_r2"
     work_dir = work_root / "02_work"
     dist_dir = work_root / "03_dist"
+    reports_dir = work_root / "reports"
     pub_blobs_dir = dist_dir / "public" / "blobs"
     priv_dir = dist_dir / "private"
     priv_idx_dir = priv_dir / "idx"
@@ -1948,6 +2007,7 @@ def pack_to_dist(
     pub_blobs_dir.mkdir(parents=True, exist_ok=True)
     priv_idx_dir.mkdir(parents=True, exist_ok=True)
     priv_state_dir.mkdir(parents=True, exist_ok=True)
+    reports_dir.mkdir(parents=True, exist_ok=True)
 
     raw_meta = _read_json(raw_dir / "release_meta.json") or {}
     raw_idx_scenes: Dict[str, str] = _read_json(raw_dir / "idx_scenes.json") or {}
@@ -1960,10 +2020,16 @@ def pack_to_dist(
     seen_scenes: Set[str] = set()
     seen_talks: Set[str] = set()
 
+    packed_catalog_files = 0
     packed_catalog_entries = 0
     packed_scene_entries = 0
     packed_talk_entries = 0
     hcg_scenes_packed = 0
+    complete_files_packed = 0
+    skipped_incomplete: List[Dict[str, Any]] = []
+    skipped_by_kind = {"catalog": 0, "scene": 0, "talk": 0}
+
+    entry_check = _is_entry_strictly_translated if only_complete else _has_translation
 
     for p in sorted(work_dir.rglob("*.json")):
         if p.name.startswith("_"):
@@ -1971,13 +2037,44 @@ def pack_to_dist(
         doc = json.loads(p.read_text(encoding="utf-8"))
         if not isinstance(doc, dict) or doc.get("schema") != WORK_SCHEMA:
             continue
+        rel = p.relative_to(work_dir).as_posix()
         kind = str(doc.get("kind") or "")
         doc_id = str(doc.get("id") or "")
         entries = doc.get("entries") or []
 
+        # Always enforce unique/canonical ID checks even before completeness filtering
+        if kind == "scene":
+            if doc_id in seen_scenes:
+                raise RuntimeError(f"Duplicate sceneId during pack: {doc_id}")
+            if raw_idx_scenes and doc_id not in raw_idx_scenes:
+                raise RuntimeError(f"Scene {doc_id} not found in 01_raw_r2/idx_scenes.json — aborting pack!")
+            seen_scenes.add(doc_id)
+        elif kind == "talk":
+            if doc_id in seen_talks:
+                raise RuntimeError(f"Duplicate talkId during pack: {doc_id}")
+            if raw_idx_talks and doc_id not in raw_idx_talks:
+                raise RuntimeError(f"Talk {doc_id} not found in 01_raw_r2/idx_talks.json — aborting pack!")
+            seen_talks.add(doc_id)
+
+        is_complete, done_cnt, total_cnt = _check_document_complete(doc)
+        if only_complete and not is_complete:
+            skipped_incomplete.append(
+                {
+                    "file": rel,
+                    "kind": kind,
+                    "id": doc_id,
+                    "translated": done_cnt,
+                    "total": total_cnt,
+                }
+            )
+            if kind in skipped_by_kind:
+                skipped_by_kind[kind] += 1
+            continue
+
         if kind == "catalog":
+            doc_tr_count = 0
             for ent in entries:
-                if not _has_translation(ent):
+                if not entry_check(ent):
                     continue
                 k = str(ent["key"])
                 tr = str(ent["id"]).strip()
@@ -1985,20 +2082,18 @@ def pack_to_dist(
                 # Special handling: audioKey / illustrationKey / spineKey can contain "/" (safe with ":" split)
                 _set_nested(catalog_domains, parts, tr)
                 packed_catalog_entries += 1
+                doc_tr_count += 1
+            if doc_tr_count > 0:
+                packed_catalog_files += 1
+                complete_files_packed += 1
 
         elif kind == "scene":
-            if doc_id in seen_scenes:
-                raise RuntimeError(f"Duplicate sceneId during pack: {doc_id}")
-            if raw_idx_scenes and doc_id not in raw_idx_scenes:
-                raise RuntimeError(f"Scene {doc_id} not found in 01_raw_r2/idx_scenes.json — aborting pack!")
-            seen_scenes.add(doc_id)
-
             overlay: Dict[str, Any] = {"v": OVERLAY_VERSION, "id": doc_id}
             frames_ov: Dict[str, Dict[str, Any]] = {}
             doc_tr_count = 0
 
             for ent in entries:
-                if not _has_translation(ent):
+                if not entry_check(ent):
                     continue
                 k = str(ent["key"])
                 tr = str(ent["id"]).strip()
@@ -2025,22 +2120,17 @@ def pack_to_dist(
                 idx_scenes[doc_id] = bname
                 source_hashes[f"scene:{doc_id}"] = str(doc.get("sourceHash") or "")
                 packed_scene_entries += doc_tr_count
+                complete_files_packed += 1
                 if doc.get("isHcg"):
                     hcg_scenes_packed += 1
 
         elif kind == "talk":
-            if doc_id in seen_talks:
-                raise RuntimeError(f"Duplicate talkId during pack: {doc_id}")
-            if raw_idx_talks and doc_id not in raw_idx_talks:
-                raise RuntimeError(f"Talk {doc_id} not found in 01_raw_r2/idx_talks.json — aborting pack!")
-            seen_talks.add(doc_id)
-
             overlay = {"v": OVERLAY_VERSION, "id": doc_id}
             msgs_ov: Dict[str, Dict[str, Any]] = {}
             doc_tr_count = 0
 
             for ent in entries:
-                if not _has_translation(ent):
+                if not entry_check(ent):
                     continue
                 k = str(ent["key"])
                 tr = str(ent["id"]).strip()
@@ -2067,33 +2157,74 @@ def pack_to_dist(
                 idx_talks[doc_id] = bname
                 source_hashes[f"talk:{doc_id}"] = str(doc.get("sourceHash") or "")
                 packed_talk_entries += doc_tr_count
+                complete_files_packed += 1
 
     now_iso = datetime.now(timezone.utc).isoformat()
     speaker_map = _read_json(work_root / "config" / "speaker_map.json") or DEFAULT_SPEAKER_MAP
-    index_overlay = {
+    source_release = str(raw_meta.get("version") or "")
+
+    # Pure deterministic hashes (EXCLUDING volatile `updatedAt` timestamp!)
+    index_overlay_core = {
         "v": OVERLAY_VERSION,
         "lang": lang,
-        "sourceRelease": str(raw_meta.get("version") or ""),
-        "updatedAt": now_iso,
+        "sourceRelease": source_release,
         "speakerMap": speaker_map,
         "domains": catalog_domains,
+    }
+    index_overlay_sha256 = _sha256_bytes(_json_compact(index_overlay_core))
+    idx_scenes_bytes = _json_compact(idx_scenes)
+    idx_talks_bytes = _json_compact(idx_talks)
+    idx_scenes_sha256 = _sha256_bytes(idx_scenes_bytes)
+    idx_talks_sha256 = _sha256_bytes(idx_talks_bytes)
+    content_sha256 = _sha256_bytes(
+        _json_compact(
+            {
+                "indexOverlaySha256": index_overlay_sha256,
+                "idxScenesSha256": idx_scenes_sha256,
+                "idxTalksSha256": idx_talks_sha256,
+            }
+        )
+    )
+
+    index_overlay = {
+        **index_overlay_core,
+        "updatedAt": now_iso,
     }
     index_bytes = _json_compact(index_overlay)
     index_gz = gzip.compress(index_bytes, compresslevel=6)
     (priv_dir / "index_overlay.json.gz").write_bytes(index_gz)
-    (priv_idx_dir / "scenes.json").write_bytes(_json_compact(idx_scenes))
-    (priv_idx_dir / "talks.json").write_bytes(_json_compact(idx_talks))
+    (priv_idx_dir / "scenes.json").write_bytes(idx_scenes_bytes)
+    (priv_idx_dir / "talks.json").write_bytes(idx_talks_bytes)
 
-    tver_hash = _md5_bytes(index_bytes + _json_compact(idx_scenes) + _json_compact(idx_talks))[:8]
-    tver = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{lang}_{tver_hash}"
+    tver = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{lang}_{content_sha256[:8]}"
+
+    state_hashes: Dict[str, str] = {}
+    _write_json_pretty(priv_state_dir / "source_hashes.json", source_hashes)
+    state_hashes["source_hashes.json"] = _sha256_bytes(_json_compact(source_hashes))
+    gloss = _read_json(work_root / "config" / "glossary.json")
+    if gloss is not None:
+        _write_json_pretty(priv_state_dir / "glossary.json", gloss)
+        state_hashes["glossary.json"] = _sha256_bytes(_json_compact(gloss))
 
     latest_manifest = {
         "v": OVERLAY_VERSION,
         "lang": lang,
         "translationVersion": tver,
-        "sourceRelease": str(raw_meta.get("version") or ""),
+        "contentSha256": content_sha256,
+        "indexOverlaySha256": index_overlay_sha256,
+        "idxScenesSha256": idx_scenes_sha256,
+        "idxTalksSha256": idx_talks_sha256,
+        "stateHashes": state_hashes,
+        "sourceRelease": source_release,
         "updatedAt": now_iso,
+        "onlyComplete": only_complete,
         "coverage": {
+            "completeFilesPacked": complete_files_packed,
+            "catalogFilesPacked": packed_catalog_files,
+            "skippedIncompleteFiles": len(skipped_incomplete),
+            "skippedIncompleteCatalogFiles": skipped_by_kind["catalog"],
+            "skippedIncompleteScenes": skipped_by_kind["scene"],
+            "skippedIncompleteTalks": skipped_by_kind["talk"],
             "catalogEntries": packed_catalog_entries,
             "scenesPacked": len(idx_scenes),
             "hcgScenesPacked": hcg_scenes_packed,
@@ -2105,10 +2236,15 @@ def pack_to_dist(
         },
     }
     _write_json_pretty(priv_dir / "latest.json", latest_manifest)
-    _write_json_pretty(priv_state_dir / "source_hashes.json", source_hashes)
-    gloss = _read_json(work_root / "config" / "glossary.json")
-    if gloss is not None:
-        _write_json_pretty(priv_state_dir / "glossary.json", gloss)
+    _write_json_pretty(
+        reports_dir / "pack_skipped_incomplete.json",
+        {
+            "onlyComplete": only_complete,
+            "count": len(skipped_incomplete),
+            "byKind": skipped_by_kind,
+            "files": skipped_incomplete,
+        },
+    )
 
     return latest_manifest
 
@@ -2122,15 +2258,19 @@ def push_dist_to_r2(
     *,
     lang: str = "id",
     dry_run: bool = False,
+    force: bool = False,
     max_workers: int = 16,
 ) -> Dict[str, Any]:
     """
-    Atomically upload 03_dist/ into isolated R2 namespace locales/<lang>/.
-    Order:
-      1. Public immutable overlay blobs (delta-only skip existing MD5 blobs)
-      2. Private release index_overlay.json.gz & idx/{scenes,talks}.json
-      3. Private state backup (source_hashes.json, glossary.json)
-      4. Atomic flip: ggx-private/locales/<lang>/latest.json (LAST!)
+    Atomically upload 03_dist/ into isolated R2 namespace locales/<lang>/ using strict
+    hash-based delta checks:
+      - Public blobs (<md5>.json): skipped if MD5 already exists in R2; uploaded if new/changed.
+      - Private release (index_overlay.json.gz, idx/{scenes,talks}.json): skipped if
+        `contentSha256` matches R2's active `latest.json` (unless `force=True`).
+      - Private state snapshots (source_hashes.json, glossary.json): skipped per-file if
+        SHA-256 matches R2's active `latest.json.stateHashes`.
+      - Atomic flip: ggx-private/locales/<lang>/latest.json written LAST only when
+        release or state actually changed.
     """
     dist_dir = work_root / "03_dist"
     priv_dir = dist_dir / "private"
@@ -2140,30 +2280,63 @@ def push_dist_to_r2(
         raise FileNotFoundError(f"Missing {priv_dir / 'latest.json'}. Run `pack` first.")
 
     tver = str(latest["translationVersion"])
+    local_sha = str(latest.get("contentSha256") or "")
+    local_state_hashes: Dict[str, str] = dict(latest.get("stateHashes") or {})
     pub_prefix = f"locales/{lang}/blobs/"
     priv_prefix = f"locales/{lang}/"
 
+    # Compare against active remote latest.json (SHA-256)
+    remote_latest = s3.get_json(s3.private_bucket, f"{priv_prefix}latest.json")
+    remote_sha = str((remote_latest or {}).get("contentSha256") or "")
+    remote_state_hashes: Dict[str, str] = dict((remote_latest or {}).get("stateHashes") or {})
+
+    # 1. Public MD5 blob delta
     local_blobs = sorted(pub_blobs_dir.glob("*.json"))
     existing_pub = s3.list_keys(s3.public_bucket, prefix=pub_prefix)
     to_upload_blobs: List[Tuple[str, bytes]] = []
     for bp in local_blobs:
         key = f"{pub_prefix}{bp.name}"
-        if key not in existing_pub:
+        if force or key not in existing_pub:
             to_upload_blobs.append((key, bp.read_bytes()))
+
+    # 2. Private release SHA-256 delta
+    release_changed = bool(force or not remote_latest or not local_sha or remote_sha != local_sha)
+
+    # 3. Private state SHA-256 delta
+    state_candidates = [
+        (st_name, priv_dir / "state" / st_name)
+        for st_name in ("source_hashes.json", "glossary.json")
+        if (priv_dir / "state" / st_name).is_file()
+    ]
+    state_to_upload: List[Tuple[str, Path]] = []
+    for st_name, st_path in state_candidates:
+        local_st_sha = local_state_hashes.get(st_name, "")
+        remote_st_sha = remote_state_hashes.get(st_name, "")
+        if force or not remote_latest or not local_st_sha or remote_st_sha != local_st_sha:
+            state_to_upload.append((st_name, st_path))
+
+    unchanged = (not to_upload_blobs) and (not release_changed) and (not state_to_upload)
 
     summary = {
         "lang": lang,
-        "translationVersion": tver,
+        "translationVersion": tver if release_changed else str((remote_latest or {}).get("translationVersion") or tver),
+        "contentSha256": local_sha,
+        "remoteContentSha256": remote_sha,
         "dryRun": dry_run,
+        "force": force,
+        "unchanged": unchanged,
+        "releaseChanged": release_changed,
         "totalLocalBlobs": len(local_blobs),
         "newBlobsToUpload": len(to_upload_blobs),
         "skippedExistingBlobs": len(local_blobs) - len(to_upload_blobs),
+        "stateFilesToUpload": [name for name, _ in state_to_upload],
+        "skippedStateFiles": [name for name, _ in state_candidates if all(name != u for u, _ in state_to_upload)],
         "coverage": latest.get("coverage") or {},
     }
-    if dry_run:
+    if dry_run or unchanged:
         return summary
 
-    # 1. Upload new immutable public blobs
+    # 1. Upload new/changed immutable public blobs (MD5 priority)
     def _put_pub(item: Tuple[str, bytes]) -> None:
         key, data = item
         s3.put_bytes(
@@ -2178,42 +2351,51 @@ def push_dist_to_r2(
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
             list(pool.map(_put_pub, to_upload_blobs))
 
-    # 2. Upload private release manifests (immutable per tver)
-    rel_prefix = f"{priv_prefix}releases/{tver}/"
-    s3.put_bytes(
-        s3.private_bucket,
-        f"{rel_prefix}index_overlay.json.gz",
-        (priv_dir / "index_overlay.json.gz").read_bytes(),
-        content_type="application/gzip",
-        cache_control="public, max-age=31536000, immutable",
-    )
-    for fname in ("scenes.json", "talks.json"):
+    # 2. Upload private release manifests ONLY if contentSha256 changed
+    if release_changed:
+        rel_prefix = f"{priv_prefix}releases/{tver}/"
         s3.put_bytes(
             s3.private_bucket,
-            f"{rel_prefix}idx/{fname}",
-            (priv_dir / "idx" / fname).read_bytes(),
-            content_type="application/json; charset=utf-8",
+            f"{rel_prefix}index_overlay.json.gz",
+            (priv_dir / "index_overlay.json.gz").read_bytes(),
+            content_type="application/gzip",
             cache_control="public, max-age=31536000, immutable",
         )
-
-    # 3. Upload private state snapshots
-    for st_name in ("source_hashes.json", "glossary.json"):
-        st_path = priv_dir / "state" / st_name
-        if st_path.is_file():
+        for fname in ("scenes.json", "talks.json"):
             s3.put_bytes(
                 s3.private_bucket,
-                f"{priv_prefix}state/{st_name}",
-                st_path.read_bytes(),
+                f"{rel_prefix}idx/{fname}",
+                (priv_dir / "idx" / fname).read_bytes(),
                 content_type="application/json; charset=utf-8",
-                cache_control="no-cache, max-age=0, must-revalidate",
+                cache_control="public, max-age=31536000, immutable",
             )
 
-    # 4. Atomic flip latest.json LAST
-    s3.put_json(
-        s3.private_bucket,
-        f"{priv_prefix}latest.json",
-        latest,
-        cache_control="no-cache, max-age=0, must-revalidate",
-    )
+    # 3. Upload changed private state snapshots only
+    for st_name, st_path in state_to_upload:
+        s3.put_bytes(
+            s3.private_bucket,
+            f"{priv_prefix}state/{st_name}",
+            st_path.read_bytes(),
+            content_type="application/json; charset=utf-8",
+            cache_control="no-cache, max-age=0, must-revalidate",
+        )
+
+    # 4. Atomic flip latest.json LAST (only if release or state changed)
+    if release_changed:
+        s3.put_json(
+            s3.private_bucket,
+            f"{priv_prefix}latest.json",
+            latest,
+            cache_control="no-cache, max-age=0, must-revalidate",
+        )
+    elif state_to_upload and isinstance(remote_latest, dict):
+        merged_latest = dict(remote_latest)
+        merged_latest["stateHashes"] = local_state_hashes
+        s3.put_json(
+            s3.private_bucket,
+            f"{priv_prefix}latest.json",
+            merged_latest,
+            cache_control="no-cache, max-age=0, must-revalidate",
+        )
 
     return summary

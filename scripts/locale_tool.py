@@ -69,11 +69,17 @@ def main() -> int:
     sub.add_parser("stats", help="Show translation completion progress per group")
     sub.add_parser("validate", help="Run automated linguistic & technical constraint checks")
 
-    p_pack = sub.add_parser("pack", help="Compile 02_work -> database-ready overlay in 03_dist")
+    p_pack = sub.add_parser("pack", help="Compile 100%-translated JSON files in 02_work -> 03_dist")
     p_pack.add_argument("--skip-validation", action="store_true")
+    p_pack.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="Allow packing incomplete JSON files (default: strict — only 100%% translated JSON files)",
+    )
 
-    p_push = sub.add_parser("push", help="Atomically upload 03_dist to R2 locales/<lang>/")
+    p_push = sub.add_parser("push", help="Atomically upload 03_dist to R2 locales/<lang>/ (hash delta)")
     p_push.add_argument("--dry-run", action="store_true", help="Preview upload counts without writing to R2")
+    p_push.add_argument("--force", action="store_true", help="Force upload even if SHA-256/MD5 already match R2")
     p_push.add_argument("--workers", type=int, default=16)
 
     args = ap.parse_args()
@@ -108,12 +114,17 @@ def main() -> int:
         pct = (tot["done"] / tot["total"] * 100.0) if tot["total"] else 0.0
         print(
             f"=== Progress [{lang}] ({work_root / '02_work'}) ===\n"
-            f"Total: {tot['done']:,} / {tot['total']:,} ({pct:.1f}%) | "
-            f"Reviewed: {tot['reviewed']:,} | Stale: {tot['stale']:,} | Files: {tot['files']:,}\n"
+            f"Entries: {tot['done']:,} / {tot['total']:,} ({pct:.1f}%) | "
+            f"Reviewed: {tot['reviewed']:,} | Stale: {tot['stale']:,}\n"
+            f"Files:   {tot['completeFiles']:,} / {tot['files']:,} complete (ready) | "
+            f"{tot['incompleteFiles']:,} incomplete (held back on pack)\n"
         )
         for grp, g in sorted(st["byGroup"].items()):
             gp = (g["done"] / g["total"] * 100.0) if g["total"] else 0.0
-            print(f"  {grp:<36} {g['done']:>7,} / {g['total']:<7,} ({gp:5.1f}%)  [{g['files']} files]")
+            print(
+                f"  {grp:<36} {g['done']:>7,} / {g['total']:<7,} ({gp:5.1f}%)  "
+                f"[ready: {g['completeFiles']}/{g['files']}]"
+            )
         return 0
 
     if args.cmd == "validate":
@@ -126,25 +137,56 @@ def main() -> int:
         return 0 if rep["ok"] else 1
 
     if args.cmd == "pack":
-        man = pack_to_dist(work_root, lang=lang, skip_validation=args.skip_validation)
+        only_complete = not bool(args.allow_partial)
+        man = pack_to_dist(
+            work_root,
+            lang=lang,
+            skip_validation=args.skip_validation,
+            only_complete=only_complete,
+        )
         c = man["coverage"]
+        mode_lbl = "STRICT COMPLETE-ONLY" if only_complete else "ALLOW-PARTIAL"
         print(
-            f"[OK] Packed database-ready overlay -> {work_root / '03_dist'}\n"
-            f"     Version: {man['translationVersion']}\n"
-            f"     Catalog entries: {c['catalogEntries']:,} ({c['indexOverlayGzBytes']:,} B gz)\n"
-            f"     Scenes: {c['scenesPacked']:,} (H-CG: {c['hcgScenesPacked']:,}, {c['sceneEntries']:,} entries) | "
+            f"[OK] Packed database-ready overlay [{mode_lbl}] -> {work_root / '03_dist'}\n"
+            f"     Version:        {man['translationVersion']}\n"
+            f"     Content SHA256: {man['contentSha256'][:16]}...\n"
+            f"     Files packed:   {c['completeFilesPacked']:,} complete | "
+            f"Skipped incomplete: {c['skippedIncompleteFiles']:,} "
+            f"(catalog: {c['skippedIncompleteCatalogFiles']}, scene: {c['skippedIncompleteScenes']}, talk: {c['skippedIncompleteTalks']})\n"
+            f"     Catalog:        {c['catalogEntries']:,} entries ({c['catalogFilesPacked']} files, {c['indexOverlayGzBytes']:,} B gz)\n"
+            f"     Scenes:         {c['scenesPacked']:,} (H-CG: {c['hcgScenesPacked']:,}, {c['sceneEntries']:,} entries) | "
             f"Talks: {c['talksPacked']:,} ({c['talkEntries']:,} entries) | Blobs: {c['totalBlobs']:,}"
         )
+        if c["skippedIncompleteFiles"]:
+            print(f"     Skipped list:   {work_root / 'reports' / 'pack_skipped_incomplete.json'}")
         return 0
 
     if args.cmd == "push":
         s3 = S3Storage()
-        res = push_dist_to_r2(s3, work_root, lang=lang, dry_run=args.dry_run, max_workers=args.workers)
+        res = push_dist_to_r2(
+            s3,
+            work_root,
+            lang=lang,
+            dry_run=args.dry_run,
+            force=args.force,
+            max_workers=args.workers,
+        )
         mode = "DRY-RUN" if res["dryRun"] else "LIVE PUSH"
+        if res["unchanged"]:
+            print(
+                f"[SKIP] [{mode}] locales/{lang}/ already up-to-date (0 uploads)\n"
+                f"       Content SHA256: {res['contentSha256'][:16]}... (matches R2) | "
+                f"Existing blobs: {res['skippedExistingBlobs']:,}"
+            )
+            return 0
         print(
             f"[OK] [{mode}] locales/{lang}/ ({res['translationVersion']})\n"
-            f"     Local blobs: {res['totalLocalBlobs']:,} | New to upload: {res['newBlobsToUpload']:,} | "
-            f"Already on R2: {res['skippedExistingBlobs']:,}"
+            f"     Content SHA256: {res['contentSha256'][:16]}... "
+            f"(R2 prev: {(res['remoteContentSha256'][:16] + '...') if res['remoteContentSha256'] else 'none'})\n"
+            f"     Blobs (MD5):    {res['totalLocalBlobs']:,} local | "
+            f"{res['newBlobsToUpload']:,} new/changed to upload | {res['skippedExistingBlobs']:,} skipped (same MD5)\n"
+            f"     Private rel:    {'UPLOAD' if res['releaseChanged'] else 'SKIP (same SHA256)'} | "
+            f"State upload: {res['stateFilesToUpload'] or 'none'} (skipped: {res['skippedStateFiles'] or 'none'})"
         )
         return 0
 

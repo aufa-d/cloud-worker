@@ -287,7 +287,7 @@ class TestLocalePipeline(unittest.TestCase):
             man = extract_work_files(root, lang="id")
             docs_by_id = {(d["kind"], d["id"]): d for d in man["documents"]}
 
-            # 1. Edit a Main Story scene + an isolated H-CG scene + a Tweety talk + a catalog file
+            # 1. Fully translate a Main Story scene + an isolated H-CG scene + a Tweety talk + a catalog file
             sc1_path = root / "02_work" / docs_by_id[("scene", "10010101")]["file"]
             sc1 = json.loads(sc1_path.read_text(encoding="utf-8"))
             for e in sc1["entries"]:
@@ -296,13 +296,30 @@ class TestLocalePipeline(unittest.TestCase):
                     e["status"] = "reviewed"
                 elif e["key"] == "f:1:choice:11":
                     e["id"] = "Ayo pergi bersama."
+                    e["status"] = "translated"
+                elif e["key"] == "f:2:text":
+                    e["id"] = "Tepat di belakangmu."
+                    e["status"] = "translated"
+                else:
+                    e["id"] = f"[ID] {e['en']}"
+                    e["status"] = "translated"
             sc1_path.write_text(json.dumps(sc1, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            # Also partially translate scene 20010101 (leave 1 entry todo) -> MUST be excluded by strict pack!
+            sc_partial_path = root / "02_work" / docs_by_id[("scene", "20010101")]["file"]
+            sc_partial = json.loads(sc_partial_path.read_text(encoding="utf-8"))
+            sc_partial["entries"][0]["id"] = "Hari di Pantai"
+            sc_partial["entries"][0]["status"] = "translated"
+            sc_partial_path.write_text(json.dumps(sc_partial, ensure_ascii=False, indent=2), encoding="utf-8")
 
             hcg_path = root / "02_work" / docs_by_id[("scene", "40000102")]["file"]
             hcg = json.loads(hcg_path.read_text(encoding="utf-8"))
             for e in hcg["entries"]:
                 if e["key"] == "f:1:text":
                     e["id"] = "Hanya kita berdua malam ini..."
+                else:
+                    e["id"] = "Setelah Jam Pulang"
+                e["status"] = "translated"
             hcg_path.write_text(json.dumps(hcg, ensure_ascii=False, indent=2), encoding="utf-8")
 
             tk_path = root / "02_work" / docs_by_id[("talk", "100001")]["file"]
@@ -312,6 +329,11 @@ class TestLocalePipeline(unittest.TestCase):
                     e["id"] = "Siap latihan, @Commander?"
                 elif e["key"] == "m:101:choice:201":
                     e["id"] = "Selalu siap!"
+                elif e["key"] == "m:102:text":
+                    e["id"] = "Sampai jumpa di lapangan."
+                else:
+                    e["id"] = "Obrolan Skuat"
+                e["status"] = "translated"
             tk_path.write_text(json.dumps(tk, ensure_ascii=False, indent=2), encoding="utf-8")
 
             call_path = root / "02_work" / "01_catalog" / "05_smart_device_calls.json"
@@ -319,7 +341,17 @@ class TestLocalePipeline(unittest.TestCase):
             for e in calls["entries"]:
                 if e["key"] == "homeScenarios:hs1:lines:0":
                     e["id"] = "Selamat pagi, %username%!"
+                else:
+                    e["id"] = "Panggilan Pagi"
+                e["status"] = "translated"
             call_path.write_text(json.dumps(calls, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            # Partial catalog file (only 1 entry translated) -> MUST be strictly skipped!
+            char_path = root / "02_work" / "01_catalog" / "01_characters_profile.json"
+            chars = json.loads(char_path.read_text(encoding="utf-8"))
+            chars["entries"][0]["id"] = "Siswi unggulan yang ceria."
+            chars["entries"][0]["status"] = "translated"
+            char_path.write_text(json.dumps(chars, ensure_ascii=False, indent=2), encoding="utf-8")
 
             # Re-extract must preserve manual edits and reviewed status!
             extract_work_files(root, lang="id")
@@ -340,42 +372,122 @@ class TestLocalePipeline(unittest.TestCase):
             self.assertFalse(val_bad["ok"])
             self.assertTrue(any(err["code"] == "FORBIDDEN_PRONOUN" for err in val_bad["errors"]))
 
-            # Restore valid text & test pack -> push
+            # Restore valid text & add a draft scene whose entries have id filled but status="todo" -> MUST be excluded!
             e_f1["id"] = "Tunggu aku, Komandan!"
             sc1_path.write_text(json.dumps(sc1_after, ensure_ascii=False, indent=2), encoding="utf-8")
 
+            sc_todo_status_path = root / "02_work" / docs_by_id[("scene", "40000101")]["file"]
+            sc_todo_status = json.loads(sc_todo_status_path.read_text(encoding="utf-8"))
+            for e in sc_todo_status["entries"]:
+                e["id"] = f"[ID] {e['en']}"
+                e["status"] = "todo"
+            sc_todo_status_path.write_text(json.dumps(sc_todo_status, ensure_ascii=False, indent=2), encoding="utf-8")
+
             packed = pack_to_dist(root, lang="id")
+            self.assertTrue(packed["onlyComplete"])
             self.assertEqual(packed["coverage"]["scenesPacked"], 2)
             self.assertEqual(packed["coverage"]["hcgScenesPacked"], 1)
             self.assertEqual(packed["coverage"]["talksPacked"], 1)
+            self.assertEqual(packed["coverage"]["catalogFilesPacked"], 1)
+            self.assertGreater(packed["coverage"]["skippedIncompleteFiles"], 0)
 
-            # Verify H-CG scene mapped strictly back to exact canonical sceneId "40000102"
+            # Verify partial scene (20010101), todo-status scene (40000101), and partial catalog were NOT packed!
             idx_sc = json.loads((root / "03_dist" / "private" / "idx" / "scenes.json").read_text(encoding="utf-8"))
             self.assertIn("10010101", idx_sc)
             self.assertIn("40000102", idx_sc)
+            self.assertNotIn("20010101", idx_sc)
+            self.assertNotIn("40000101", idx_sc)
             hcg_blob = json.loads((root / "03_dist" / "public" / "blobs" / idx_sc["40000102"]).read_text(encoding="utf-8"))
             self.assertEqual(hcg_blob["id"], "40000102")
             self.assertEqual(hcg_blob["frames"]["1"]["text"], "Hanya kita berdua malam ini...")
 
-            # Verify index_overlay includes speakerMap and homeScenarios
+            # Verify index_overlay includes complete catalog (homeScenarios) and excludes partial (characterHubs)
             idx_ov = json.loads(gzip.decompress((root / "03_dist" / "private" / "index_overlay.json.gz").read_bytes()).decode("utf-8"))
             self.assertEqual(idx_ov["speakerMap"]["Commander"], "Komandan")
             self.assertEqual(idx_ov["domains"]["homeScenarios"]["hs1"]["lines"]["0"], "Selamat pagi, %username%!")
+            self.assertNotIn("characterHubs", idx_ov["domains"])
+
+            # Re-packing with ZERO changes must yield identical deterministic contentSha256
+            packed2 = pack_to_dist(root, lang="id")
+            self.assertEqual(packed["contentSha256"], packed2["contentSha256"])
 
             # Dry-run push writes 0 keys
             dry = push_dist_to_r2(s3, root, lang="id", dry_run=True)
             self.assertEqual(dry["newBlobsToUpload"], 3)
+            self.assertFalse(dry["unchanged"])
             self.assertEqual(len(s3.put_log), 0)
 
             # Real push writes ONLY under locales/id/ and flips latest.json strictly LAST
             live = push_dist_to_r2(s3, root, lang="id", dry_run=False)
             self.assertEqual(live["newBlobsToUpload"], 3)
+            self.assertFalse(live["unchanged"])
             self.assertTrue(all(k.startswith("locales/id/") for (_, k, _) in s3.put_log))
             self.assertEqual(s3.put_log[-1][1], "locales/id/latest.json")
             # Public blobs got immutable cache header
             pub_puts = [(k, cc) for (b, k, cc) in s3.put_log if b == s3.public_bucket]
             self.assertEqual(len(pub_puts), 3)
             self.assertTrue(all("immutable" in (cc or "") for (_, cc) in pub_puts))
+
+            # Second push with ZERO changes MUST skip completely (0 writes!)
+            s3.put_log.clear()
+            repush = push_dist_to_r2(s3, root, lang="id", dry_run=False)
+            self.assertTrue(repush["unchanged"])
+            self.assertEqual(repush["newBlobsToUpload"], 0)
+            self.assertEqual(repush["skippedExistingBlobs"], 3)
+            self.assertFalse(repush["releaseChanged"])
+            self.assertEqual(len(s3.put_log), 0)
+
+            # Edit ONLY 1 scene -> only that 1 changed MD5 blob is uploaded + release updated + glossary skipped
+            e_f1["id"] = "Tunggu sebentar, Komandan!"
+            sc1_path.write_text(json.dumps(sc1_after, ensure_ascii=False, indent=2), encoding="utf-8")
+            packed3 = pack_to_dist(root, lang="id")
+            self.assertNotEqual(packed3["contentSha256"], packed["contentSha256"])
+
+            s3.put_log.clear()
+            delta = push_dist_to_r2(s3, root, lang="id", dry_run=False)
+            self.assertFalse(delta["unchanged"])
+            self.assertEqual(delta["newBlobsToUpload"], 1)
+            self.assertEqual(delta["skippedExistingBlobs"], 2)
+            self.assertTrue(delta["releaseChanged"])
+            self.assertNotIn("glossary.json", delta["stateFilesToUpload"])
+            self.assertEqual(s3.put_log[-1][1], "locales/id/latest.json")
+
+            # Revert scene back to previous text (MD5 already exists on R2) -> 0 blobs uploaded,
+            # BUT releaseChanged=True because contentSha256 differs from active R2 latest.json!
+            e_f1["id"] = "Tunggu aku, Komandan!"
+            sc1_path.write_text(json.dumps(sc1_after, ensure_ascii=False, indent=2), encoding="utf-8")
+            packed4 = pack_to_dist(root, lang="id")
+            self.assertEqual(packed4["contentSha256"], packed["contentSha256"])
+
+            s3.put_log.clear()
+            revert_push = push_dist_to_r2(s3, root, lang="id", dry_run=False)
+            self.assertFalse(revert_push["unchanged"])
+            self.assertEqual(revert_push["newBlobsToUpload"], 0)
+            self.assertTrue(revert_push["releaseChanged"])
+            self.assertEqual(s3.put_log[-1][1], "locales/id/latest.json")
+
+    def test_validate_allows_verbatim_en_name_stutter_lu(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "id"
+            work_file = root / "02_work" / "02_stories" / "sample.json"
+            work_file.parent.mkdir(parents=True, exist_ok=True)
+            work_file.write_text(
+                json.dumps(
+                    {
+                        "schema": WORK_SCHEMA,
+                        "lang": "id",
+                        "kind": "scene",
+                        "id": "99999999",
+                        "entries": [
+                            {"key": "f:1:text", "en": "Lu… Lucie!", "id": "Lu… Lucie!", "status": "translated"},
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            rep = validate_work_files(root)
+            self.assertTrue(rep["ok"], rep["errors"])
 
 
 if __name__ == "__main__":
