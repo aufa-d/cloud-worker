@@ -421,7 +421,7 @@
     "about.modules.sdTitle": "Smart Device & Lobby",
     "about.modules.sdDesc": "Panggilan suara Talk interaktif, utas Tweety, serta panggung Lobby Spine atau ilustrasi yang dapat dikustomisasi.",
     "about.modules.mediaTitle": "Spine, Galeri & Audio",
-    "about.modules.mediaDesc": "Inspektor animasi Spine (termasuk Unit MG & H-CG), galeri ilustrasi, dan pemutar audio lossless.",
+    "about.modules.mediaDesc": "Inspektor animasi Spine (termasuk Unit MG & H-CG), galeri ilustrasi, dan pemutar audio.",
     "about.importer.title": "Pengimpor Data",
     "about.importer.desc": "Impor atau perbarui file game PC ke GGXView. File yang tidak berubah dilewati otomatis lewat pemeriksaan MD5.",
     "about.importer.lastImport": "Impor terakhir: {date}",

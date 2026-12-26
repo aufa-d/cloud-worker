@@ -2056,15 +2056,17 @@
         cam.position.set(0, 0, 0);
       } else if (mode === "shot" && !isFullFrameSpine) {
         // Unclipped upper-body framing from full SCS spine anchored flush to bottom-left.
-        // Wrapper is oversized (32% x 68%, z-index 5 under ADV dialogue box) so wide hair/arms/hats
-        // never clip against canvas bounds while keeping the character at exact Shot scale (~0.81x).
+        // Wrapper spans the full ADV width (100% x 68%, z-index 5 under ADV dialogue box) so wide
+        // hair/arms/weapons/effects never clip horizontally while keeping the character anchored at
+        // the exact same bottom-left visual position (8% from stage left, ~0.81x Shot scale).
         const viewH = 900;
         const visibleBelowTop = 468;
         const rawCamY = topY - visibleBelowTop + viewH * 0.5;
         const minCamY = offset.y + viewH * 0.5;
         const camY = size.y < visibleBelowTop ? minCamY : Math.max(minCamY, rawCamY);
         cam.zoom = viewH / cam.viewportHeight;
-        cam.position.set(cx, camY, 0);
+        const viewW = cam.viewportWidth * cam.zoom;
+        cam.position.set(cx + viewW * 0.42, camY, 0);
       } else if (mode === "face" && isPortrait && !isFullFrameSpine) {
         const viewH = 540;
         const headAnchorY = headBone && headBone.worldY > offset.y + 400 ? headBone.worldY : topY - 210;
@@ -2901,10 +2903,10 @@
       if (this._loopRunning) this._rafId = requestAnimationFrame(this._loopFrame);
     }
 
-    renderNativeCanvas1080() {
+    renderNativeCanvas1080(outW = 1920, outH = 1080) {
       if (!this.gl || !this.renderer || (!this.skeleton && !this.multiActors.length && !this.dyingActors.length)) return null;
-      const W = 1920;
-      const H = 1080;
+      const W = Math.max(1, Math.round(outW || 1920));
+      const H = Math.max(1, Math.round(outH || 1080));
       const gl = this.gl;
       const cam = this.renderer.camera;
       const origW = this.canvas.width;
@@ -2915,10 +2917,11 @@
       const origX = cam.position.x;
       const origY = cam.position.y;
 
-      const worldAspect = origVpH > 0 ? origVpW / origVpH : 16 / 9;
+      const targetAspect = W / H;
+      const worldAspect = origVpH > 0 ? origVpW / origVpH : targetAspect;
       const targetZoom =
         origVpW > 0 && origVpH > 0 && origZoom > 0
-          ? worldAspect < 16 / 9 - 0.002
+          ? worldAspect < targetAspect - 0.002
             ? (origVpW * origZoom) / W
             : (origVpH * origZoom) / H
           : 1;
@@ -3771,13 +3774,24 @@
           ctx.save();
           ctx.globalAlpha = hcOpacity;
           if (hcCvs && !hcCvs.classList.contains("hidden") && typeof hiddenCharStage !== "undefined" && hiddenCharStage.skeleton) {
-            const shotCvs = hiddenCharStage.renderNativeCanvas1080();
+            const shotW = Math.max(1, Math.round(hr.width * mapScale));
+            const shotH = Math.max(1, Math.round(hr.height * mapScale));
+            const shotCvs = hiddenCharStage.renderNativeCanvas1080(shotW, shotH);
             if (shotCvs) {
               ctx.drawImage(shotCvs, toX(hr.left), toY(hr.top), hr.width * mapScale, hr.height * mapScale);
             }
           } else if (hcImg && !hcImg.classList.contains("hidden") && hcImg.complete && hcImg.naturalWidth > 0) {
             const safeHcImg = hcImg.crossOrigin === "anonymous" ? hcImg : (await _loadCaptureImage(hcImg.currentSrc || hcImg.src)) || hcImg;
-            ctx.drawImage(safeHcImg, toX(hr.left), toY(hr.top), hr.width * mapScale, hr.height * mapScale);
+            const boxW = hr.width * mapScale;
+            const boxH = hr.height * mapScale;
+            const imgRatio = safeHcImg.naturalWidth / Math.max(1, safeHcImg.naturalHeight);
+            let drawW = boxH * imgRatio;
+            let drawH = boxH;
+            if (drawW > boxW) {
+              drawW = boxW;
+              drawH = boxW / Math.max(0.01, imgRatio);
+            }
+            ctx.drawImage(safeHcImg, toX(hr.left), toY(hr.top) + (boxH - drawH), drawW, drawH);
           }
           ctx.restore();
           if (hcOpacity > 0.5 && window.GGXVfxEngine) {
@@ -17140,7 +17154,7 @@
           "about.modules.sdTitle": "Smart Device & Lobby",
           "about.modules.sdDesc": "Interactive Talk voice calls, Tweety threads, and customizable Spine or artwork Lobby stage.",
           "about.modules.mediaTitle": "Spine, Gallery & Audio",
-          "about.modules.mediaDesc": "Spine animation inspector (including MG Units & H-CG), artwork gallery, and lossless audio player.",
+          "about.modules.mediaDesc": "Spine animation inspector (including MG Units & H-CG), artwork gallery, and audio player.",
           "about.importer.title": "Data Importer",
           "about.importer.desc": "Import or update PC game files into GGXView. Unchanged files are skipped via MD5 check.",
           "about.importer.lastImport": "Last import: {date}",
@@ -17338,7 +17352,7 @@
     async (lang) => {
       if (lang !== "id") return null;
       const [uiRes, dataOverlay] = await Promise.all([
-        fetch("./locales/id.json?v=2").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch("./locales/id.json?v=3").then((r) => (r.ok ? r.json() : null)).catch(() => null),
         window.GGXCloud?.fetchLocaleIndex ? window.GGXCloud.fetchLocaleIndex(lang).catch(() => null) : null,
       ]);
       if (!uiRes && !dataOverlay) return null;

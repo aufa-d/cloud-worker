@@ -3816,10 +3816,11 @@ html.fs-cursor-hidden *,
 }
 .vn-hidden-char {
   position: absolute;
-  left: -8%;
+  left: 0;
+  right: 0;
   bottom: 0;
   height: 68%;
-  width: 32%;
+  width: 100%;
   z-index: 5;
   pointer-events: none;
   overflow: visible;
@@ -3839,6 +3840,9 @@ html.fs-cursor-hidden *,
   display: block;
   object-fit: contain;
   object-position: center bottom;
+}
+.vn-hidden-char-fallback {
+  object-position: left bottom;
 }
 .vn-hidden-emo-canvas {
   position: absolute;
@@ -13002,8 +13006,12 @@ html[data-theme="dark"] .subbar,
 html[data-theme="dark"] .viewport-col .subbar,
 html[data-theme="dark"] .scene-workspace .subbar {
   background: linear-gradient(90deg, #13223b 0%, #101c30 100%);
-  border-color: var(--border);
+  border-color: #223656;
   color: var(--navy);
+  box-shadow: inset 0 1px 0 rgba(165, 215, 255, 0.06), 0 4px 14px rgba(2, 8, 22, 0.36);
+}
+html[data-theme="dark"] .scene-workspace .subbar-title::before {
+  box-shadow: 0 0 0 2px #101c30, 0 0 0 3px #2b4a78;
 }
 html[data-theme="dark"] .inspector-body {
   background: #0e182a;
@@ -13168,22 +13176,39 @@ html[data-theme="dark"] #scene-list {
   background: #0e182a;
 }
 html[data-theme="dark"] .ep-card {
-  background: #132138;
-  border-color: #253c60;
+  background: #122036;
+  border-color: #223656;
   color: var(--ink);
+  box-shadow: 0 2px 8px rgba(2, 8, 22, 0.28);
 }
 html[data-theme="dark"] .ep-card:hover {
-  background: #182a47;
-  border-color: #3d79c4;
+  background: #172844;
+  border-color: #3a6fa8;
+  box-shadow: 0 4px 12px rgba(2, 8, 22, 0.38);
 }
 html[data-theme="dark"] .ep-card.active {
-  background: linear-gradient(90deg, rgba(40, 168, 255, 0.22) 0%, #172a47 100%);
+  background: linear-gradient(90deg, rgba(40, 168, 255, 0.20) 0%, #162946 100%);
   border-color: var(--cyan);
+  box-shadow: 0 3px 12px rgba(40, 168, 255, 0.20);
+}
+html[data-theme="dark"] #scene-list .ep-card.active .ep-card-top {
+  color: #ff8cc0;
+}
+html[data-theme="dark"] .ep-card-dots {
+  border-bottom-color: #253d62;
 }
 html[data-theme="dark"] .ep-card-thumb,
 html[data-theme="dark"] .ep-card-phone-thumb {
   background: #0c1525;
-  border-color: #253c60;
+  border-color: #223656;
+  color: #7fa2cd;
+}
+html[data-theme="dark"] .scene-v-resizer span {
+  background: #274066;
+}
+html[data-theme="dark"] .composer-box {
+  border-color: #223656;
+  box-shadow: 0 6px 20px rgba(2, 8, 20, 0.34);
 }
 html[data-theme="dark"] .composer-bar,
 html[data-theme="dark"] .composer-scroll,
@@ -13192,20 +13217,29 @@ html[data-theme="dark"] .picker-preview-bar,
 html[data-theme="dark"] .picker-col-left,
 html[data-theme="dark"] .picker-col-right {
   background: #101c30;
-  border-color: var(--border);
+  border-color: #223656;
   color: var(--ink);
 }
-html[data-theme="dark"] #comp-total-meta,
+html[data-theme="dark"] #comp-total-meta {
+  background: #122036;
+  border-color: #223656;
+  color: #7cc9ff;
+  box-shadow: inset 0 1px 0 rgba(165, 215, 255, 0.06), 0 1px 4px rgba(2, 8, 22, 0.30);
+}
+html[data-theme="dark"] #comp-total-meta:hover {
+  border-color: #356099;
+  box-shadow: inset 0 1px 0 rgba(165, 215, 255, 0.08), 0 2px 7px rgba(40, 168, 255, 0.16);
+}
 html[data-theme="dark"] .composer-controls .inline-field {
-  background: #15243e;
-  border-color: #29426a;
-  color: var(--ink);
+  background: transparent;
+  border-color: transparent;
+  color: #8ea7cb;
 }
 html[data-theme="dark"] .cue-table th {
-  background: linear-gradient(180deg, #172844 0%, #13223a 100%);
+  background: linear-gradient(180deg, #162642 0%, #122036 100%);
   color: #a9c8ef;
-  border-bottom-color: #2b456e;
-  border-right-color: #21375a;
+  border-bottom-color: #253c60;
+  border-right-color: #1e3252;
 }
 html[data-theme="dark"] .cue-table td {
   background: #101c30;
@@ -14001,8 +14035,9 @@ html[data-theme="dark"] .ggx-select-handle {
 /* Modals: Card Detail, Import Modal & Lightbox Sheet */
 html[data-theme="dark"] .modal-sheet {
   background: #101c30;
-  border-color: #2b456e;
+  border-color: #263e64;
   color: var(--ink);
+  box-shadow: 0 20px 52px rgba(2, 8, 22, 0.68), 0 0 0 1px rgba(126, 198, 255, 0.10) inset;
 }
 html[data-theme="dark"] .card-detail-body {
   background-color: #0f1b30;

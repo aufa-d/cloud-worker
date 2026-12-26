@@ -648,7 +648,7 @@ test("Indonesian UI localization has 100% key, placeholder, HTML, and JS parity 
 
   assert.equal(htmlSrc.includes('<option value="id">Bahasa Indonesia</option>'), true, "id option must be present in language dropdown");
   assert.equal(headersSrc.includes("/locales/*"), true, "_headers must include /locales/* cache rule");
-  assert.equal(appSrc.includes('fetch("./locales/id.json?v=2")'), true, "app.js must lazy-load ./locales/id.json?v=2");
+  assert.equal(appSrc.includes('fetch("./locales/id.json?v=3")'), true, "app.js must lazy-load ./locales/id.json?v=3");
 
   // Extract en.ui object literal from web/app.js
   const enUiMatch = appSrc.match(/code:\s*"en",\s*label:\s*"English",\s*ui:\s*(\{[\s\S]*?\n\s*\}),\s*strings:\s*null/);
