@@ -997,19 +997,14 @@ class GGXIndex:
             if len(bids) == 1 and tok not in _stop_toks
         }
 
-        # Build NPC name token lookup (e.g. "claudia" -> "Claudia Vagner" via npc_profiles["n10009"])
+        # Build strict NPC name lookup by exact assetId ONLY (e.g. "n10009" -> "Claudia Vagner").
+        # NEVER guess NPC ownership by matching random title words against boss/variant names!
         npc_name_by_asset: Dict[str, str] = {}
-        npc_tok_to_name: Dict[str, str] = {}
         for n_aid, n_obj in (npc_profiles or {}).items():
             n_nm = str((n_obj or {}).get("name") or "").strip()
-            if not n_nm:
+            if not n_nm or ":" in n_nm or '"' in n_nm:
                 continue
             npc_name_by_asset[str(n_aid)] = n_nm
-            for tok_n in re.findall(r"[a-z]{4,}", n_nm.lower()):
-                if tok_n not in _stop_toks and tok_n not in unique_name_to_bid:
-                    prev_nm = npc_tok_to_name.get(tok_n, "")
-                    if len(n_nm) > len(prev_nm):
-                        npc_tok_to_name[tok_n] = n_nm
 
         # Auto-discover display names for unreleased/new numeric characters (e.g. 151, 160, 161, 164)
         # appearing in any EN or JP scene frame while not yet in `bases`.
@@ -1421,7 +1416,7 @@ class GGXIndex:
             if not target_bids and still_match and len(still_match.get("baseIds") or []) == 1:
                 target_bids.extend(still_match["baseIds"])
             if not target_bids and not is_char_bond_mem and not is_group_card:
-                ep_sub_low = ((mep_match or {}).get("ep", {}).get("storyTitle") or (still_match or {}).get("episodeTitle") or "").lower()
+                ep_sub_low = ((mep_match or {}).get("ep", {}).get("storyTitle") or "").lower()
                 # Exclude negative / possessive-object mentions (e.g. "from Gina", "Is Julia's") so cards like
                 # "Keep It a Secret from Gina" or "Liu Is Julia's…" don't duplicate onto secondary mentioned heroines
                 clean_title = re.sub(
@@ -1438,18 +1433,13 @@ class GGXIndex:
                     for tok, b_hit in unique_name_to_bid.items():
                         if re.search(rf"\b{re.escape(tok)}(?:'s|’s|s)?\b", quote_low) and b_hit not in target_bids:
                             target_bids.append(b_hit)
-            # Resolve NPC starring cast (e.g. Claudia Vagner n10009 in Proof of Grit / TMB/10017) BEFORE any fallback
+            # Resolve NPC starring cast STRICTLY from verified episode script asset IDs (e.g. Claudia Vagner n10009
+            # in Proof of Grit / TMB/10017). Never guess NPC owners from title keywords — leave unattributed if unknown.
             target_npcs: List[str] = []
             if not target_bids and not is_char_bond_mem and not is_group_card:
                 for nm_n in (mep_match or {}).get("npcNames") or []:
-                    if nm_n and nm_n not in target_npcs:
+                    if nm_n and ":" not in nm_n and '"' not in nm_n and nm_n not in target_npcs:
                         target_npcs.append(nm_n)
-                if not target_npcs:
-                    ep_still_title_l = ((still_match or {}).get("episodeTitle") or "").lower()
-                    for n_tok, n_full in npc_tok_to_name.items():
-                        if re.search(rf"\b{re.escape(n_tok)}\b", f"{title_low} {ep_still_title_l}"):
-                            if n_full not in target_npcs:
-                                target_npcs.append(n_full)
 
             # Minimal verified solo-owner fallback ONLY when MasterData, EN/JP scene script, NPC cast,
             # solo still, and title/quote all lack a match. NEVER overrides NPC-starred cards (like Claudia).
@@ -2365,7 +2355,7 @@ class GGXIndex:
                     if not char_names_list and npc_names_mc:
                         char_names_list = list(npc_names_mc[:2])
                     char_names_lbl = ", ".join(char_names_list)
-                    ep_lbl = (still_meta or {}).get("episodeTitle") or ""
+                    ep_lbl = "" if card else ((still_meta or {}).get("episodeTitle") or "")
                     # Avoid redundant episode subtitle when it merely repeats the starring NPC name (e.g. "Claudia Vagner · Claudia")
                     if ep_lbl and char_names_lbl and ep_lbl.lower() in char_names_lbl.lower():
                         ep_lbl = ""
@@ -2384,7 +2374,8 @@ class GGXIndex:
                     elif story_sub_group == "main_story":
                         sub_group, sub_label = "main_story", "Story Still"
                     else:
-                        sub_group, sub_label = "sr_memory", "Memory CG"
+                        # Unmatched 5-digit TMB without verified card or story link -> keep strictly uncategorized
+                        sub_group, sub_label = "other_memory", "Uncategorized"
                     if card:
                         title = card["title"] or f"Memory {stem}"
                     elif ep_lbl:
