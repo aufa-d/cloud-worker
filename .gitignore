@@ -1,0 +1,45 @@
+# Web frontend & local-only tooling (kept locally for Wrangler Pages deploy / dev, NEVER pushed to GitHub)
+web/
+scripts/
+tests/
+run_seed.bat
+.env.cloud.example
+
+# Local-only server scripts not used by GitHub Actions / Cloudflare Worker
+server/app.py
+server/serve_http.py
+server/importer.py
+server/extract_engine_vfx.py
+server/locale_pipeline.py
+
+# Local game data & extracted assets (NEVER commit to GitHub repo)
+data/
+data_old/
+unity_data/
+local_data/
+engine_assets/StreamingAssets/aa/StandaloneWindows64/*.bundle
+engine_assets/StreamingAssets/*.neko
+engine_assets/StreamingAssets/UnityServicesProjectConfiguration.json
+engine_assets/UI/
+engine_assets/VFX/
+engine_assets/Fonts/
+
+# Secrets, local caches & build staging
+.env
+.env.cloud
+.dev.vars
+.seed_md5_cache.json
+.seed_md5_cache.json.tmp
+.pages_dist/
+*.pem
+*.key
+
+# Python & Node artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.wrangler/
+.DS_Store
+Thumbs.db
