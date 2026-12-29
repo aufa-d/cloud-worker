@@ -41,7 +41,7 @@ from release_builder import SHARD_COUNTS, build_compact_release, build_private_r
 from s3_client import S3Storage
 
 SYNC_STATE_KEY = "state/github_scenes_sync.json"
-SCENES_PARSER_VERSION = 8
+SCENES_PARSER_VERSION = 9
 DEFAULT_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes"
 DEFAULT_REPO_BRANCH = "main"
 DEFAULT_SCENES_DIR = "scenes"
@@ -244,10 +244,14 @@ def build_raw_jp_scene_payload(sid: str, raw_frames: List[dict]) -> Tuple[Dict[s
             row["voiceAssetIds"] = vids
         frames_list.append(row)
 
+        ov_rec: Dict[str, Any] = {}
         if text:
-            ov_rec: Dict[str, Any] = {"text": text}
-            if speaker:
-                ov_rec["speaker"] = speaker
+            ov_rec["text"] = text
+        if speaker:
+            ov_rec["speaker"] = speaker
+        if team:
+            ov_rec["team"] = team
+        if ov_rec:
             frames_ov[str(order)] = ov_rec
 
     raw_doc: Dict[str, Any] = {

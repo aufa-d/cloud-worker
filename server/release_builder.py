@@ -180,6 +180,28 @@ def _clean_vn_text(text: str, *, source_locale: str = "en") -> str:
     return text
 
 
+_EN_TEAM_CLEAN_MAP = {
+    "生徒会": "Student Council",
+    "InScarlet": "In Scarlet",
+    "Pre ClassA": "Pre-Class A",
+    "Pre-Class-A": "Pre-Class A",
+}
+_EN_SPEAKER_CLEAN_MAP = {
+    "エヴィ": "Evi",
+}
+
+
+def _clean_vn_label(text: str, *, source_locale: str = "en", is_team: bool = False) -> str:
+    """Clean speaker name / speaker title (team) tags, stray tabs, and known raw EN leaks."""
+    s = _clean_vn_text(text, source_locale=source_locale)
+    s = re.sub(r"[ \t]+", " ", s).strip(" \t\u3000\r\n")
+    if str(source_locale or "en").lower() == "en" and s:
+        table = _EN_TEAM_CLEAN_MAP if is_team else _EN_SPEAKER_CLEAN_MAP
+        if s in table:
+            s = table[s]
+    return s
+
+
 def _clean_talk_text(text: str) -> str:
     if not text:
         return ""
@@ -798,8 +820,8 @@ def build_scene_detail(
                 "branchCaution": branch_caution,
                 "titleAssetId": str(phrase.get("TitleAssetId") or "").strip(),
                 "needsHideText": bool(phrase.get("NeedsHideText")),
-                "speaker": _clean_vn_text(phrase.get("SpeakerName") or "", source_locale=source_locale),
-                "team": _clean_vn_text(phrase.get("TeamName") or "", source_locale=source_locale),
+                "speaker": _clean_vn_label(phrase.get("SpeakerName") or "", source_locale=source_locale, is_team=False),
+                "team": _clean_vn_label(phrase.get("TeamName") or "", source_locale=source_locale, is_team=True),
                 "teamColor": _extract_color_tag(phrase.get("TeamName") or ""),
                 "logCharacterAssetId": str(phrase.get("LogCharacterAssetId") or "").strip(),
                 "logIconType": phrase.get("LogIconType"),
