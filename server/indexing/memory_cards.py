@@ -170,10 +170,22 @@ def build_memory_cards(ctx: BuildContext) -> None:
                         target_bids.append(b_hit)
 
         # Resolve NPC starring cast STRICTLY from verified episode script asset IDs.
+        # Auto-promote any verified NPC name whose token uniquely matches a playable hub (e.g. Claudia Vagner -> 165).
         target_npcs: List[str] = []
         if not target_bids and not is_char_bond_mem and not is_group_card:
             for nm_n in (mep_match or {}).get("npcNames") or []:
-                if nm_n and ":" not in nm_n and '"' not in nm_n and nm_n not in target_npcs:
+                if not nm_n or ":" in nm_n or '"' in nm_n:
+                    continue
+                promo_hits = {
+                    ctx.unique_name_to_bid[w]
+                    for w in re.findall(r"[a-z]{3,}", nm_n.lower())
+                    if w in ctx.unique_name_to_bid
+                }
+                if len(promo_hits) == 1:
+                    pb = next(iter(promo_hits))
+                    if pb not in target_bids:
+                        target_bids.append(pb)
+                elif nm_n not in target_npcs:
                     target_npcs.append(nm_n)
 
         # Minimal verified solo-owner fallback ONLY when all other sources lack a match.

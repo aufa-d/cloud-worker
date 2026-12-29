@@ -27,6 +27,8 @@ def extract_scene_npc_names(ctx: BuildContext, sid_val: str) -> List[str]:
         cfg_m = fr_m.get("config") or {}
         for ck_m in _CHAR_SLOTS:
             ca_m = str((cfg_m.get(ck_m) or {}).get("AssetId") or "").strip()
+            if ca_m in ctx.npc_asset_to_bid:
+                continue
             if ca_m in ctx.npc_name_by_asset:
                 nm_n = ctx.npc_name_by_asset[ca_m]
                 if nm_n not in counts:
@@ -64,11 +66,15 @@ def extract_scene_cast_bids(ctx: BuildContext, sid_val: str) -> List[str]:
             for w_s in re.findall(r"[a-zA-Z]{3,}", spk_raw.lower()):
                 if w_s in ctx.unique_name_to_bid:
                     _add_bid(ctx.unique_name_to_bid[w_s], 2)
+            if spk_raw in ctx.unique_jp_name_to_bid:
+                _add_bid(ctx.unique_jp_name_to_bid[spk_raw], 2)
         for ck_m in _CHAR_SLOTS:
             cv_m = cfg_m.get(ck_m) or {}
             ca_m = str(cv_m.get("AssetId") or "").strip()
             if len(ca_m) >= 6 and ca_m[:3].isdigit():
                 _add_bid(ca_m[:3], 1)
+            elif ca_m in ctx.npc_asset_to_bid:
+                _add_bid(ctx.npc_asset_to_bid[ca_m], 2)
     if not counts:
         return []
     max_w = max(counts.values())
@@ -99,11 +105,15 @@ def extract_frames_cast_bids(ctx: BuildContext, frs_list: List[dict]) -> List[st
             for w_s in re.findall(r"[a-zA-Z]{3,}", spk_raw.lower()):
                 if w_s in ctx.unique_name_to_bid:
                     _add(ctx.unique_name_to_bid[w_s], 3)
+            if spk_raw in ctx.unique_jp_name_to_bid:
+                _add(ctx.unique_jp_name_to_bid[spk_raw], 3)
         for ck_m in _CHAR_SLOTS:
             cv_m = cfg_m.get(ck_m) or {}
             ca_m = str(cv_m.get("AssetId") or "").strip()
             if len(ca_m) >= 6 and ca_m[:3].isdigit():
                 _add(ca_m[:3], 1)
+            elif ca_m in ctx.npc_asset_to_bid:
+                _add(ctx.npc_asset_to_bid[ca_m], 2)
     if not counts:
         return []
     max_w = max(counts.values())

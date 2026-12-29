@@ -67,7 +67,9 @@ class BuildContext:
     adult_ep_by_asset: Dict[str, dict] = field(default_factory=dict)
     acg_by_ep: Dict[int, List[str]] = field(default_factory=dict)
     unique_name_to_bid: Dict[str, str] = field(default_factory=dict)
+    unique_jp_name_to_bid: Dict[str, str] = field(default_factory=dict)
     npc_name_by_asset: Dict[str, str] = field(default_factory=dict)
+    npc_asset_to_bid: Dict[str, str] = field(default_factory=dict)
     discovered_unreleased_char_names: Dict[str, str] = field(default_factory=dict)
 
     # Populated by scene_discovery

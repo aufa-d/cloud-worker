@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Dict, List
+from typing import Dict, List, Set
 
 from indexing.constants import SQUAD_THEMES, _natural_sort_key, _unescape_newlines
 from indexing.context import BuildContext
@@ -235,27 +235,52 @@ def build_teams_and_hubs(ctx: BuildContext) -> None:
 
     # Build strict NPC name lookup by exact assetId ONLY (e.g. "n10009" -> "Claudia Vagner").
     # NEVER guess NPC ownership by matching random title words against boss/variant names!
+    # Also auto-promote any NPC asset whose verified name uniquely matches an existing playable
+    # Character Hub (e.g. Claudia Vagner n10009 -> playable Claudia Wagner 165).
     for n_aid, n_obj in (ctx.npc_profiles or {}).items():
         n_nm = str((n_obj or {}).get("name") or "").strip()
         if not n_nm or ":" in n_nm or '"' in n_nm:
             continue
-        ctx.npc_name_by_asset[str(n_aid)] = n_nm
+        aid_s = str(n_aid)
+        ctx.npc_name_by_asset[aid_s] = n_nm
+        matched_bids = {
+            ctx.unique_name_to_bid[w]
+            for w in re.findall(r"[a-z]{3,}", n_nm.lower())
+            if w in ctx.unique_name_to_bid
+        }
+        if len(matched_bids) == 1:
+            ctx.npc_asset_to_bid[aid_s] = next(iter(matched_bids))
 
-    # Auto-discover display names for unreleased/new numeric characters (e.g. 151, 160, 161, 164)
-    # appearing in any EN or JP scene frame while not yet in `bases`.
+    # Auto-learn unique JP speaker names -> playable baseId from JP scene frames & unreleased chars
+    jp_name_hits: Dict[str, Set[str]] = {}
     for _d_sid, _d_frs in ctx.all_discovery_scene_items():
         for _fr_u in _d_frs:
             _cfg_u = _fr_u.get("config") or {}
             _ph_u = _cfg_u.get("Phrase") or {}
             _spk_u = re.sub(r"</?(?:color|material|size)[^>]*>", "", str(_ph_u.get("SpeakerName") or ""), flags=re.I).strip()
-            if not _spk_u or _spk_u.startswith("%") or _spk_u in ("???", "？？？", "一同"):
+            if not _spk_u or _spk_u.startswith("%") or _spk_u in ("???", "？？？", "一同", "指揮官"):
                 continue
             _spks_u = [s for s in (_ph_u.get("Speakers") or []) if isinstance(s, int) and 1 <= s <= 5]
+            _has_jp = bool(re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", _spk_u))
+            if _has_jp:
+                _log_a = str(_ph_u.get("LogCharacterAssetId") or "").strip()
+                if len(_log_a) >= 6 and _log_a[:3].isdigit() and _log_a[:3] in ctx.hubs_map:
+                    jp_name_hits.setdefault(_spk_u, set()).add(_log_a[:3])
             if len(_spks_u) == 1:
                 _slot_u = _cfg_u.get(f"Character{_spks_u[0]}") or {}
                 _aid_u = str(_slot_u.get("AssetId") or "").strip()
-                if len(_aid_u) >= 6 and _aid_u[:3].isdigit() and _aid_u[:3] not in bases:
-                    _ubid = _aid_u[:3]
-                    _prev_u = ctx.discovered_unreleased_char_names.get(_ubid, "")
-                    if not _prev_u or (re.search(r"[A-Za-z]", _spk_u) and not re.search(r"[A-Za-z]", _prev_u)):
-                        ctx.discovered_unreleased_char_names[_ubid] = _spk_u
+                if len(_aid_u) >= 6 and _aid_u[:3].isdigit():
+                    if _aid_u[:3] in ctx.hubs_map and _has_jp:
+                        jp_name_hits.setdefault(_spk_u, set()).add(_aid_u[:3])
+                    elif _aid_u[:3] not in bases:
+                        _ubid = _aid_u[:3]
+                        _prev_u = ctx.discovered_unreleased_char_names.get(_ubid, "")
+                        if not _prev_u or (re.search(r"[A-Za-z]", _spk_u) and not re.search(r"[A-Za-z]", _prev_u)):
+                            ctx.discovered_unreleased_char_names[_ubid] = _spk_u
+                elif _has_jp and _aid_u in ctx.npc_asset_to_bid:
+                    jp_name_hits.setdefault(_spk_u, set()).add(ctx.npc_asset_to_bid[_aid_u])
+    ctx.unique_jp_name_to_bid = {
+        jp_nm: next(iter(bids))
+        for jp_nm, bids in jp_name_hits.items()
+        if len(bids) == 1
+    }
