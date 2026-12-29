@@ -509,6 +509,12 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             existing_cloud_keys.update((state.cloud_registry.get(bucket_name) or {}).keys())
 
         jp_scene_frames = load_jp_scene_frames(s3)
+        img_reg_map = state.cloud_registry.get("images") or {}
+
+        def _load_r2_img_bytes(asset_key: str) -> Optional[bytes]:
+            bname = img_reg_map.get(asset_key)
+            return s3.get_bytes(s3.public_bucket, f"blobs/{bname}") if bname else None
+
         ui_payload = idx.rebuild(
             save_persistent=False,
             virtual_unity_bundles=state.virtual_bundles,
@@ -518,6 +524,7 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
             tcnp_palette_cache=state.tcnp_palettes,
             existing_direct_files=state.direct_files,
             existing_cloud_keys=existing_cloud_keys,
+            blob_bytes_loader=_load_r2_img_bytes,
         )
         snap = idx.snapshot
 
@@ -668,13 +675,18 @@ def run_delta_job(job_id: str, *, dry_run: bool = False) -> None:
         for err_line in extract_errors[:25]:
             print(f"[extract][WARN] {err_line}", flush=True)
 
-        # Capture any newly computed TCNP nameplate palettes from ui_payload.characterHubs
+        # Capture any newly computed TCNP nameplate & TTE/TTL squad emblem palettes
         for hub in ui_payload.get("characterHubs") or []:
             npk = hub.get("nameplateKey")
             c1 = hub.get("charColor")
             c2 = hub.get("charColorSoft")
             if npk and c1 and c2:
                 state.tcnp_palettes[str(npk)] = [str(c1), str(c2)]
+        for tm in ((ui_payload.get("namedCategories") or {}).get("teams") or []):
+            ek = tm.get("emblemKey")
+            tc = tm.get("themeColor")
+            if ek and tc and str(tc).lower() != "#0092f8" and str(ek) not in state.tcnp_palettes:
+                state.tcnp_palettes[str(ek)] = [str(tc), "#eef6ff"]
 
         # Update virtual_bundles & source_md5_index ONLY for bundles that were actually resolved & extracted
         # without errors (prevents permanent silent asset loss on out-of-order uploads or transient failures!)

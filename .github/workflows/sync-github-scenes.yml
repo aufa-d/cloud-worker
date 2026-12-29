@@ -63,7 +63,7 @@ jobs:
       - name: Install lightweight sync dependencies
         run: |
           python -m pip install --upgrade pip --quiet
-          pip install --quiet boto3 lz4 msgpack
+          pip install --quiet boto3 lz4 msgpack pillow
 
       - name: Run anonymous Git scenes sync & 2-layer crosscheck
         env:

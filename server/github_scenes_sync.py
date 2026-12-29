@@ -41,7 +41,7 @@ from release_builder import SHARD_COUNTS, build_compact_release, build_private_r
 from s3_client import S3Storage
 
 SYNC_STATE_KEY = "state/github_scenes_sync.json"
-SCENES_PARSER_VERSION = 7
+SCENES_PARSER_VERSION = 8
 DEFAULT_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes"
 DEFAULT_REPO_BRANCH = "main"
 DEFAULT_SCENES_DIR = "scenes"
@@ -773,6 +773,12 @@ def run_github_scenes_sync(
                 for bucket_name in ("images", "spine", "audio"):
                     existing_cloud_keys.update((state.cloud_registry.get(bucket_name) or {}).keys())
 
+                img_reg_map = state.cloud_registry.get("images") or {}
+
+                def _load_r2_img_bytes(asset_key: str) -> Optional[bytes]:
+                    bname = img_reg_map.get(asset_key)
+                    return storage.get_bytes(storage.public_bucket, f"blobs/{bname}") if bname else None
+
                 ui_payload = idx.rebuild(
                     save_persistent=False,
                     virtual_unity_bundles=state.virtual_bundles,
@@ -781,6 +787,7 @@ def run_github_scenes_sync(
                     tcnp_palette_cache=state.tcnp_palettes,
                     existing_direct_files=state.direct_files,
                     existing_cloud_keys=existing_cloud_keys,
+                    blob_bytes_loader=_load_r2_img_bytes,
                 )
                 snap = idx.snapshot
 
@@ -844,6 +851,18 @@ def run_github_scenes_sync(
                             latest_pointer,
                             cache_control="no-cache, max-age=0, must-revalidate",
                         )
+
+                        for hub in ui_payload.get("characterHubs") or []:
+                            npk = hub.get("nameplateKey")
+                            c1 = hub.get("charColor")
+                            c2 = hub.get("charColorSoft")
+                            if npk and c1 and c2:
+                                state.tcnp_palettes[str(npk)] = [str(c1), str(c2)]
+                        for tm in ((ui_payload.get("namedCategories") or {}).get("teams") or []):
+                            ek = tm.get("emblemKey")
+                            tc = tm.get("themeColor")
+                            if ek and tc and str(tc).lower() != "#0092f8" and str(ek) not in state.tcnp_palettes:
+                                state.tcnp_palettes[str(ek)] = [str(tc), "#eef6ff"]
 
                         state.scene_frames = snap.master_data.get("scene_frames", merged_frames)
                         state.direct_files = ui_payload.get("directCache", state.direct_files)
