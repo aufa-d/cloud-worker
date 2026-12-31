@@ -856,6 +856,7 @@ def build_scene_detail(
                 "cockpitFadeOuts": cockpit_fade_outs,
                 "hiddenCharacter": hidden_char_resolved,
                 "bgColorType": bg_color_type,
+                "bgShaderType": int(bg.get("ShaderType") or 0),
                 "fadeType": bg_fade_type,
                 "bgFadeType": int(bg.get("FadeType") or 0),
                 "bgFadeInDuration": int(bg.get("FadeInDuration") or 0),
