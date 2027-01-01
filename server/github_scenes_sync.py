@@ -41,7 +41,7 @@ from release_builder import SHARD_COUNTS, build_compact_release, build_private_r
 from s3_client import S3Storage
 
 SYNC_STATE_KEY = "state/github_scenes_sync.json"
-SCENES_PARSER_VERSION = 10
+SCENES_PARSER_VERSION = 11
 DEFAULT_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes"
 DEFAULT_REPO_BRANCH = "main"
 DEFAULT_SCENES_DIR = "scenes"
@@ -672,6 +672,7 @@ def run_github_scenes_sync(
             parser_upgraded = bool(prev_sync_state.get("lastSyncedCommitSha")) and (
                 int(prev_sync_state.get("parserVersion") or 1) < SCENES_PARSER_VERSION
             )
+            jp_has_changes = jp_archive_changed or jp_locale_missing or (parser_upgraded and bool(merged_jp_frames))
             en_has_changes = (
                 (diff["added"] > 0)
                 or (diff["updated"] > 0)

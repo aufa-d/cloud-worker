@@ -168,15 +168,27 @@ def _extract_color_tag(raw: str) -> str:
     return m.group(1) if m else ""
 
 
-def _clean_vn_text(text: str, *, source_locale: str = "en") -> str:
+_RUBY_TAG_RE = re.compile(r"<r=[^>]*>(.*?)</r>", re.I | re.S)
+
+
+def _clean_vn_rich_text(text: str, *, source_locale: str = "en") -> str:
+    """Clean VN dialogue keeping <color>/<b>/<i> tags while stripping ruby <r=...>text</r> -> text."""
     if not text:
         return ""
     player_lbl = "指揮官" if str(source_locale or "").lower() == "jp" else "Commander"
     text = text.replace("%usernameusernameuserna%", player_lbl).replace("%username%", player_lbl)
-    text = re.sub(r"</?(?:color|material|size)[^>]*>", "", text, flags=re.I)
-    # Strip stray leading/trailing empty lines from MasterData (e.g. 40000101 ord 101) while keeping internal breaks
+    text = _RUBY_TAG_RE.sub(r"\1", text)
+    text = re.sub(r"</?(?:material|size)[^>]*>", "", text, flags=re.I)
     text = re.sub(r"^(?:[ \t\u3000]*\r?\n)+", "", text)
     text = re.sub(r"(?:\r?\n[ \t\u3000]*)+$", "", text)
+    return text
+
+
+def _clean_vn_text(text: str, *, source_locale: str = "en") -> str:
+    if not text:
+        return ""
+    text = _clean_vn_rich_text(text, source_locale=source_locale)
+    text = re.sub(r"</?(?:color|b|i|ruby)[^>]*>", "", text, flags=re.I)
     return text
 
 
@@ -399,6 +411,8 @@ def build_scene_detail(
     last_bg_spine_anim: Optional[str] = None
     last_bg_spine_anim_code: Optional[int] = None
     last_adult_anim_code: Optional[int] = None
+    prev_frame_speaker: Optional[str] = None
+    prev_frame_team: Optional[str] = None
 
     branch_meta_map = master_data.get("scene_branch_meta", {})
     branches_by_bid: Dict[int, List[dict]] = {}
@@ -475,10 +489,14 @@ def build_scene_detail(
                         "movePathYs": slot.get("MovePathYs") or [],
                         "movePathDuration": int(slot.get("MovePathDuration") or 0),
                         "movePathLoopCount": int(slot.get("MovePathLoopCount") or 0),
+                        "movePathLoopType": int(slot.get("MovePathLoopType") or 0),
+                        "movePathType": int(slot.get("MovePathType") or 0),
                         "movePathEase": int(slot.get("MovePathEase") or 0),
                         "moveImmediately": bool(slot.get("MoveImmediately")),
+                        "moveDelay": int(slot.get("MoveDelay") or 0),
                         "moveScale": slot.get("MoveScale"),
                         "moveScaleDuration": int(slot.get("MoveScaleDuration") or 0),
+                        "moveScaleEase": int(slot.get("MoveScaleEase") or 0),
                     }
                 )
 
@@ -753,7 +771,10 @@ def build_scene_detail(
             bg_move_x = int(bg["MoveX"]) if bg.get("MoveX") is not None else 0
             bg_move_y = int(bg["MoveY"]) if bg.get("MoveY") is not None else 0
             bg_move_scale = int(bg["MoveScale"]) if bg.get("MoveScale") is not None else bg_start_scale
-            bg_move_duration = int(bg.get("MoveDuration") or bg.get("MoveScaleDuration") or 0)
+            bg_move_duration = int(bg.get("MoveDuration") or 0)
+            bg_move_ease = int(bg.get("MoveEase") or 0)
+            bg_move_scale_duration = int(bg.get("MoveScaleDuration") or 0)
+            bg_move_scale_ease = int(bg.get("MoveScaleEase") or 0)
             last_bg_x = bg_move_x
             last_bg_y = bg_move_y
             last_bg_scale = bg_move_scale
@@ -762,6 +783,14 @@ def build_scene_detail(
             bg_move_y = bg_start_y
             bg_move_scale = bg_start_scale
             bg_move_duration = 0
+            bg_move_ease = 0
+            bg_move_scale_duration = 0
+            bg_move_scale_ease = 0
+        bg_transition_duration = int(bg.get("TransitionDuration") if bg.get("TransitionDuration") is not None else 200)
+        bg_blur = float(bg.get("Blur") or 0)
+        bg_blur_duration = int(bg.get("BlurDuration") or 0)
+        bg_move_path_xs = bg.get("MovePathXs") or []
+        bg_move_path_ys = bg.get("MovePathYs") or []
 
         branch_id = int(fr.get("branchId") or 0)
         branch_sel_id = fr.get("branchSelectionId") or 0
@@ -806,75 +835,148 @@ def build_scene_detail(
                         "x": int(it_cfg.get("X") or 0),
                         "y": int(it_cfg.get("Y") or 0),
                         "scale": int(it_cfg.get("Scale") or 1000),
+                        "fadeInType": int(it_cfg.get("FadeInType") or 0),
                         "fadeInDuration": int(it_cfg.get("FadeInDuration") or 0),
+                        "fadeOutType": int(it_cfg.get("FadeOutType") or 0),
                         "fadeOutDuration": int(it_cfg.get("FadeOutDuration") or 0),
+                        "hasMove": bool(it_cfg.get("HasMove")),
+                        "moveScale": it_cfg.get("MoveScale"),
+                        "moveScaleDuration": int(it_cfg.get("MoveScaleDuration") or 0),
+                        "moveScaleEase": int(it_cfg.get("MoveScaleEase") or 0),
+                        "movePathType": int(it_cfg.get("MovePathType") or 0),
+                        "movePathXs": it_cfg.get("MovePathXs") or [],
+                        "movePathYs": it_cfg.get("MovePathYs") or [],
+                        "movePathDuration": int(it_cfg.get("MovePathDuration") or 0),
+                        "movePathEase": int(it_cfg.get("MovePathEase") or 0),
+                        "movePathLoopCount": int(it_cfg.get("MovePathLoopCount") or 0),
+                        "movePathLoopType": int(it_cfg.get("MovePathLoopType") or 0),
+                        "moveDelay": int(it_cfg.get("MoveDelay") or 0),
+                        "shakeAxisFlags": it_cfg.get("ShakeAxisFlags"),
+                        "shakeStrength": int(it_cfg.get("ShakeStrength") or 0),
+                        "shakeOnce": bool(it_cfg.get("ShakeOnce", True)),
                     }
 
-        enriched_frames.append(
-            {
-                "order": fr["order"],
-                "branchId": branch_id,
-                "branchSelectionId": branch_sel_id,
-                "branchLabel": branch_lbl,
-                "choices": choices_for_frame,
-                "branchCaution": branch_caution,
-                "titleAssetId": str(phrase.get("TitleAssetId") or "").strip(),
-                "needsHideText": bool(phrase.get("NeedsHideText")),
-                "speaker": _clean_vn_label(phrase.get("SpeakerName") or "", source_locale=source_locale, is_team=False),
-                "team": _clean_vn_label(phrase.get("TeamName") or "", source_locale=source_locale, is_team=True),
-                "teamColor": _extract_color_tag(phrase.get("TeamName") or ""),
-                "logCharacterAssetId": str(phrase.get("LogCharacterAssetId") or "").strip(),
-                "logIconType": phrase.get("LogIconType"),
-                "text": _clean_vn_text(phrase.get("Text") or "", source_locale=source_locale),
-                "textSpeed": phrase.get("TextSpeed"),
-                "textSize": text_size,
-                "voiceKeys": voice_keys,
-                "seKey": se_key,
-                "bgKey": last_bg_key,
-                "bgBlackout": bg_blackout,
-                "bgX": bg_start_x,
-                "bgY": bg_start_y,
-                "bgScale": bg_start_scale,
-                "bgAnimSpeed": round(last_bg_anim_speed, 3),
-                "bgHasMove": bg_has_move,
-                "bgMoveX": bg_move_x,
-                "bgMoveY": bg_move_y,
-                "bgMoveScale": bg_move_scale,
-                "bgMoveDuration": bg_move_duration,
-                "bgShakeStrength": bg_shake_strength,
-                "bgShakeAxisFlags": bg_shake_flags,
-                "bgShakeOnce": bg_shake_once,
-                "cameraShakeStrength": cam_shake_strength,
-                "cameraShakeAxisFlags": cam_shake_flags,
-                "item1": item1_resolved,
-                "bgmKey": frame_bgm_key,
-                "primarySpine": frame_spine,
-                "primaryAnim": frame_anim,
-                "animTrigger": bg_anim_trigger,
-                "isFullSpine": is_full_spine,
-                "isCockpitFrame": any(c.get("isCockpit") for c in chars_resolved),
-                "cockpitFadeOuts": cockpit_fade_outs,
-                "hiddenCharacter": hidden_char_resolved,
-                "bgColorType": bg_color_type,
-                "bgShaderType": int(bg.get("ShaderType") or 0),
-                "fadeType": bg_fade_type,
-                "bgFadeType": int(bg.get("FadeType") or 0),
-                "bgFadeInDuration": int(bg.get("FadeInDuration") or 0),
-                "bgFadeOutDuration": int(bg.get("FadeOutDuration") or 0),
-                "bgFadeWaitDuration": int(bg.get("FadeWaitDuration") or 0),
-                "bgFadeWaitDurationBefore": int(bg.get("FadeWaitDurationBefore") or 0),
-                "bgFadeFlashDuration": int(bg.get("FadeFlashDuration") or 0),
-                "bgFadeTiming": int(bg.get("FadeTiming") or 0),
-                "bgFadeFlashCount": int(bg.get("FadeFlashCount") or 0),
-                "waitAnimation": bool(bg.get("WaitAnimation")),
-                "screenEffects": [
-                    str(sa).strip()
-                    for sa in (bg.get("ScreenAssetIds") or [])
-                    if str(sa).strip() and str(sa).strip() not in ("#REF!", "#VALUE!")
-                ],
-                "characters": chars_resolved,
-            }
+        title_asset_id = str(phrase.get("TitleAssetId") or "").strip()
+        cur_speaker = _clean_vn_label(phrase.get("SpeakerName") or "", source_locale=source_locale, is_team=False)
+        cur_team = _clean_vn_label(phrase.get("TeamName") or "", source_locale=source_locale, is_team=True)
+        raw_phrase_text = phrase.get("Text") or ""
+        rich_text = _clean_vn_rich_text(raw_phrase_text, source_locale=source_locale)
+        plain_text = _clean_vn_text(raw_phrase_text, source_locale=source_locale)
+        has_phrase = bool(plain_text.strip())
+        needs_hide_text = bool(phrase.get("NeedsHideText"))
+        effective_hide_text = (not has_phrase) or bool(title_asset_id) or needs_hide_text
+        # Exact Unity ScenarioController.GenerateFrame (0x15D54D0) EstimatedSecondsToRead formula
+        estimated_sec = round((len(plain_text) * 60.0) / 500.0 + 1.6, 3) if has_phrase else 0.0
+        screen_effects_list = [
+            str(sa).strip()
+            for sa in (bg.get("ScreenAssetIds") or [])
+            if str(sa).strip() and str(sa).strip() not in ("#REF!", "#VALUE!")
+        ]
+        disable_func_flags = int(cfg.get("DisableFunctionFlags") or 0)
+        keep_spine_type = int(cfg.get("KeepSpineAnimationType") or 0)
+        screen_fx_needs_wait = bool(screen_effects_list)
+        flip_at_end = (not has_phrase) and (not bool(choices_for_frame))
+        jam_flags = 0x80  # FrameProcessing
+        if (disable_func_flags & 1) == 0 and bg_type == 3 and bg_asset:
+            jam_flags |= 0x100  # Video
+        if (disable_func_flags & 0x20) == 0:
+            if has_phrase:
+                jam_flags |= 4  # Texting
+            if choices_for_frame:
+                jam_flags |= 0x40  # Choice
+        if (disable_func_flags & 4) == 0 and voice_keys:
+            jam_flags |= 8  # PlayingVoice
+        if (disable_func_flags & 8) == 0 and screen_fx_needs_wait:
+            jam_flags |= 0x200  # Effect
+        needs_clear_name_plate = bool(
+            effective_hide_text
+            or prev_frame_speaker is None
+            or cur_speaker != prev_frame_speaker
+            or cur_team != prev_frame_team
+            or bg_has_move
+            or screen_fx_needs_wait
         )
+        prev_frame_speaker = cur_speaker
+        prev_frame_team = cur_team
+
+        frame_entry: Dict[str, Any] = {
+            "order": fr["order"],
+            "branchId": branch_id,
+            "branchSelectionId": branch_sel_id,
+            "branchLabel": branch_lbl,
+            "choices": choices_for_frame,
+            "branchCaution": branch_caution,
+            "titleAssetId": title_asset_id,
+            "needsHideText": needs_hide_text,
+            "needsClearNamePlate": needs_clear_name_plate,
+            "disableFunctionFlags": disable_func_flags,
+            "flipFrameJammingFlags": jam_flags,
+            "keepSpineAnimationType": keep_spine_type,
+            "flipAtEnd": flip_at_end,
+            "screenEffectNeedsWait": screen_fx_needs_wait,
+            "estimatedSecondsToRead": estimated_sec,
+            "speaker": cur_speaker,
+            "team": cur_team,
+            "teamColor": _extract_color_tag(phrase.get("TeamName") or ""),
+            "logCharacterAssetId": str(phrase.get("LogCharacterAssetId") or "").strip(),
+            "logIconType": phrase.get("LogIconType"),
+            "text": plain_text,
+            "textSpeed": phrase.get("TextSpeed"),
+            "textSize": text_size,
+            "textBackgroundAlpha": phrase.get("TextBackgroundAlpha"),
+            "voiceKeys": voice_keys,
+            "seKey": se_key,
+            "bgKey": last_bg_key,
+            "bgBlackout": bg_blackout,
+            "bgX": bg_start_x,
+            "bgY": bg_start_y,
+            "bgScale": bg_start_scale,
+            "bgAnimSpeed": round(last_bg_anim_speed, 3),
+            "bgHasMove": bg_has_move,
+            "bgMoveX": bg_move_x,
+            "bgMoveY": bg_move_y,
+            "bgMoveScale": bg_move_scale,
+            "bgMoveDuration": bg_move_duration,
+            "bgMoveEase": bg_move_ease,
+            "bgMoveScaleDuration": bg_move_scale_duration,
+            "bgMoveScaleEase": bg_move_scale_ease,
+            "bgTransitionDuration": bg_transition_duration,
+            "bgBlur": bg_blur,
+            "bgBlurDuration": bg_blur_duration,
+            "bgMovePathXs": bg_move_path_xs,
+            "bgMovePathYs": bg_move_path_ys,
+            "bgShakeStrength": bg_shake_strength,
+            "bgShakeAxisFlags": bg_shake_flags,
+            "bgShakeOnce": bg_shake_once,
+            "cameraShakeStrength": cam_shake_strength,
+            "cameraShakeAxisFlags": cam_shake_flags,
+            "item1": item1_resolved,
+            "bgmKey": frame_bgm_key,
+            "primarySpine": frame_spine,
+            "primaryAnim": frame_anim,
+            "animTrigger": bg_anim_trigger,
+            "isFullSpine": is_full_spine,
+            "isCockpitFrame": any(c.get("isCockpit") for c in chars_resolved),
+            "cockpitFadeOuts": cockpit_fade_outs,
+            "hiddenCharacter": hidden_char_resolved,
+            "bgColorType": bg_color_type,
+            "bgShaderType": int(bg.get("ShaderType") or 0),
+            "fadeType": bg_fade_type,
+            "bgFadeType": int(bg.get("FadeType") or 0),
+            "bgFadeInDuration": int(bg.get("FadeInDuration") or 0),
+            "bgFadeOutDuration": int(bg.get("FadeOutDuration") or 0),
+            "bgFadeWaitDuration": int(bg.get("FadeWaitDuration") or 0),
+            "bgFadeWaitDurationBefore": int(bg.get("FadeWaitDurationBefore") or 0),
+            "bgFadeFlashDuration": int(bg.get("FadeFlashDuration") or 0),
+            "bgFadeTiming": int(bg.get("FadeTiming") or 0),
+            "bgFadeFlashCount": int(bg.get("FadeFlashCount") or 0),
+            "waitAnimation": bool(bg.get("WaitAnimation")),
+            "screenEffects": screen_effects_list,
+            "characters": chars_resolved,
+        }
+        if rich_text and rich_text != plain_text:
+            frame_entry["richText"] = rich_text
+        enriched_frames.append(frame_entry)
 
     sc_master = master_data.get("scenes", {}).get(sid, {})
     ep_id = sc_master.get("episodeId") or (scene_meta or {}).get("episodeId") or 0

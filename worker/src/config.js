@@ -47,7 +47,7 @@ export const AUDIO_SHARD_PREFIXES = [
 ];
 
 export const GITHUB_SYNC_STATE_KEY = "state/github_scenes_sync.json";
-export const GITHUB_SCENES_PARSER_VERSION = 10;
+export const GITHUB_SCENES_PARSER_VERSION = 11;
 export const GITHUB_SYNC_LOCK_TTL_MS = 15 * 60 * 1000;
 export const GITHUB_REF_CACHE_TTL_MS = 45 * 1000;
 export const DEFAULT_SCENES_REPO_URL = "https://github.com/takoyune/GardenSandbox-Scenes";
